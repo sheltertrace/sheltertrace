@@ -1,4 +1,4 @@
-// Animal and person notes that failed to save after the record they belong to was already
+// Animal and person notes, and kennel history rows, that failed to save after the record they belong to was already
 // created or changed. Those workflows must not fail (a retry would create a
 // second animal or intake), so the note is kept here until someone retries it.
 // localStorage, like the field intake queue, so it survives a closed tab.
@@ -16,32 +16,59 @@ export interface NoteRow {
   time: string;
 }
 
+export interface KennelMoveRow {
+  id: string;
+  animal_id: string;
+  animal_name?: string;
+  from_kennel: string;
+  to_kennel: string;
+  moved_by: string;
+  moved_by_id?: string;
+  reason?: string;
+  moved_at: string; // set here, so a late retry keeps the time of the move
+}
+
 export interface UnsavedNote { note: NoteRow; error: string }
+export interface UnsavedMove { move: KennelMoveRow; error: string }
+export type Unsaved = UnsavedNote | UnsavedMove;
+export const unsavedId = (u: Unsaved): string => ("note" in u ? u.note.id : u.move.id);
 
 const KEY = "unsaved_animal_notes_v1";
 const listeners = new Set<() => void>();
-let memory: UnsavedNote[] = [];
+let memory: Unsaved[] = [];
 
-export function getUnsavedNotes(): UnsavedNote[] {
+export function getUnsaved(): Unsaved[] {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) memory = JSON.parse(raw) as UnsavedNote[];
+    if (raw) memory = JSON.parse(raw) as Unsaved[];
   } catch { /* storage unavailable: memory still has this session's notes */ }
   return memory;
 }
 
-function write(items: UnsavedNote[]): void {
+function write(items: Unsaved[]): void {
   memory = items;
   try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* kept in memory */ }
   listeners.forEach((l) => l());
 }
 
 export function keepUnsavedNote(note: NoteRow, error: string): void {
-  write([...getUnsavedNotes().filter((u) => u.note.id !== note.id), { note, error }]);
+  keep({ note, error });
 }
 
-export function removeUnsavedNote(id: string): void {
-  write(getUnsavedNotes().filter((u) => u.note.id !== id));
+export function keepUnsavedMove(move: KennelMoveRow, error: string): void {
+  keep({ move, error });
+}
+
+function keep(item: Unsaved): void {
+  write([...getUnsaved().filter((u) => unsavedId(u) !== unsavedId(item)), item]);
+}
+
+export function getUnsavedNotes(): UnsavedNote[] {
+  return getUnsaved().filter((u): u is UnsavedNote => "note" in u);
+}
+
+export function removeUnsaved(id: string): void {
+  write(getUnsaved().filter((u) => unsavedId(u) !== id));
 }
 
 export function onUnsavedNotesChange(listener: () => void): () => void {

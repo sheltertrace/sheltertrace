@@ -138,6 +138,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   const [idexxOrderErr, setIdexxOrderErr] = useState("");
   const [expandedIdexx, setExpandedIdexx] = useState<string | null>(null);
   const [kennelMoves, setKennelMoves] = useState<KennelMove[]>([]);
+  const [kennelMovesError, setKennelMovesError] = useState("");
   const [linkedPeople, setLinkedPeople] = useState<AnimalPerson[]>([]);
   const [showLinkPerson, setShowLinkPerson] = useState(false);
 
@@ -221,7 +222,6 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     fetchAdoptionsByAnimal(animal.id).then(setAdoptionRecords);
     fetchLicensesByAnimal(animal.id).then(setAnimalLicenses);
     fetchIdexxEnabled().then(setIdexxEnabled).catch(() => {});
-    fetchKennelMoves(animal.id).then(setKennelMoves).catch(() => {});
     fetchPeopleForAnimal(animal.id).then(setLinkedPeople).catch(() => {});
     fetchIntakeHistory(animal.id).then(setIntakeHistory).catch(() => {});
     fetchRedemptions(animal.id).then(setRedemptions).catch(() => {});
@@ -248,6 +248,14 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     return () => { supabase.removeChannel(channel); };
   }, [animal.id]);
 
+  const loadKennelMoves = useCallback(() => {
+    fetchKennelMoves(animal.id)
+      .then((m) => { setKennelMoves(m); setKennelMovesError(""); })
+      .catch((e) => setKennelMovesError(errorMessage(e)));
+  }, [animal.id]);
+  // Also after an adoption or return, whose modals write their own history row.
+  useEffect(() => { loadKennelMoves(); }, [loadKennelMoves, animal.kennel]);
+
   // After a kennel change has saved. A missing history row is reported, not fatal.
   const recordKennelMove = useCallback(async (to: string | null | undefined) => {
     if ((to || "") === (animal.kennel || "")) return;
@@ -260,11 +268,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
         moved_by: getCurrentUserName(),
         moved_by_id: getCurrentUserId() || undefined,
       });
-      fetchKennelMoves(animal.id).then(setKennelMoves).catch(() => {});
+      loadKennelMoves();
     } catch (e) {
       setSaveError(`The kennel change was saved, but it was NOT added to the kennel history: ${errorMessage(e)}`);
     }
-  }, [animal.id, animal.name, animal.kennel]);
+  }, [animal.id, animal.name, loadKennelMoves, animal.kennel]);
 
   const save = useCallback(async (
     updates: UpdateOf<Animal>,
@@ -1763,6 +1771,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
           </CollapsibleSection>
 
           {/* Kennel History */}
+          {kennelMovesError && (
+            <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, padding: "8px 12px", marginBottom: 10, fontSize: 12, fontWeight: 700, color: "#7f1d1d" }}>
+              Kennel history could not be loaded. This does not mean there is none. ({kennelMovesError})
+            </div>
+          )}
           {kennelMoves.length > 0 && (
             <CollapsibleSection title={`Kennel History (${kennelMoves.length})`} color="#64748b" defaultOpen={false}>
               <table className="data-table">

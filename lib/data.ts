@@ -4,7 +4,7 @@ import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, Ad
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
 import { hasRole } from "./roles";
-import { keepUnsavedNote, type NoteRow } from "./unsavedNotes";
+import { keepUnsavedMove, keepUnsavedNote, type KennelMoveRow, type NoteRow } from "./unsavedNotes";
 import { errorMessage, genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
 import { IS_DEMO, getDemoSessionId } from "./demo";
 import { CURRENT_USER_KEY, getCurrentUser } from "./auth";
@@ -1858,7 +1858,7 @@ export interface ReturnIntakePayload {
 export async function submitReturnIntake(payload: ReturnIntakePayload): Promise<{ historyRecord: import("./types").AnimalIntakeHistory; animal: Animal }> {
   // Before anything is written: the status change below would be rejected, after
   // the intake history row already existed.
-  const { data: current, error: currentErr } = await supabase.from("animals").select("status").eq("id", payload.animalId).single();
+  const { data: current, error: currentErr } = await supabase.from("animals").select("id, name, status, kennel").eq("id", payload.animalId).single();
   if (currentErr) throw currentErr;
   if (current.status === "Died in Care") throw new Error("This animal is recorded as Died in Care. An Administrator must correct that record first.");
 
@@ -1907,6 +1907,7 @@ export async function submitReturnIntake(payload: ReturnIntakePayload): Promise<
     kennel: null,
     updated_by: payload.intake_officer,
   });
+  await logKennelMoveOrKeep(current, null, "Return intake", { name: payload.intake_officer, id: payload.intake_officer_id });
 
   const isUrgent = DANGEROUS_RETURN_REASONS.includes(payload.return_reason as typeof DANGEROUS_RETURN_REASONS[number]);
   await addAnimalNoteOrKeep(
@@ -2944,23 +2945,51 @@ export interface KennelMove {
 
 // Call only after the move itself has saved. Throws if the history row was not
 // written: the move stands, and the caller must say the log is missing it.
-export async function logKennelMove(move: Omit<KennelMove, "id" | "moved_at">): Promise<void> {
+export async function logKennelMove(move: Omit<KennelMove, "id" | "moved_at"> & { id?: string; moved_at?: string }): Promise<void> {
   const { error } = await supabase.from("kennel_move_history").insert(move);
-  if (error) throw error;
+  // Duplicate id: an earlier attempt landed and only its response was lost.
+  if (error && !(move.id && error.code === "23505")) throw error;
+}
+
+// For a kennel change inside a larger workflow (adoption, return, return intake)
+// that has already saved. Never throws: staff would repeat the workflow. A
+// failed row goes to the unsaved-records banner for retry.
+export async function logKennelMoveOrKeep(
+  animal: { id: string; name?: string; kennel?: string | null },
+  to: string | null | undefined,
+  reason: string,
+  by?: { name?: string; id?: string }
+): Promise<void> {
+  if ((to || "") === (animal.kennel || "")) return;
+  const row: KennelMoveRow = {
+    id: crypto.randomUUID(),
+    animal_id: animal.id,
+    animal_name: animal.name,
+    from_kennel: animal.kennel || "Unassigned",
+    to_kennel: to || "Unassigned",
+    moved_by: by?.name || getSessionUserName(),
+    moved_by_id: by?.id || getCurrentUser()?.id,
+    reason,
+    moved_at: new Date().toISOString(),
+  };
+  try {
+    await logKennelMove(row);
+  } catch (e) {
+    console.error("[kennel history] not saved:", e);
+    keepUnsavedMove(row, errorMessage(e));
+  }
 }
 
 export async function fetchKennelMoves(animalId: string): Promise<KennelMove[]> {
-  try {
-    const { data } = await supabase.from("kennel_move_history").select("*").eq("animal_id", animalId).order("moved_at", { ascending: false });
-    return (data || []) as KennelMove[];
-  } catch { return []; }
+  const { data, error } = await supabase.from("kennel_move_history").select("*").eq("animal_id", animalId).order("moved_at", { ascending: false });
+  if (error) throw error;
+  return (data || []) as KennelMove[];
 }
 
 export async function fetchAllKennelMoves(limit = 100): Promise<KennelMove[]> {
-  try {
-    const { data } = await supabase.from("kennel_move_history").select("*").order("moved_at", { ascending: false }).limit(limit);
-    return (data || []) as KennelMove[];
-  } catch { return []; }
+  const { data, error } = await supabase.from("kennel_move_history").select("*").order("moved_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return (data || []) as KennelMove[];
 }
 
 // ── IDEXX VetConnect PLUS Config (stored in shelter_config id=6) ──────────────

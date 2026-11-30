@@ -12,13 +12,13 @@ vi.mock("../lib/supabase", () => ({
   },
 }));
 import { addAnimalNote, addAnimalNoteOrKeep, addPersonNote, addPersonNoteOrKeep, fetchAnimalNotes, fetchPersonNotes, saveNoteRow, toggleAnimalNotePopup, togglePersonNotePopup } from "../lib/data";
-import { getUnsavedNotes, removeUnsavedNote } from "../lib/unsavedNotes";
+import { getUnsavedNotes, removeUnsaved } from "../lib/unsavedNotes";
 
 const MISSING = { code: "PGRST204", message: "Could not find the 'created_by' column" };
 beforeEach(() => {
   db.insertError = null;
   db.rows = [];
-  getUnsavedNotes().forEach((u) => removeUnsavedNote(u.note.id));
+  getUnsavedNotes().forEach((u) => removeUnsaved(u.note.id));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

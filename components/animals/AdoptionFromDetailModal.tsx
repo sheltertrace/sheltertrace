@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useMemo } from "react";
 import type { Animal, Person, DepartureReceipt } from "@/lib/types";
-import { createAdoption, updateAnimal, createDepartureReceipt, linkAnimalToPerson } from "@/lib/data";
+import { createAdoption, updateAnimal, logKennelMoveOrKeep, createDepartureReceipt, linkAnimalToPerson } from "@/lib/data";
 import { buildDepartureReceiptPayload, writeReceiptToWindow } from "@/lib/departureReceipt";
 import { getCurrentUser, getCurrentUserName } from "@/lib/auth";
 import { today, genReceiptId } from "@/lib/utils";
@@ -109,6 +109,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
       await linkAnimalToPerson(animal.id, selectedAdopter.id, "Adopter");
 
       const updated = await updateAnimal(animal.id, { status: "Adopted", kennel: null });
+      await logKennelMoveOrKeep(animal, null, "Adoption");
 
       console.log("[adoption] adoption saved, generating receipt...");
       const cu = getCurrentUser();
