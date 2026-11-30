@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, AdoptionRecord, Officer, DispositionEntry, MicrochipRegistration, MicrochipSearch, FosterPlacement, FosterUpdate, FosterCheckin, FosterApplication, FosterSupplyRequest, LostFoundReport, LostFoundMatch, PetLicense, CitizenReport, DrugInventory, EuthanasiaLog, DrugReconciliation, PersonNote, WitnessStatement, NarrativeEntry, StaffAccount } from "./types";
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
-import { genId, genReceiptId, today, nowTime } from "./utils";
+import { genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
 import { IS_DEMO, getDemoSessionId } from "./demo";
 import { CURRENT_USER_KEY, getCurrentUser } from "./auth";
 import { nullifyEmptyDates, nullifyEmptyBooleans } from "./sanitize";
@@ -85,8 +85,11 @@ export function safeJsonObject(value: unknown): Record<string, unknown> | null {
 }
 
 // ── Animals ──────────────────────────────────────────────────────────────────
+// Heavy: every column of every non-clinic animal. Prefer a purpose-built query
+// (fetchFloorplanAnimals, fetchAnimalSummaries). Throws on error — returning
+// the pages read so far would make a timeout look like an empty shelter.
 export async function fetchAnimals(): Promise<Animal[]> {
-  const PAGE = 1000;
+  const PAGE = 250;
   const all: Animal[] = [];
   let offset = 0;
   while (true) {
@@ -95,13 +98,103 @@ export async function fetchAnimals(): Promise<Animal[]> {
       .select("*")
       .neq("intake_type", "Clinic") // Clinic visits live in /clinic, not the main list
       .order("created_at", { ascending: false })
+      .order("id")
       .range(offset, offset + PAGE - 1);
-    if (error || !data || data.length === 0) break;
+    if (error) throw error;
+    if (!data || data.length === 0) break;
     all.push(...(data as Animal[]));
     if (data.length < PAGE) break;
     offset += PAGE;
   }
   return all;
+}
+
+// NOTE: animals.import_source does not exist in production (checked
+// 2026-11-30). Do not select or filter on it; isImported() falls back to the
+// SB- prefix on id / shelter_tag / bar_code.
+
+/** Dashboard counts and alert list only. */
+export type AnimalSummary = Pick<Animal, "id" | "name" | "species" | "status" | "kennel" | "intake_date" | "shelter_tag" | "bar_code">;
+
+export async function fetchAnimalSummaries(): Promise<AnimalSummary[]> {
+  const PAGE = 1000;
+  const all: AnimalSummary[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await supabase
+      .from("animals")
+      .select("id, name, species, status, kennel, intake_date, shelter_tag, bar_code")
+      .neq("intake_type", "Clinic")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + PAGE - 1);
+    if (error) throw error;
+    all.push(...((data as AnimalSummary[]) || []));
+    if (!data || data.length < PAGE) return all;
+  }
+}
+
+/** What the kennel floorplan and its Unassigned list render. */
+export type FloorplanAnimal = Pick<Animal, "id" | "name" | "species" | "breed" | "status" | "kennel" | "rabies_tag" | "shelter_tag" | "bar_code">;
+
+// In-care animals only. Unkennelled animals are included because the page's
+// Unassigned list is built from them; unkennelled SB- imports never appear
+// there, so they are excluded here too.
+export async function fetchFloorplanAnimals(): Promise<FloorplanAnimal[]> {
+  const { data, error, count } = await supabase
+    .from("animals")
+    .select("id, name, species, breed, status, kennel, rabies_tag, shelter_tag, bar_code", { count: "exact" })
+    .neq("intake_type", "Clinic")
+    .in("status", [...IN_SHELTER_STATUSES, ...FOSTER_STATUSES])
+    .or("kennel.not.is.null,id.not.like.SB-*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const rows = (data as FloorplanAnimal[]) || [];
+  // The API caps rows per request; a short list would show occupied kennels as empty.
+  if (count != null && rows.length < count) throw new Error(`Floorplan returned ${rows.length} of ${count} animals`);
+  return rows;
+}
+
+const ID_CHUNK = 100;
+
+async function fetchByAnimalIds<T>(ids: string[], page: (chunk: string[], from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  const PAGE = 1000;
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += ID_CHUNK) {
+    const chunk = ids.slice(i, i + ID_CHUNK);
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await page(chunk, from, from + PAGE - 1);
+      if (error) throw error;
+      const rows = (data as T[]) || [];
+      out.push(...rows);
+      if (rows.length < PAGE) break;
+    }
+  }
+  return out;
+}
+
+/** Full kennel-card data, fetched only for the animals being printed. */
+export async function fetchKennelCardAnimals(ids: string[]): Promise<Animal[]> {
+  return fetchByAnimalIds<Animal>(ids, (chunk, from, to) => supabase
+    .from("animals")
+    .select("id, name, species, breed, sex, age, weight, size, color, secondary_color, coat_type, fixed, status, sub_status, kennel, intake_date, intake_type, microchip, rabies_tag, photo_url, markings, behavior_flags, is_dangerous, is_cruelty_case, hold_type, hold_end_date, hold_adopter_info, hold_legal_info")
+    .in("id", chunk).order("id").range(from, to));
+}
+
+export type RabiesRecord = Pick<MedicalRecord, "animal_id" | "type" | "description" | "next_due">;
+
+export async function fetchRabiesRecords(animalIds: string[]): Promise<RabiesRecord[]> {
+  return fetchByAnimalIds<RabiesRecord>(animalIds, (chunk, from, to) => supabase
+    .from("medical_records")
+    .select("animal_id, type, description, next_due")
+    .eq("type", "Vaccination").ilike("description", "%rabies%")
+    .in("animal_id", chunk).order("id").range(from, to));
+}
+
+export async function fetchKennelCardMedical(animalIds: string[]): Promise<MedicalRecord[]> {
+  return fetchByAnimalIds<MedicalRecord>(animalIds, (chunk, from, to) => supabase
+    .from("medical_records")
+    .select("animal_id, type, description, date, next_due, vet, status, test_result, tested_by")
+    .in("animal_id", chunk).order("date", { ascending: false }).order("id").range(from, to));
 }
 
 // ── Clinic visits ─────────────────────────────────────────────────────────────
@@ -253,9 +346,15 @@ export async function fetchPublicAnimals(): Promise<Animal[]> {
   return (data as Animal[]) || [];
 }
 
-// No show_on_website filter — lets staff preview unpublished animals
+// Public page: published animals only, and only the columns it renders.
 export async function fetchPublicAnimal(id: string): Promise<Animal | null> {
-  const { data } = await supabase.from("animals").select("*").eq("id", id).single();
+  const { data, error } = await supabase
+    .from("animals")
+    .select("id, name, species, breed, color, secondary_color, sex, age, size, weight, fixed, status, sub_status, microchip, markings, intake_date, photo_url, photo_urls, featured_photo_url, public_bio, show_on_website")
+    .eq("id", id)
+    .eq("show_on_website", true)
+    .maybeSingle();
+  if (error) throw error;
   return (data as Animal) || null;
 }
 
@@ -278,9 +377,13 @@ export async function deleteAnimal(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function updateAnimal(id: string, updates: Partial<Animal>): Promise<Animal> {
+// A partial update: an absent/undefined field is untouched, null clears it.
+// (undefined cannot clear anything — JSON drops it before it reaches Postgres.)
+export type UpdateOf<T> = { [P in keyof T]?: T[P] | null };
+
+export async function updateAnimal(id: string, updates: UpdateOf<Animal>): Promise<Animal> {
   // Strip fields that are not real DB columns (joined/virtual fields)
-  const { notes: _notes, ...dbUpdates } = updates as Partial<Animal> & { notes?: unknown };
+  const { notes: _notes, ...dbUpdates } = updates;
   void _notes;
   const cleanUpdates = nullifyEmptyBooleans(nullifyEmptyDates(dbUpdates, ANIMAL_DATE_FIELDS), ANIMAL_BOOL_FIELDS);
   console.log("[updateAnimal] payload:", JSON.stringify(cleanUpdates));
@@ -319,7 +422,7 @@ export async function createPerson(person: Partial<Person>): Promise<Person> {
   return data as Person;
 }
 
-export async function updatePerson(id: string, updates: Partial<Person>): Promise<Person> {
+export async function updatePerson(id: string, updates: UpdateOf<Person>): Promise<Person> {
   const { data, error } = await supabase
     .from("people")
     .update({ ...nullifyEmptyDates(updates, PERSON_DATE_FIELDS), updated_at: new Date().toISOString() })
@@ -709,7 +812,7 @@ export async function linkPersonToCall(payload: LinkPersonToCallPayload): Promis
   return data as import("./types").DispatchCallPerson;
 }
 
-export async function updateCallPersonLink(id: string, updates: Partial<LinkPersonToCallPayload>, editedBy?: string): Promise<import("./types").DispatchCallPerson> {
+export async function updateCallPersonLink(id: string, updates: UpdateOf<LinkPersonToCallPayload>, editedBy?: string): Promise<import("./types").DispatchCallPerson> {
   const officer = editedBy || getSessionUserName();
   const clean = nullifyEmptyBooleans(nullifyEmptyDates(updates, DISPATCH_CALL_PERSON_DATE_FIELDS), DISPATCH_CALL_PERSON_BOOL_FIELDS);
   const { data, error } = await supabase
@@ -1064,7 +1167,7 @@ export async function createAdoption(record: Partial<AdoptionRecord>): Promise<A
 export async function getShelterStaff(customerId?: string, opts?: { activeOnly?: boolean }): Promise<StaffAccount[]> {
   const scopeId = customerId ?? getCurrentUser()?.platform_customer_id;
   const activeOnly = opts?.activeOnly ?? true;
-  let q = supabase.from("staff_accounts").select("*").eq("account_type", "shelter");
+  let q = supabase.from("staff_accounts").select("id, username, first_name, last_name, role, badge, phone, email, active, permissions, is_super_admin, account_type, platform_customer_id, current_field_status, last_location_lat, last_location_lng, last_status_update, tracking_active").eq("account_type", "shelter");
   if (activeOnly) q = q.eq("active", true);
   if (scopeId) {
     // Rows that predate the platform_customer_id backfill are treated as
@@ -1757,7 +1860,7 @@ export async function submitReturnIntake(payload: ReturnIntakePayload): Promise<
   const updatedAnimal = await updateAnimal(payload.animalId, {
     ...payload.animal_updates,
     status: payload.new_status || "Available",
-    kennel: undefined,
+    kennel: null,
     updated_by: payload.intake_officer,
   });
 

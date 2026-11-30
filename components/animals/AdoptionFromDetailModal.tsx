@@ -108,7 +108,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
 
       await linkAnimalToPerson(animal.id, selectedAdopter.id, "Adopter");
 
-      const updated = await updateAnimal(animal.id, { status: "Adopted", kennel: undefined });
+      const updated = await updateAnimal(animal.id, { status: "Adopted", kennel: null });
 
       console.log("[adoption] adoption saved, generating receipt...");
       const cu = getCurrentUser();

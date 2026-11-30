@@ -9,7 +9,7 @@ import {
   uploadPersonPhotoId, uploadPersonPhotoIdBack, uploadPersonPhotoIdFromBlob, deletePersonPhotoId, fetchFormsByLinked,
   fetchAdoptionsByPerson, fetchReceiptsByPerson, fetchDepartureReceipts,
   fetchCallsForPerson, fetchCitationsByPerson, fetchLicensesByPerson,
-  fetchAnimalsForPerson, unlinkAnimalFromPerson,
+  fetchAnimalsForPerson, unlinkAnimalFromPerson, type UpdateOf,
 } from "@/lib/data";
 import dynamic from "next/dynamic";
 const CropIdPhotoModal = dynamic(() => import("@/components/ui/CropIdPhotoModal"), { ssr: false });
@@ -112,7 +112,7 @@ export default function PersonDetailPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const save = useCallback(async (updates: Partial<Person>) => {
+  const save = useCallback(async (updates: UpdateOf<Person>) => {
     if (!person) return;
     setSaving(true);
     try {
@@ -481,7 +481,7 @@ export default function PersonDetailPage() {
                   <input className="form-input" type="email" defaultValue={person.email || ""} onBlur={(e) => save({ email: e.target.value || undefined })} />
                 </F>
                 <F label="Date of Birth">
-                  <DateInput className="form-input" value={person.dob || ""} onChange={(e) => save({ dob: e.target.value || undefined })} />
+                  <DateInput className="form-input" value={person.dob || ""} onChange={(e) => save({ dob: e.target.value || null })} />
                   {person.dob && <div style={{ fontSize: 10, color: "var(--teal)", marginTop: 3, fontWeight: 700 }}>Age: {calcAge(person.dob)}</div>}
                 </F>
                 <F label="Sex">

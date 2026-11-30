@@ -67,7 +67,7 @@ export default function ReturnAnimalModal({ animal, adopterName: adopterNameProp
 
       const updated = await updateAnimal(animal.id, {
         status: "Available",
-        kennel: kennel || undefined,
+        kennel: kennel || null,
         ...(condition ? { intake_condition: condition } : {}),
         ...(behavior ? { intake_behavior: behavior } : {}),
       });

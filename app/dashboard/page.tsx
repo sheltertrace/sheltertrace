@@ -3,11 +3,11 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { useAuth } from "@/app/providers";
-import { fetchAnimals, fetchCalls, fetchAdoptions, fetchMedical } from "@/lib/data";
+import { fetchAnimalSummaries, fetchCalls, fetchAdoptions, fetchMedical, type AnimalSummary } from "@/lib/data";
 import { fetchOfficerFieldStatuses } from "@/lib/fieldOps";
 import { fetchTodayOnCall } from "@/lib/schedules";
 import { fetchLostFoundReports } from "@/lib/data";
-import type { Animal, DispatchCall, AdoptionRecord, MedicalRecord, OfficerFieldProfile, FieldStatus, ScheduleOverride } from "@/lib/types";
+import type { DispatchCall, AdoptionRecord, MedicalRecord, OfficerFieldProfile, FieldStatus, ScheduleOverride } from "@/lib/types";
 import { STATUS_COLORS } from "@/lib/constants";
 import { formatDate, currencyFmt, isImported, isInCareStatus } from "@/lib/utils";
 import Link from "next/link";
@@ -42,7 +42,8 @@ function MiniBar({ label, count, max, color }: { label: string; count: number; m
 export default function DashboardPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const [animals, setAnimals] = useState<Animal[]>([]);
+  const [animals, setAnimals] = useState<AnimalSummary[]>([]);
+  const [animalsError, setAnimalsError] = useState(false);
   const [calls, setCalls] = useState<DispatchCall[]>([]);
   const [adoptions, setAdoptions] = useState<AdoptionRecord[]>([]);
   const [medical, setMedical] = useState<MedicalRecord[]>([]);
@@ -54,11 +55,12 @@ export default function DashboardPage() {
   const load = useCallback(async () => {
     try {
       const [a, c, ad, m, offs, oc, lfReports] = await Promise.all([
-        fetchAnimals(), fetchCalls(), fetchAdoptions(), fetchMedical(),
+        fetchAnimalSummaries().catch((e) => { console.error("[dashboard] animals failed:", e); return null; }),
+        fetchCalls(), fetchAdoptions(), fetchMedical(),
         fetchOfficerFieldStatuses(), fetchTodayOnCall(),
         fetchLostFoundReports({ limit: 500 }),
       ]);
-      setAnimals(a); setCalls(c); setAdoptions(ad); setMedical(m);
+      setAnimals(a ?? []); setAnimalsError(a === null); setCalls(c); setAdoptions(ad); setMedical(m);
       setOfficers(offs); setTodayOnCall(oc);
       setLostFoundStats({
         activeLost:  lfReports.filter((r) => r.type === "lost"  && r.status === "active").length,
@@ -142,7 +144,7 @@ export default function DashboardPage() {
   const animalIdsWithScheduled = [...new Set(scheduledMeds.map((m) => m.animal_id))];
   const animalsWithScheduled = animalIdsWithScheduled
     .map((id) => shelterActive.find((a) => a.id === id))
-    .filter(Boolean) as Animal[];
+    .filter(Boolean) as AnimalSummary[];
   const [showUnconfirmedList, setShowUnconfirmedList] = useState(false);
 
   // Monthly adoptions (last 6 months)
@@ -176,6 +178,11 @@ export default function DashboardPage() {
 
   return (
     <AppShell title="Dashboard">
+      {animalsError && (
+        <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Animal records could not be loaded. Animal counts below are not accurate — refresh to try again.
+        </div>
+      )}
       {loading ? (
         <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 40 }}>Loading dashboard…</div>
       ) : (

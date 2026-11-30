@@ -272,20 +272,21 @@ export default function FosterPortalPage() {
 
   const loadPortalData = useCallback(async (personId: string) => {
     try {
-      const [placementsRes, animalsRes] = await Promise.all([
-        supabasePublic
-          .from("foster_placements")
-          .select("*")
-          .eq("foster_parent_id", personId)
-          .order("start_date", { ascending: false }),
-        supabasePublic
-          .from("animals")
-          .select("*")
-          .neq("intake_type", "Clinic")
-          .order("created_at", { ascending: false }),
-      ]);
+      const placementsRes = await supabasePublic
+        .from("foster_placements")
+        .select("*")
+        .eq("foster_parent_id", personId)
+        .order("start_date", { ascending: false });
       const allPlacements = (placementsRes.data as FosterPlacement[]) ?? [];
-      const allAnimals    = (animalsRes.data    as Animal[])          ?? [];
+      const animalIds = [...new Set(allPlacements.map((p) => p.animal_id).filter(Boolean))];
+      // Only this foster parent's animals, only what the cards show.
+      const animalsRes = animalIds.length
+        ? await supabasePublic
+            .from("animals")
+            .select("id, species, breed, sex, photo_url, featured_photo_url")
+            .in("id", animalIds)
+        : { data: [] };
+      const allAnimals = (animalsRes.data as Animal[]) ?? [];
       setActivePlacements(allPlacements.filter((p) => p.status === "Active"));
       setPastPlacements(allPlacements.filter((p) => p.status !== "Active"));
       setAnimals(allAnimals);
@@ -307,7 +308,7 @@ export default function FosterPortalPage() {
       const normalized = /^\d+$/.test(pidRaw) ? `PID-${pidRaw.padStart(5, "0")}` : pidRaw;
       const { data: rows } = await supabasePublic
         .from("people")
-        .select("*")
+        .select("id, first_name, last_name, role")
         .eq("pid", normalized)
         .eq("active", true)
         .limit(1);

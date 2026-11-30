@@ -67,7 +67,7 @@ export default function PersonCompletionForm({ person, roleForNew, onSaved, onCa
         dob: dob || undefined, id_type: idType || undefined, id_number: idNumber.trim() || undefined, id_state: idState || undefined,
         emergency_contact_name: emergencyName.trim() || undefined, emergency_contact_phone: emergencyPhone.trim() || undefined,
       };
-      const result = savedPerson?.id ? await updatePerson(savedPerson.id, fields) : await createPerson({ ...fields, role: roleForNew });
+      const result = savedPerson?.id ? await updatePerson(savedPerson.id, { ...fields, dob: dob || null }) : await createPerson({ ...fields, role: roleForNew });
       setSavedPerson(result);
       onSaved(result);
     } catch (e) {

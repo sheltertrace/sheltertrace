@@ -96,7 +96,7 @@ export default function AddPersonToCallModal({ callId, people, existingLinks, in
         added_by: getCurrentUserName(),
       };
       if (editing) {
-        await updateCallPersonLink(editing.id, payload, getCurrentUserName());
+        await updateCallPersonLink(editing.id, { ...payload, dob: dob || null }, getCurrentUserName());
       } else {
         await linkPersonToCall(payload);
       }

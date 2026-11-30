@@ -1,7 +1,8 @@
 ﻿"use client";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import AppShell from "@/components/layout/AppShell";
-import { fetchAnimals, updateAnimal, fetchShelterConfig, saveShelterConfig, fetchMedical } from "@/lib/data";
+import { fetchFloorplanAnimals, fetchKennelCardAnimals, fetchKennelCardMedical, fetchRabiesRecords, updateAnimal, fetchShelterConfig, saveShelterConfig } from "@/lib/data";
+import type { FloorplanAnimal, RabiesRecord } from "@/lib/data";
 import type { Animal, ShelterRoom, MedicalRecord } from "@/lib/types";
 import { AGENCY_NAME, AGENCY_PHONE, AGENCY_ADDRESS } from "@/lib/shelterInfo";
 import { DEFAULT_SHELTER_CONFIG, STATUS_COLORS, BEHAVIOR_FLAGS, DIAGNOSTIC_TEST_TYPES } from "@/lib/constants";
@@ -164,9 +165,7 @@ function buildKennelCardHTML(animal: Animal, kennel: string, medRecords: Medical
   </div>`;
 }
 
-function printKennelCard(animal: Animal, kennel: string, medRecords: MedicalRecord[] = []) {
-  const w = window.open("", "_blank", "width=820,height=1060");
-  if (!w) return;
+function printKennelCard(w: Window, animal: Animal, kennel: string, medRecords: MedicalRecord[] = []) {
   w.document.write(`<html><head><title>Kennel Card — ${animal.name}</title>
   <style>*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;box-sizing:border-box;margin:0;padding:0;}body{background:#fff;}@media print{@page{size:letter;margin:0}}</style>
   </head><body>${buildKennelCardHTML(animal, kennel, medRecords)}</body></html>`);
@@ -174,16 +173,37 @@ function printKennelCard(animal: Animal, kennel: string, medRecords: MedicalReco
   w.onload = () => w.print();
 }
 
-function printMultipleKennelCards(items: Array<{ animal: Animal; kennel: string; medRecords: MedicalRecord[] }>) {
-  if (items.length === 0) return;
-  const w = window.open("", "_blank", "width=820,height=1060");
-  if (!w) return;
+function printMultipleKennelCards(w: Window, items: Array<{ animal: Animal; kennel: string; medRecords: MedicalRecord[] }>) {
   const body = items.map((i) => buildKennelCardHTML(i.animal, i.kennel, i.medRecords)).join("");
   w.document.write(`<html><head><title>Kennel Cards (${items.length})</title>
   <style>*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;box-sizing:border-box;margin:0;padding:0;}body{background:#fff;}@media print{@page{size:letter;margin:0}}</style>
   </head><body>${body}</body></html>`);
   w.document.close();
   w.onload = () => w.print();
+}
+
+// Loads full card data for just these animals, then prints. The window opens
+// before the first await (popup blockers require the click). Any failure
+// prints nothing: a card missing its DANGEROUS banner is worse than no card.
+async function printCardsFor(picks: Array<{ id: string; kennel: string }>): Promise<void> {
+  if (picks.length === 0) return;
+  const w = window.open("", "_blank", "width=820,height=1060");
+  if (!w) throw new Error("The print window was blocked by the browser");
+  try {
+    const ids = [...new Set(picks.map((p) => p.id))];
+    const [full, med] = await Promise.all([fetchKennelCardAnimals(ids), fetchKennelCardMedical(ids)]);
+    const byId = new Map(full.map((a) => [a.id, a]));
+    const items = picks.map((p) => {
+      const animal = byId.get(p.id);
+      if (!animal) throw new Error(`Animal ${p.id} could not be loaded`);
+      return { animal, kennel: p.kennel, medRecords: med.filter((m) => m.animal_id === p.id) };
+    });
+    if (items.length === 1) printKennelCard(w, items[0].animal, items[0].kennel, items[0].medRecords);
+    else printMultipleKennelCards(w, items);
+  } catch (e) {
+    w.close();
+    throw e;
+  }
 }
 
 // Always returns a valid ShelterRoom[] regardless of what Supabase returns
@@ -203,7 +223,7 @@ function getOccupancyColor(count: number): string {
   return "#fecaca";
 }
 
-function getRabiesStatus(animal: Animal, medRecords: MedicalRecord[]): "current" | "expired" | "none" {
+function getRabiesStatus(animal: FloorplanAnimal, medRecords: RabiesRecord[]): "current" | "expired" | "none" {
   const today = new Date().toISOString().split("T")[0];
   if (animal.rabies_tag) return "current";
   const rabiesRec = medRecords
@@ -516,25 +536,42 @@ export default function KennelPage() {
   const { refreshKennels } = useKennels();
   const router = useRouter();
   const isAdmin = user?.permissions?.includes("all") ?? false;
-  const [animals, setAnimals] = useState<Animal[]>([]);
-  const [medRecordsAll, setMedRecordsAll] = useState<MedicalRecord[]>([]);
+  const [animals, setAnimals] = useState<FloorplanAnimal[]>([]);
+  const [medRecordsAll, setMedRecordsAll] = useState<RabiesRecord[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [shelterConfig, setShelterConfig] = useState<ShelterRoom[]>(DEFAULT_SHELTER_CONFIG as ShelterRoom[]);
   const [loading, setLoading] = useState(true);
   const [selectedKennel, setSelectedKennel] = useState<string | null>(null);
   const [showDesigner, setShowDesigner] = useState(false);
-  const [movingAnimal, setMovingAnimal] = useState<Animal | null>(null);
+  const [movingAnimal, setMovingAnimal] = useState<FloorplanAnimal | null>(null);
   const [showMultiPrint, setShowMultiPrint] = useState(false);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [multiPrintKennels, setMultiPrintKennels] = useState<string[]>([]);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
     try {
-      const [a, config, med] = await Promise.all([fetchAnimals(), fetchShelterConfig(), fetchMedical()]);
+      const [a, config] = await Promise.all([fetchFloorplanAnimals(), fetchShelterConfig()]);
+      const med = await fetchRabiesRecords(a.map((x) => x.id));
       setAnimals(a);
       setShelterConfig(normalizeConfig(config));
       setMedRecordsAll(med);
-    } catch { } finally { setLoading(false); }
+    } catch (e) {
+      console.error("[kennels] load failed:", e);
+      setLoadError("Kennel data could not be loaded. Occupancy is unknown — do not treat any kennel as empty.");
+    } finally { setLoading(false); }
   }, []);
+
+  const printCards = async (picks: Array<{ id: string; kennel: string }>) => {
+    setActionError("");
+    try { await printCardsFor(picks); }
+    catch (e) {
+      console.error("[kennels] print failed:", e);
+      setActionError(`Kennel card was not printed: ${e instanceof Error ? e.message : "could not load the animal's record"}.`);
+    }
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -542,7 +579,7 @@ export default function KennelPage() {
   const safeConfig = Array.isArray(shelterConfig) ? shelterConfig : (DEFAULT_SHELTER_CONFIG as ShelterRoom[]);
 
   const labelMap = useMemo(() => {
-    const map: Record<string, Animal[]> = {};
+    const map: Record<string, FloorplanAnimal[]> = {};
     const allLabels: string[] = [];
     safeConfig.forEach((room) => { if (room.type === "kennels" && room.labels) allLabels.push(...room.labels); });
     allLabels.forEach((label) => { map[label] = []; });
@@ -570,9 +607,17 @@ export default function KennelPage() {
   const occupiedCount = Object.values(labelMap).filter((a) => a.length > 0).length;
   const totalKennels = Object.keys(labelMap).length;
 
-  const handleMoveAnimal = async (animal: Animal, destination: string) => {
+  const handleMoveAnimal = async (animal: FloorplanAnimal, destination: string) => {
     const newKennel = destination === "Unassigned" ? undefined : destination;
-    await updateAnimal(animal.id, { kennel: newKennel });
+    setActionError("");
+    try {
+      await updateAnimal(animal.id, { kennel: newKennel ?? null });
+    } catch (e) {
+      console.error("[kennels] move failed:", e);
+      setMovingAnimal(null);
+      setActionError(`${animal.name} was NOT moved — the change could not be saved.`);
+      return;
+    }
     setAnimals((prev) => prev.map((a) => a.id === animal.id ? { ...a, kennel: newKennel } : a));
     setMovingAnimal(null);
     setSelectedKennel(null);
@@ -606,6 +651,18 @@ export default function KennelPage() {
         )}
       </div>
     }>
+      {actionError && (
+        <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13, display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <span>{actionError}</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => setActionError("")}>✕</button>
+        </div>
+      )}
+      {loadError ? (
+        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: 24, textAlign: "center" }}>
+          <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>{loadError}</div>
+          <button className="btn btn-primary btn-sm" onClick={load}>Retry</button>
+        </div>
+      ) : (<>
       <div style={{ display: "grid", gridTemplateColumns: selectedKennel ? "1fr 280px" : "1fr", gap: 16, alignItems: "start" }}>
         <div>
           {/* Stats */}
@@ -759,10 +816,7 @@ export default function KennelPage() {
               <div style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", padding: "12px 0" }}>No animals in this kennel</div>
             )}
             {selectedAnimals.length > 0 && (
-              <button className="btn btn-secondary btn-sm" style={{ width: "100%", marginTop: 8 }} onClick={() => {
-                const items = selectedAnimals.map((a) => ({ animal: a, kennel: selectedKennel!, medRecords: medRecordsAll.filter((m) => m.animal_id === a.id) }));
-                items.length === 1 ? printKennelCard(items[0].animal, items[0].kennel, items[0].medRecords) : printMultipleKennelCards(items);
-              }}>
+              <button className="btn btn-secondary btn-sm" style={{ width: "100%", marginTop: 8 }} onClick={() => printCards(selectedAnimals.map((a) => ({ id: a.id, kennel: selectedKennel! })))}>
                 🖨 Print Kennel Card{selectedAnimals.length > 1 ? "s" : ""}
               </button>
             )}
@@ -821,6 +875,8 @@ export default function KennelPage() {
           </div>
         )}
       </div>
+
+      </>)}
 
       {/* Move Animal Modal */}
       {movingAnimal && (
@@ -885,10 +941,7 @@ export default function KennelPage() {
               <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{multiPrintKennels.length} kennel{multiPrintKennels.length !== 1 ? "s" : ""} selected · {multiPrintKennels.reduce((s, k) => s + (labelMap[k]?.length || 0), 0)} card{multiPrintKennels.reduce((s, k) => s + (labelMap[k]?.length || 0), 0) !== 1 ? "s" : ""} to print</span>
               <button className="btn btn-secondary" onClick={() => setShowMultiPrint(false)}>Cancel</button>
               <button className="btn btn-primary" disabled={multiPrintKennels.length === 0} onClick={() => {
-                const items = multiPrintKennels.flatMap((k) =>
-                  (labelMap[k] || []).map((a) => ({ animal: a, kennel: k, medRecords: medRecordsAll.filter((m) => m.animal_id === a.id) }))
-                );
-                printMultipleKennelCards(items);
+                printCards(multiPrintKennels.flatMap((k) => (labelMap[k] || []).map((a) => ({ id: a.id, kennel: k }))));
                 setShowMultiPrint(false);
               }}>Print {multiPrintKennels.reduce((s, k) => s + (labelMap[k]?.length || 0), 0)} Card{multiPrintKennels.reduce((s, k) => s + (labelMap[k]?.length || 0), 0) !== 1 ? "s" : ""}</button>
             </div>

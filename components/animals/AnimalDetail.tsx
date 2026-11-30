@@ -23,7 +23,7 @@ import {
   lookupMicrochip, fetchLicensesByAnimal, fetchIdexxEnabled, toggleAnimalNotePopup,
   logKennelMove, fetchKennelMoves, type KennelMove, type AnimalDocument,
   fetchPeopleForAnimal, unlinkAnimalFromPerson, fetchEuthanasiaLog,
-  fetchIntakeHistory, fetchRedemptions, fetchCallsForAnimal, fetchCitationsForAnimal,
+  fetchIntakeHistory, fetchRedemptions, fetchCallsForAnimal, fetchCitationsForAnimal, type UpdateOf,
 } from "@/lib/data";
 import type { AnimalPerson, AnimalIntakeHistory, Redemption, DispatchCallAnimal } from "@/lib/types";
 import { printIntakeForm } from "@/lib/intakeFormPrint";
@@ -240,7 +240,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   }, [animal.id]);
 
   const save = useCallback(async (
-    updates: Partial<Animal>,
+    updates: UpdateOf<Animal>,
     receiptOpts?: {
       person?: Person | null;
       personName?: string;
@@ -255,7 +255,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     setSaving(true);
     updates = { ...updates, updated_by: getCurrentUserName() };
     // Log kennel moves
-    if (updates.kennel !== undefined && updates.kennel !== animal.kennel) {
+    if (updates.kennel !== undefined && (updates.kennel || "") !== (animal.kennel || "")) {
       logKennelMove({
         animal_id: animal.id,
         animal_name: animal.name,
@@ -642,7 +642,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
   const handleKennelMove = async () => {
     if (!newKennel) return;
-    await save({ kennel: newKennel === "Unassigned" ? undefined : newKennel });
+    await save({ kennel: newKennel === "Unassigned" ? null : newKennel });
     setShowKennelMove(false);
   };
 
@@ -1001,7 +1001,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               <F label="Exact DOB (optional)">
                 <DateInput className="form-input" value={animal.dob || ""} onChange={(e) => {
                   const iso = e.target.value;
-                  save({ dob: iso || undefined, ...(iso ? { age: dobToAgeEstimate(iso) } : {}) });
+                  save({ dob: iso || null, ...(iso ? { age: dobToAgeEstimate(iso) } : {}) });
                 }} />
                 {animal.dob && <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>{animal.dob}</div>}
               </F>
@@ -2394,7 +2394,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               sub_status: data.hold_type,
               hold_type: data.hold_type,
               hold_start_date: data.hold_start_date,
-              hold_end_date: data.hold_end_date || undefined,
+              hold_end_date: data.hold_end_date || null,
               hold_reason: data.hold_reason,
               hold_placed_by: data.hold_placed_by,
               hold_adopter_info: data.hold_adopter_info as unknown as Animal["hold_adopter_info"],
@@ -2480,7 +2480,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             await save({
               status: "Died in Care",
               sub_status: undefined,
-              kennel: undefined,
+              kennel: null,
               show_on_website: false,
               death_date: data.death_date,
               death_time: data.death_time,
@@ -2490,7 +2490,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               body_disposition: data.body_disposition,
               death_recorded_by: data.death_recorded_by,
               death_recorded_at: new Date().toISOString(),
-            } as Partial<Animal>);
+            } as UpdateOf<Animal>);
             setShowDiedInCare(false);
           }}
           onClose={() => setShowDiedInCare(false)}
