@@ -1,4 +1,5 @@
 "use client";
+import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/app/providers";
 import { changePassword, updateMyProfile, saveVetSignature, fetchVetSignature } from "@/lib/clinicData";
@@ -160,7 +161,7 @@ export default function ClinicProfilePage() {
       </div>
 
       {/* Signature */}
-      {(user?.role === "Veterinarian" || user?.role === "veterinarian") && (
+      {hasRole(user, "Veterinarian") && (
         <div className="card" style={{ padding: 20 }}>
           <div style={{ fontWeight: 700, fontSize: 14, color: "var(--teal)", marginBottom: 6 }}>Veterinarian Signature</div>
           <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 14 }}>Used on rabies certificates and official documents.</div>

@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_COLORS } from "@/lib/roles";
 import { useState, useEffect } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { getCurrentUser, changeStaffPassword, CURRENT_USER_KEY } from "@/lib/auth";
@@ -68,10 +69,7 @@ export default function ProfilePage() {
 
   const initials = `${user.first_name?.[0] || ""}${user.last_name?.[0] || ""}`.toUpperCase();
 
-  const roleColors: Record<string, string> = {
-    Admin: "#ef4444", Officer: "#3b82f6", Dispatcher: "#f59e0b", "Vet Tech": "#22c55e",
-    "Front Desk": "#8b5cf6", "Court Clerk": "#0ea5e9", Judge: "#64748b", Volunteer: "#f97316",
-  };
+  const roleColors: Record<string, string> = ROLE_COLORS;
 
   return (
     <AppShell title="My Account">

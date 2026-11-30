@@ -127,7 +127,7 @@ export const REPORT_CONFIGS: ReportConfig[] = [
     filters: [
       { key: "species", label: "Species", type: "select", options: ["Dog", "Cat", "Other"] },
       { key: "intake_type", label: "Intake Type", type: "select", options: ["Stray", "Owner Surrender", "ACO Impound", "Transfer In", "Born in Shelter", "Return", "Confiscation"] },
-      { key: "status", label: "Status", type: "select", options: ["Available", "Adopted", "Foster", "Medical Hold", "Quarantine", "Pending", "Euthanized", "Transferred", "Redeemed"] },
+      { key: "status", label: "Status", type: "select", options: ["Available", "Adopted", "Foster", "Medical Hold", "Quarantine", "Pending", "Euthanized", "Died in Care", "Transferred", "Redeemed"] },
       { key: "fixed", label: "Fixed", type: "select", options: ["Yes", "No"] },
     ],
     fields: [

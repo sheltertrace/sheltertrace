@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Link from "next/link";
@@ -279,7 +280,7 @@ export default function SchedulesPage() {
       fetchOverrides({ from: todayStr }),
     ]);
     console.log("[on-call] staff query result:", staffData);
-    const staff = staffData.filter((s) => (s.role || "").toLowerCase() !== "volunteer") as unknown as StaffRow[];
+    const staff = staffData.filter((s) => !hasRole(s, "Volunteer")) as unknown as StaffRow[];
     setOfficers(staff);
     setSchedules(sched);
     setOverrides(ovr);

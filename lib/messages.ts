@@ -3,6 +3,7 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
+import { hasRole } from "./roles";
 import { supabase } from "./supabase";
 import { getShelterStaff } from "./data";
 import type { Conversation, Message } from "./types";
@@ -208,7 +209,7 @@ export async function fetchStaffForMessaging(): Promise<StaffPickerEntry[]> {
   const staff = await getShelterStaff();
 
   return staff
-    .filter((s) => (s.role || "").toLowerCase() !== "volunteer")
+    .filter((s) => !hasRole(s, "Volunteer"))
     .map((s) => ({
       id:          s.id,
       displayName: (`${s.first_name ?? ""} ${s.last_name ?? ""}`).trim() || s.username,

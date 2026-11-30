@@ -1,11 +1,13 @@
-// Animal notes that failed to save after the record they belong to was already
+// Animal and person notes that failed to save after the record they belong to was already
 // created or changed. Those workflows must not fail (a retry would create a
 // second animal or intake), so the note is kept here until someone retries it.
 // localStorage, like the field intake queue, so it survives a closed tab.
 
-export interface AnimalNoteRow {
+// Exactly one of animal_id / person_id is set; it decides the table.
+export interface NoteRow {
   id: string; // client-generated, so retrying an insert that did land is harmless
-  animal_id: string;
+  animal_id?: string;
+  person_id?: string;
   text: string;
   type: string;
   popup: boolean;
@@ -14,7 +16,7 @@ export interface AnimalNoteRow {
   time: string;
 }
 
-export interface UnsavedNote { note: AnimalNoteRow; error: string }
+export interface UnsavedNote { note: NoteRow; error: string }
 
 const KEY = "unsaved_animal_notes_v1";
 const listeners = new Set<() => void>();
@@ -34,7 +36,7 @@ function write(items: UnsavedNote[]): void {
   listeners.forEach((l) => l());
 }
 
-export function keepUnsavedNote(note: AnimalNoteRow, error: string): void {
+export function keepUnsavedNote(note: NoteRow, error: string): void {
   write([...getUnsavedNotes().filter((u) => u.note.id !== note.id), { note, error }]);
 }
 

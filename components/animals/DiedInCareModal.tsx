@@ -2,28 +2,14 @@
 import { useState } from "react";
 import DateInput from "@/components/ui/DateInput";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { getCurrentUser } from "@/lib/auth";
-import { today } from "@/lib/utils";
-
-const CAUSES = ["Natural Causes", "Illness / Disease", "Injury", "Congenital / Birth Defect", "Unknown", "Other"];
-const LOCATIONS = ["In Kennel", "During Medical Treatment", "In Foster Care", "During Transport", "Other"];
-const DISPOSITIONS = ["Cremated", "Individual Cremation", "Owner Claimed", "Buried on Premises", "Sent to Vet for Necropsy", "Other"];
-
-export interface DiedInCareData {
-  death_date: string;
-  death_time: string;
-  cause_of_death: string;
-  death_location: string;
-  death_notes: string;
-  body_disposition: string;
-  death_recorded_by: string;
-  vet_contacted: boolean;
-  vet_name: string;
-}
+import { getCurrentUser, getCurrentUserName } from "@/lib/auth";
+import { errorMessage, localDate } from "@/lib/utils";
+import { BODY_DISPOSITIONS, DEATH_CAUSES, DEATH_LOCATIONS, validateDeath, type DiedInCareData } from "@/lib/deathRecord";
 
 interface Props {
   animalName: string;
-  onSave: (data: DiedInCareData) => void;
+  /** Must reject if the record was not saved: the form stays open and shows why. */
+  onSave: (data: DiedInCareData) => Promise<void>;
   onClose: () => void;
 }
 
@@ -37,41 +23,34 @@ function F({ label, children, required }: { label: string; children: React.React
 }
 
 export default function DiedInCareModal({ animalName, onSave, onClose }: Props) {
-  const currentUser = getCurrentUser();
-  const staffName = currentUser ? `${currentUser.firstName || currentUser.first_name || ""} ${currentUser.lastName || currentUser.last_name || ""}`.trim() : "";
-
   const [data, setData] = useState<DiedInCareData>({
-    death_date: today(),
-    death_time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    death_date: localDate(),
+    death_time: "",   // never pre-filled: an untouched clock is not a time of death
+    death_time_unknown: false,
     cause_of_death: "",
+    cause_of_death_other: "",
     death_location: "",
     death_notes: "",
     body_disposition: "",
-    death_recorded_by: staffName,
-    vet_contacted: false,
+    death_attending_staff: getCurrentUser() ? getCurrentUserName() : "",
+    vet_contacted: "",
     vet_name: "",
   });
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const validate = (): string[] => {
-    const errs: string[] = [];
-    if (!data.death_date) errs.push("Date of death is required");
-    if (!data.cause_of_death) errs.push("Cause of death is required");
-    if (!data.death_location) errs.push("Location is required");
-    if (!data.death_notes || data.death_notes.trim().length < 20) errs.push("Detailed notes must be at least 20 characters");
-    if (!data.body_disposition) errs.push("Body disposition is required");
-    if (!data.death_recorded_by) errs.push("Attending staff is required");
-    if (data.vet_contacted && !data.vet_name.trim()) errs.push("Vet name is required when vet was contacted");
-    return errs;
-  };
-
-  const handleSave = () => {
-    const errs = validate();
-    if (errs.length > 0) { setErrors(errs); return; }
-    setErrors([]);
+  const handleSave = async () => {
+    if (saving) return;
+    const errs = validateDeath(data, localDate());
+    setErrors(errs);
+    if (errs.length > 0) return;
     setSaving(true);
-    onSave(data);
+    try {
+      await onSave(data);
+    } catch (e) {
+      setErrors([`NOT saved, and the status was not changed: ${errorMessage(e)}`]);
+      setSaving(false);
+    }
   };
 
   const handleClose = () => {
@@ -88,12 +67,12 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
       <div className="modal modal-lg" style={{ maxWidth: 640, maxHeight: "90vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header" style={{ background: "#1f2937", color: "#fff" }}>
           <span className="modal-title" style={{ color: "#fff" }}>✝ Record Cause of Death — {animalName}</span>
-          <button className="btn btn-ghost btn-sm" style={{ color: "#fff" }} onClick={handleClose}>✕</button>
+          <button className="btn btn-ghost btn-sm" style={{ color: "#fff" }} onClick={handleClose} disabled={saving}>✕</button>
         </div>
 
         <div className="modal-body">
           <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "#dc2626", fontWeight: 600 }}>
-            All fields marked with * are required. This information is recorded permanently and cannot be undone.
+            Fields marked * are required. Once saved, this record can only be changed by an Administrator, and every correction is logged with the original values.
           </div>
 
           <div className="grid-2">
@@ -101,27 +80,40 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
               <DateInput className="form-input" value={data.death_date} onChange={(e) => set("death_date", e.target.value)} />
             </F>
             <F label="Time of Death">
-              <input className="form-input" type="time" value={data.death_time} onChange={(e) => set("death_time", e.target.value)} />
+              <input className="form-input" type="time" value={data.death_time} disabled={data.death_time_unknown} onChange={(e) => set("death_time", e.target.value)} />
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 4, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={data.death_time_unknown}
+                  onChange={(e) => { const on = e.target.checked; setData((d) => ({ ...d, death_time_unknown: on, death_time: on ? "" : d.death_time })); }}
+                />
+                Unknown / found deceased
+              </label>
             </F>
             <F label="Cause of Death" required>
               <select className="form-select" value={data.cause_of_death} onChange={(e) => set("cause_of_death", e.target.value)}>
                 <option value="">— Select —</option>
-                {CAUSES.map((c) => <option key={c}>{c}</option>)}
+                {DEATH_CAUSES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </F>
+            {data.cause_of_death === "Other" && (
+              <F label="Explain Cause" required>
+                <input className="form-input" value={data.cause_of_death_other} onChange={(e) => set("cause_of_death_other", e.target.value)} />
+              </F>
+            )}
             <F label="Location" required>
               <select className="form-select" value={data.death_location} onChange={(e) => set("death_location", e.target.value)}>
                 <option value="">— Select —</option>
-                {LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+                {DEATH_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
               </select>
             </F>
             <F label="Attending Staff" required>
-              <StaffSelect value={data.death_recorded_by} onChange={(v) => set("death_recorded_by", v)} />
+              <StaffSelect value={data.death_attending_staff} onChange={(v) => set("death_attending_staff", v)} />
             </F>
             <F label="Body Disposition" required>
               <select className="form-select" value={data.body_disposition} onChange={(e) => set("body_disposition", e.target.value)}>
                 <option value="">— Select —</option>
-                {DISPOSITIONS.map((d) => <option key={d}>{d}</option>)}
+                {BODY_DISPOSITIONS.map((d) => <option key={d}>{d}</option>)}
               </select>
             </F>
           </div>
@@ -139,20 +131,24 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
             </div>
           </F>
 
-          <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 8, marginBottom: data.vet_contacted ? 8 : 0 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13 }}>
-              <input type="checkbox" checked={data.vet_contacted} onChange={(e) => set("vet_contacted", e.target.checked)} />
-              Was a veterinarian contacted?
-            </label>
-          </div>
-          {data.vet_contacted && (
+          <F label="Was a veterinarian contacted?" required>
+            <div style={{ display: "flex", gap: 16 }}>
+              {(["yes", "no"] as const).map((v) => (
+                <label key={v} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 13 }}>
+                  <input type="radio" name="death-vet-contacted" checked={data.vet_contacted === v} onChange={() => set("vet_contacted", v)} />
+                  {v === "yes" ? "Yes" : "No"}
+                </label>
+              ))}
+            </div>
+          </F>
+          {data.vet_contacted === "yes" && (
             <F label="Veterinarian Name" required>
               <input className="form-input" value={data.vet_name} onChange={(e) => set("vet_name", e.target.value)} placeholder="Dr. ..." />
             </F>
           )}
 
           {errors.length > 0 && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
+            <div role="alert" style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
               {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "#dc2626", marginBottom: 2 }}>• {e}</div>)}
             </div>
           )}

@@ -38,7 +38,7 @@ export default function ReprintReceiptButton({ receipt, medRecords, label = "ðŸ–
         className={className || "btn btn-secondary btn-sm"}
         style={{ ...style, opacity: 0.5, cursor: "not-allowed" }}
         disabled
-        title="Only Administrators, Supervisors, or the officer who processed this adoption can reprint this receipt."
+        title="Only Administrators or the officer who processed this adoption can reprint this receipt."
       >
         {label}
       </button>

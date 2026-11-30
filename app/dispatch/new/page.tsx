@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
-import { fetchPeople, fetchOfficers, createCall, createPerson, addPersonNote } from "@/lib/data";
+import { fetchPeople, fetchOfficers, createCall, createPerson, addPersonNoteOrKeep } from "@/lib/data";
 import type { Person, Officer } from "@/lib/types";
 import { CALL_TYPES, CALL_PRIORITIES, PRIORITY_COLORS, MORGAN_COUNTY_JURISDICTIONS } from "@/lib/constants";
 import { today, now24Time } from "@/lib/utils";
@@ -102,7 +102,7 @@ export default function NewCallPage() {
 
       if (!data.caller_anonymous && data.caller_save && callerFullName && !data.caller_person_id) {
         const p = await createPerson({ first_name: data.caller_first || callerFullName, middle_name: data.caller_middle || undefined, last_name: data.caller_last || undefined, role: "Caller", phone: data.caller_phone, address: data.caller_address });
-        await addPersonNote(p.id, `Caller on ${data.type} call ${call.id} at ${data.address}, ${data.city}`, "Dispatch");
+        await addPersonNoteOrKeep(p.id, `Caller on ${data.type} call ${call.id} at ${data.address}, ${data.city}`, "Dispatch");
       }
 
       router.push(`/dispatch/${call.id}`);

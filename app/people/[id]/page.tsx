@@ -21,7 +21,7 @@ import ReprintFormButton from "@/components/forms/ReprintFormButton";
 import ScanLicenseButton from "@/components/ui/ScanLicenseButton";
 import type { AamvaData } from "@/lib/parseAamva";
 import { PERSON_ROLES } from "@/lib/constants";
-import { formatDate, today, nowTime, genId, displayAge } from "@/lib/utils";
+import { errorMessage, formatDate, today, nowTime, genId, displayAge } from "@/lib/utils";
 import DateInput from "@/components/ui/DateInput";
 
 const HAIR_COLORS = ["", "Black", "Brown", "Dark Brown", "Light Brown", "Blonde", "Red", "Auburn", "Gray", "White", "Salt & Pepper", "Bald", "Other"];
@@ -70,6 +70,9 @@ export default function PersonDetailPage() {
   const [showLinkAnimal, setShowLinkAnimal] = useState(false);
 
   const [newNote, setNewNote] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState("");
+  const [notesLoadError, setNotesLoadError] = useState("");
   const [noteType, setNoteType] = useState("General");
   const [notePopup, setNotePopup] = useState(false);
   const [scanKey, setScanKey] = useState(0);
@@ -87,8 +90,9 @@ export default function PersonDetailPage() {
       const p = await fetchPerson(id);
       if (!p) { router.replace("/people"); return; }
       setPerson(p);
+      setNotesLoadError("");
       const [n, forms, ads, adoptionRecs, recs, cls, cits, lics, anims] = await Promise.all([
-        fetchPersonNotes(id),
+        fetchPersonNotes(id).catch((e) => { setNotesLoadError(errorMessage(e)); return []; }),
         fetchFormsByLinked({ personId: id }),
         fetchAdoptionsByPerson(id),
         fetchDepartureReceipts({ personId: id, departureType: "Adoption" }),
@@ -139,17 +143,29 @@ export default function PersonDetailPage() {
   }, [save]);
 
   const handleAddNote = async () => {
-    if (!newNote.trim() || !person) return;
-    await addPersonNote(person.id, newNote.trim(), noteType, notePopup);
-    setNotes((prev) => [{ id: genId(), text: newNote.trim(), type: noteType, date: today(), time: nowTime(), popup: notePopup }, ...prev]);
-    setNewNote("");
-    setNotePopup(false);
+    const text = newNote.trim();
+    if (!text || !person || noteSaving) return;
+    setNoteSaving(true);
+    setNoteError("");
+    try {
+      const saved = await addPersonNote(person.id, text, noteType, notePopup);
+      setNotes((prev) => [saved, ...prev]);
+      setNewNote("");
+      setNotePopup(false);
+    } catch (e) {
+      setNoteError(`Note NOT saved: ${errorMessage(e)}. Your text is still here; try again.`);
+    } finally { setNoteSaving(false); }
   };
 
   const handleToggleNotePopup = async (noteId: string, currentPopup: boolean) => {
     const newVal = !currentPopup;
-    await togglePersonNotePopup(noteId, newVal);
-    setNotes((prev) => prev.map((n) => n.id === noteId ? { ...n, popup: newVal } : n));
+    setNoteError("");
+    try {
+      await togglePersonNotePopup(noteId, newVal);
+      setNotes((prev) => prev.map((n) => n.id === noteId ? { ...n, popup: newVal } : n));
+    } catch (e) {
+      setNoteError(`Popup alert NOT changed: ${errorMessage(e)}`);
+    }
   };
 
   const popupNotes = notes.filter((n) => n.popup);
@@ -318,6 +334,11 @@ export default function PersonDetailPage() {
 
   return (
     <AppShell title={`${person.first_name} ${person.last_name}`}>
+      {notesLoadError && (
+        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>
+          Notes could not be loaded, so safety alerts may be missing. ({notesLoadError})
+        </div>
+      )}
       {/* Popup alert modal for flagged notes */}
       {popupNotes.length > 0 && !popupDismissed && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
@@ -838,8 +859,9 @@ export default function PersonDetailPage() {
                     <input type="checkbox" checked={notePopup} onChange={(e) => setNotePopup(e.target.checked)} />
                     ⚠️ Popup alert
                   </label>
-                  <button className="btn btn-primary btn-sm" onClick={handleAddNote}>Add Note</button>
+                  <button className="btn btn-primary btn-sm" onClick={handleAddNote} disabled={noteSaving || !newNote.trim()}>{noteSaving ? "Saving…" : "Add Note"}</button>
                 </div>
+                {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "#dc2626" }}>{noteError}</div>}
               </div>
               {notes.length === 0 ? (
                 <div style={{ color: "var(--text-muted)", textAlign: "center", padding: "12px 0" }}>No notes yet.</div>

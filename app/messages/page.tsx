@@ -1,5 +1,6 @@
 "use client";
 
+import { FIELD_ROLES, hasRole } from "@/lib/roles";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useAuth } from "@/app/providers";
@@ -163,8 +164,8 @@ function NewConversationModal({
 
   const PRESETS = [
     { label: "All Staff",  ids: staff.map((s) => s.id).filter((id) => id !== currentUserId), name: "All Staff" },
-    { label: "Officers",   ids: staff.filter((s) => s.role.includes("Officer")).map((s) => s.id).filter((id) => id !== currentUserId), name: "Officers" },
-    { label: "Admin",      ids: staff.filter((s) => s.role.includes("Admin")).map((s) => s.id).filter((id) => id !== currentUserId), name: "Administrators" },
+    { label: "Officers",   ids: staff.filter((s) => hasRole(s, ...FIELD_ROLES)).map((s) => s.id).filter((id) => id !== currentUserId), name: "Officers" },
+    { label: "Admin",      ids: staff.filter((s) => hasRole(s, "Administrator")).map((s) => s.id).filter((id) => id !== currentUserId), name: "Administrators" },
   ];
 
   const isGroup = selected.length > 1;

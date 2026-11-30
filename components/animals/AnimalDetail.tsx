@@ -61,7 +61,9 @@ interface Props {
 }
 
 const DEPARTURE_STATUSES_AUTO_REMOVE = ["Adopted", "Euthanized", "Transferred", "Redeemed", "Died in Care"];
-import DiedInCareModal, { type DiedInCareData } from "./DiedInCareModal";
+import DiedInCareModal from "./DiedInCareModal";
+import DeathRecordPanel from "./DeathRecordPanel";
+import { buildDeathUpdate, deathNoteText, isDeceased, type DiedInCareData } from "@/lib/deathRecord";
 import HoldModal, { type HoldData } from "./HoldModal";
 
 function F({ label, children }: { label: string; children: React.ReactNode }) {
@@ -81,6 +83,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   const [showAdoptionModal, setShowAdoptionModal] = useState(false);
   const [showRedemptionWizard, setShowRedemptionWizard] = useState(false);
   const [showDiedInCare, setShowDiedInCare] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [showHoldModal, setShowHoldModal] = useState(false);
   const [holdDismissed, setHoldDismissed] = useState(false);
   const [notes, setNotes] = useState<Array<{id: string; text: string; type: string; date: string; time: string; popup?: boolean; created_by?: string}>>([]);
@@ -259,6 +262,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     }
   ) => {
     setSaving(true);
+    setSaveError("");
     updates = { ...updates, updated_by: getCurrentUserName() };
     // Log kennel moves
     if (updates.kennel !== undefined && (updates.kennel || "") !== (animal.kennel || "")) {
@@ -301,6 +305,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       }
     } catch (e: unknown) {
       const err = e as { message?: string; details?: string; hint?: string; code?: string };
+      setSaveError(`Change NOT saved: ${errorMessage(e)}`);
       console.error("[AnimalDetail save] error:", err?.message, "| code:", err?.code, "| details:", err?.details, "| hint:", err?.hint, "| raw:", JSON.stringify(e), e);
     } finally { setSaving(false); }
   }, [animal.id, animal.status, onUpdate]);
@@ -823,16 +828,10 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
         </div>
       )}
 
-      {/* Died in Care banner */}
-      {animal.status === "Died in Care" && (
-        <div style={{ background: "#1f2937", border: "1px solid #374151", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "#fff", display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 18 }}>✝</span>
-          <div>
-            <strong>This animal died in care{animal.death_date ? ` on ${animal.death_date}` : ""}.</strong>
-            {animal.cause_of_death && <span> Cause: {animal.cause_of_death}.</span>}
-          </div>
-        </div>
+      {saveError && (
+        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>{saveError}</div>
       )}
+      <DeathRecordPanel animal={animal} onCorrected={(u) => { setAnimal(u); onUpdate(u); }} />
 
       {/* Historical record banner */}
       {isImported(animal) && (
@@ -953,6 +952,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             <select
               className="form-select"
               value={animal.status}
+              disabled={animal.status === "Died in Care"}
               onChange={(e) => {
                 if (e.target.value === "Died in Care") { setShowDiedInCare(true); return; }
                 if (e.target.value === "Hold") { setShowHoldModal(true); return; }
@@ -973,17 +973,17 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 {SUB_STATUSES[animal.status].map((s) => <option key={s}>{s}</option>)}
               </select>
             )}
-            <button className="btn btn-secondary btn-sm" onClick={() => setShowKennelMove(true)}>📍 Move Kennel</button>
-            {!["Adopted", "Euthanized", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
+            {animal.status !== "Died in Care" && <button className="btn btn-secondary btn-sm" onClick={() => setShowKennelMove(true)}>📍 Move Kennel</button>}
+            {!["Adopted", "Euthanized", "Died in Care", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
               <button className="btn btn-sm" style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a" }} onClick={() => setShowAdoptionModal(true)}>🏡 Process Adoption</button>
             )}
-            {!["Adopted", "Euthanized", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
+            {!["Adopted", "Euthanized", "Died in Care", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
               <button className="btn btn-sm" style={{ background: "#0891b2", color: "#fff", borderColor: "#0891b2" }} onClick={() => setShowRedemptionWizard(true)}>🔑 Redeem to Owner</button>
             )}
             {animal.status === "Adopted" && (
               <button className="btn btn-sm" style={{ background: "#f59e0b", color: "#fff", borderColor: "#f59e0b" }} onClick={() => setShowReturnModal(true)}>↩ Return Animal</button>
             )}
-            {animal.status !== "Euthanized" && (
+            {!isDeceased(animal) && (
               <button className="btn btn-danger btn-sm" onClick={() => setShowEuthForm(true)}>☠ Euthanize</button>
             )}
           </div>
@@ -2492,23 +2492,32 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
         <DiedInCareModal
           animalName={animal.name}
           onSave={async (data: DiedInCareData) => {
-            const noteText = `✝ DIED IN CARE\nDate: ${data.death_date} ${data.death_time}\nCause: ${data.cause_of_death}\nLocation: ${data.death_location}\nDisposition: ${data.body_disposition}\nRecorded by: ${data.death_recorded_by}${data.vet_contacted ? `\nVet contacted: ${data.vet_name}` : ""}\n\n${data.death_notes}`;
-            await addAnimalNoteOrKeep(animal.id, noteText, "died_in_care", true);
-            await save({
-              status: "Died in Care",
-              sub_status: undefined,
-              kennel: null,
-              show_on_website: false,
-              death_date: data.death_date,
-              death_time: data.death_time,
-              cause_of_death: data.cause_of_death,
-              death_location: data.death_location,
-              death_notes: data.death_notes,
-              body_disposition: data.body_disposition,
-              death_recorded_by: data.death_recorded_by,
-              death_recorded_at: new Date().toISOString(),
-            } as UpdateOf<Animal>);
+            setSaveError("");
+            const updates = buildDeathUpdate(data, getCurrentUserName(), new Date());
+            // One update. If it fails, nothing else is written and the form stays open.
+            const updated = await updateAnimal(animal.id, updates);
+            setAnimal(updated);
+            onUpdate(updated);
             setShowDiedInCare(false);
+            if (animal.kennel) {
+              logKennelMove({
+                animal_id: animal.id, animal_name: animal.name, from_kennel: animal.kennel, to_kennel: "Unassigned",
+                moved_by: getCurrentUserName(), moved_by_id: getCurrentUserId() || undefined,
+              });
+            }
+            await addAnimalNoteOrKeep(animal.id, deathNoteText(updates), "died_in_care", true);
+            fetchAnimalNotes(animal.id).then((n) => setNotes(n as typeof notes)).catch((e) => setNotesLoadError(errorMessage(e)));
+            try {
+              const receipt = await createDepartureReceipt(buildDepartureReceiptPayload(updated, {
+                departureType: departureTypeLabel(updated.status),
+                officerName: getCurrentUserName(),
+                officerId: getCurrentUserId() || undefined,
+              }));
+              setDepartureReceipts((prev) => [receipt, ...prev]);
+              setPendingReceipt(receipt);
+            } catch (e) {
+              setSaveError(`The death was recorded, but its departure receipt was NOT created: ${errorMessage(e)}`);
+            }
           }}
           onClose={() => setShowDiedInCare(false)}
         />

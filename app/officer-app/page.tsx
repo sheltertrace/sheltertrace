@@ -1,11 +1,12 @@
 "use client";
 
+import { FIELD_ROLES, hasRole } from "@/lib/roles";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { login, PasswordResetRequiredError, LoginLockedError } from "@/lib/auth";
 // All Supabase writes use supabasePublic — consistent anon key, no fieldOps abstraction.
 import { supabasePublic } from "@/lib/supabase-public";
 import type { StaffAccount, FieldStatus, DispatchCall, AlertAcknowledgment, Animal } from "@/lib/types";
-import { today } from "@/lib/utils";
+import { errorMessage, today } from "@/lib/utils";
 import { CALL_ANIMAL_ROLES } from "@/lib/constants";
 import DangerAlertModal, { type DangerAlertBlock } from "@/components/dispatch/DangerAlertModal";
 
@@ -17,13 +18,15 @@ async function checkCallDangerPublic(call: DispatchCall): Promise<DangerAlertBlo
   type NoteRow = { person_id: string; text: string };
 
   if (call.address?.trim()) {
-    const { data: peopleAtAddress } = await supabasePublic
+    const { data: peopleAtAddress, error: addrErr } = await supabasePublic
       .from("people")
       .select("id, first_name, last_name, address")
       .ilike("address", call.address.trim());
+    if (addrErr) throw addrErr;
     const matched = (peopleAtAddress as Array<{ id: string; first_name: string; last_name: string }> | null) ?? [];
     if (matched.length > 0) {
-      const { data: notes } = await supabasePublic.from("people_notes").select("person_id, text").in("person_id", matched.map((p) => p.id)).eq("popup", true);
+      const { data: notes, error } = await supabasePublic.from("people_notes").select("person_id, text").in("person_id", matched.map((p) => p.id)).eq("popup", true);
+      if (error) throw error;
       const noteList = (notes as NoteRow[] | null) ?? [];
       const grouped = matched.map((p) => ({ person: p, notes: noteList.filter((n) => n.person_id === p.id) })).filter((g) => g.notes.length > 0);
       if (grouped.length > 0) {
@@ -42,16 +45,18 @@ async function checkCallDangerPublic(call: DispatchCall): Promise<DangerAlertBlo
     if (!p || p.status === "skipped") continue;
     let personId = p.person_id as string | undefined;
     if (!personId && (p.first || p.last)) {
-      const { data: matches } = await supabasePublic
+      const { data: matches, error: matchErr } = await supabasePublic
         .from("people")
         .select("id, phone, address")
         .ilike("first_name", String(p.first || ""))
         .ilike("last_name", String(p.last || ""));
+      if (matchErr) throw matchErr;
       const cand = (matches as Array<{ id: string; phone?: string; address?: string }> | null) ?? [];
       personId = cand.find((c) => (p.phone && c.phone === p.phone) || (p.address && c.address === p.address))?.id;
     }
     if (!personId) continue;
-    const { data: notes } = await supabasePublic.from("people_notes").select("text").eq("person_id", personId).eq("popup", true);
+    const { data: notes, error } = await supabasePublic.from("people_notes").select("text").eq("person_id", personId).eq("popup", true);
+    if (error) throw error;
     const noteList = (notes as Array<{ text: string }> | null) ?? [];
     if (noteList.length > 0) {
       blocks.push({
@@ -205,7 +210,7 @@ function LoginScreen({ onLogin }: { onLogin: (officer: StaffAccount) => void }) 
     try {
       const account = await login(username.trim(), password);
       if (!account) { setError("Invalid username or password."); return; }
-      if (!["Officer","Dispatcher","Administrator","Shelter Manager"].some((r) => account.role.includes(r))) {
+      if (!hasRole(account, "Administrator", ...FIELD_ROLES)) {
         setError("This app is for field officers. Contact admin if you need access.");
         return;
       }
@@ -530,7 +535,12 @@ export default function OfficerAppPage() {
     setAddNarrativeCall(call);
     setNarrativeText("");
     setDangerCall(call);
-    const blocks = await checkCallDangerPublic(call);
+    // "Could not check" must never look like "no alerts".
+    const blocks = await checkCallDangerPublic(call).catch((e): DangerAlertBlock[] => [{
+      id: `check-failed-${call.id}`,
+      heading: "⚠️ SAFETY CHECK FAILED: alerts may be missing",
+      lines: [`Could not check for warnings: ${errorMessage(e)}. Do not assume there are none. Try again, or check with dispatch.`],
+    }]);
     setDangerBlocks(blocks);
   }
 

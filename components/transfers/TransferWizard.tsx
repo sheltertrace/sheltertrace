@@ -296,7 +296,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
   const warn = group ? licenseWarning(group) : null;
 
   const transferableAnimals = useMemo(() => {
-    return animals.filter((a) => !["Adopted", "Euthanized", "Transferred"].includes(a.status));
+    return animals.filter((a) => !["Adopted", "Euthanized", "Died in Care", "Transferred"].includes(a.status));
   }, [animals]);
 
   const filtered = useMemo(() => {

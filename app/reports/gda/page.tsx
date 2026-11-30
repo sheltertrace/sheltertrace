@@ -6,6 +6,7 @@ import { fetchAnimals, fetchAdoptions, fetchTransfers, fetchDepartureReceipts, f
 import type { Animal, AdoptionRecord, Transfer, DepartureReceipt, Redemption, AnimalIntakeHistory } from "@/lib/types";
 import { downloadCsv } from "@/lib/reportUtils";
 import { isInCareStatus } from "@/lib/utils";
+import { deathOutcomes, inPeriod, receiptOutcomes } from "@/lib/gdaOutcomes";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -152,17 +153,14 @@ function buildCustodyEvents(
 
   animals.forEach(a => {
     if (a.intake_date) push(a.id, { date: a.intake_date, kind: "intake", label: "Intake" });
-    if (a.status === "Died in Care" && a.death_date) push(a.id, { date: a.death_date, kind: "outcome", label: "Died in Care" });
-    if (a.status === "Euthanized" && a.euthanasia?.date) push(a.id, { date: a.euthanasia.date, kind: "outcome", label: "Euthanasia" });
+    if (a.status === "Euthanized" && a.euthanasia?.date && !a.death_recorded_at) push(a.id, { date: a.euthanasia.date, kind: "outcome", label: "Euthanasia" });
   });
+  deathOutcomes(animals).forEach(o => push(o.animalId, { date: o.date, kind: "outcome", label: o.type }));
   intakeHistoryAll.forEach(h => push(h.animal_id, { date: h.intake_date, kind: "intake", label: `Return-to-Shelter Intake #${h.intake_number}` }));
   adoptions.forEach(a => push(a.animal_id, { date: a.adoption_date, kind: "outcome", label: "Adoption" }));
   transfers.forEach(t => (t.animal_ids || []).forEach(id => push(id, { date: t.date, kind: "outcome", label: "Transfer Out" })));
   redemptions.forEach(r => push(r.animal_id, { date: r.redemption_date, kind: "outcome", label: "Returned to Owner" }));
-  // departure_date is stored as a full ISO timestamp (unlike every other date
-  // field here, which is plain YYYY-MM-DD) — truncate so string comparisons
-  // against startDate/endDate behave correctly.
-  receipts.forEach(r => push(r.animal_id, { date: (r.departure_date || "").slice(0, 10), kind: "outcome", label: r.departure_type }));
+  receiptOutcomes(receipts, animals).forEach(o => push(o.animalId, { date: o.date, kind: "outcome", label: o.type }));
 
   map.forEach(list => list.sort((a, b) => a.date.localeCompare(b.date)));
   return map;
@@ -247,12 +245,17 @@ async function computeMatrix(startDate: string, endDate: string): Promise<Matrix
     bucketedOutcomes[cat].push(a);
   }
 
+  // Deaths first, from the animal record and date of death (see lib/gdaOutcomes).
+  deathOutcomes(animals)
+    .filter(o => inPeriod(o, startDate, endDate))
+    .forEach(o => addOutcome(o.animalId, o.type, o.euthReason, animalMap.get(o.animalId)?.intake_type));
+
   // From departure receipts
-  receipts
-    .filter(r => r.departure_date >= startDate && r.departure_date <= endDate && r.animal_id)
-    .forEach(r => {
-      const a = animalMap.get(r.animal_id);
-      addOutcome(r.animal_id, r.departure_type, a?.euthanasia?.reason, a?.intake_type);
+  receiptOutcomes(receipts, animals)
+    .filter(o => inPeriod(o, startDate, endDate))
+    .forEach(o => {
+      const a = animalMap.get(o.animalId);
+      addOutcome(o.animalId, o.type, a?.euthanasia?.reason, a?.intake_type);
     });
 
   // From adoption records (fills gaps not covered by receipts)

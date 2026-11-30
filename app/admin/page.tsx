@@ -14,8 +14,9 @@ import { IDEXX_TEST_CODES } from "@/lib/idexx";
 import { useAuth } from "@/app/providers";
 import { AGENCY_NAME, AGENCY_ADDRESS, AGENCY_PHONE_DOTS, COURT_MAGISTRATE, COURT_STATE } from "@/lib/shelterInfo";
 import { IS_DEMO } from "@/lib/demo";
+import { hasRole, ROLE_COLORS, STAFF_ROLES } from "@/lib/roles";
 
-const PRESET_ROLES = ["Administrator", "Shelter Manager", "Officer", "Dispatcher", "Vet Tech", "Front Desk", "Court Clerk", "Judge", "Volunteer", "Veterinarian", "Adoption Counselor", "Animal Care Tech", "Field Officer", "Volunteer Coordinator"];
+const PRESET_ROLES: readonly string[] = STAFF_ROLES;
 const ALL_PERMS = ["animals", "dispatch", "medical", "people", "adoptions", "foster", "kennels", "receipts", "citations", "court", "reports", "volunteers", "admin"];
 const PERM_LABELS: Record<string, string> = {
   animals: "Animals", dispatch: "Dispatch", medical: "Medical", people: "People",
@@ -41,10 +42,8 @@ function RoleInput({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-const ADMIN_ROLES = ["Administrator", "Admin"];
-
 function permsForRole(role: string): string[] | null {
-  return ADMIN_ROLES.includes(role) ? ["all"] : null;
+  return hasRole({ role }, "Administrator") ? ["all"] : null;
 }
 
 function PermButtons({ perms, onChange }: { perms: string[]; onChange: (p: string[]) => void }) {
@@ -107,7 +106,7 @@ export default function AdminPage() {
   // not a raw client-writable object, so this check can actually be trusted.
   // Matches the sidebar's own gate for this link (perm: "admin" in components/layout/Sidebar.tsx) so
   // this never restricts anyone who could already see and use the page — it only blocks a forged session.
-  const isAuthorized = !!currentUser && (currentUser.is_super_admin || currentUser.role === "Administrator" || hasPermission(currentUser, "admin") || hasPermission(currentUser, "all"));
+  const isAuthorized = !!currentUser && (currentUser.is_super_admin || hasRole(currentUser, "Administrator") || hasPermission(currentUser, "admin") || hasPermission(currentUser, "all"));
   useEffect(() => {
     if (!authLoading && !isAuthorized) router.replace("/dashboard");
   }, [authLoading, isAuthorized, router]);
@@ -373,8 +372,7 @@ export default function AdminPage() {
   const getInitials = (s: StaffAccount) => `${(s.first_name || s.firstName || "")[0] || ""}${(s.last_name || s.lastName || "")[0] || ""}`.toUpperCase();
 
   const roleColor = (role: string) => {
-    const map: Record<string, string> = { Administrator: "#ef4444", "Shelter Manager": "#6366f1", Officer: "#3b82f6", "Field Officer": "#3b82f6", Dispatcher: "#f59e0b", "Vet Tech": "#22c55e", Veterinarian: "#22c55e", "Front Desk": "#8b5cf6", "Court Clerk": "#0ea5e9", Judge: "#64748b", Volunteer: "#f97316" };
-    return map[role] || "#6366f1";
+    return (ROLE_COLORS as Record<string, string>)[role] || "#6366f1";
   };
 
   if (!authLoading && !isAuthorized) return null;

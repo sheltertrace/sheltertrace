@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "./roles";
 import { supabase } from "./supabase";
 import { getShelterStaff } from "./data";
 import type { FieldActivity, FieldStatus, LocationHistory, OfficerFieldProfile } from "./types";
@@ -7,7 +8,7 @@ import type { FieldActivity, FieldStatus, LocationHistory, OfficerFieldProfile }
 export async function fetchOfficerFieldStatuses(): Promise<OfficerFieldProfile[]> {
   console.log("[field-ops] fetching officers from staff_accounts...");
   const staff = await getShelterStaff();
-  const officers = staff.filter((s) => (s.role || "").toLowerCase() !== "volunteer") as unknown as OfficerFieldProfile[];
+  const officers = staff.filter((s) => !hasRole(s, "Volunteer")) as unknown as OfficerFieldProfile[];
 
   console.log("[field-ops] officers with status:", officers.map((o) => ({
     name: `${o.first_name} ${o.last_name}`,

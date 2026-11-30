@@ -1,4 +1,5 @@
 "use client";
+import { hasRole, STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/app/providers";
 import { fetchAllUsers, createUser, updateUser, resetUserPassword, fetchCustomers, logAuditAction } from "@/lib/superAdminData";
@@ -14,9 +15,8 @@ function F({ label, children, span }: { label: string; children: React.ReactNode
   );
 }
 
-const SHELTER_ROLES = ["Administrator", "Shelter Manager", "Officer", "Dispatcher", "Vet Tech", "Front Desk", "Court Clerk", "Volunteer"];
-const CLINIC_ROLES = ["Veterinarian", "Clinic Staff", "Clinic Admin"];
-const CITY_ROLES = ["City Clerk", "Animal Control Liaison", "City Administrator"];
+const SHELTER_ROLES: StaffRole[] = STAFF_ROLES.filter((r) => r !== "Clinic Admin");
+const CLINIC_ROLES: StaffRole[] = ["Veterinarian", "Vet Tech", "Clinic Admin"];
 
 interface UserForm {
   first_name: string;
@@ -133,7 +133,7 @@ export default function SuperAdminUsersPage() {
           role: form.role,
           account_type: form.account_type,
           platform_customer_id: form.platform_customer_id || null,
-          permissions: form.role === "Administrator" ? ["all"] : [],
+          permissions: hasRole({ role: form.role }, "Administrator") ? ["all"] : [],
         });
         setUsers((prev) => [created, ...prev]);
         await logAuditAction(me.id, "Created User", "user", created.id, { username: form.username });
@@ -165,7 +165,7 @@ export default function SuperAdminUsersPage() {
     }
   };
 
-  const roleOptions = form.account_type === "clinic" ? CLINIC_ROLES : form.account_type === "city" ? CITY_ROLES : SHELTER_ROLES;
+  const roleOptions = form.account_type === "clinic" ? CLINIC_ROLES : SHELTER_ROLES;
 
   const copyPw = (pw: string) => {
     navigator.clipboard.writeText(pw).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
@@ -292,16 +292,20 @@ export default function SuperAdminUsersPage() {
                     <F label="Email"><input className="form-input" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></F>
                     <F label="Phone"><input className="form-input" type="tel" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} /></F>
                     <F label="Account Type">
-                      <select className="form-select" value={form.account_type} onChange={(e) => setForm((f) => ({ ...f, account_type: e.target.value, role: e.target.value === "clinic" ? "Veterinarian" : e.target.value === "city" ? "City Clerk" : "Officer" }))}>
+                      <select className="form-select" value={form.account_type} onChange={(e) => setForm((f) => ({ ...f, account_type: e.target.value, role: e.target.value === "clinic" ? "Veterinarian" : e.target.value === "city" ? "" : "Officer" }))}>
                         <option value="shelter">Shelter Staff</option>
                         <option value="clinic">Clinic / Veterinarian</option>
                         <option value="city">City of Madison Staff</option>
                       </select>
                     </F>
                     <F label="Role">
-                      <select className="form-select" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}>
-                        {roleOptions.map((r) => <option key={r}>{r}</option>)}
-                      </select>
+                      {form.account_type === "city" ? (
+                        <input className="form-input" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} placeholder="Role title" />
+                      ) : (
+                        <select className="form-select" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}>
+                          {((roleOptions as string[]).includes(form.role) ? roleOptions : [form.role, ...roleOptions]).map((r) => <option key={r}>{r}</option>)}
+                        </select>
+                      )}
                     </F>
                   </div>
                   {editing && (

@@ -79,6 +79,13 @@ export function errorMessage(e: unknown): string {
   return (e as { message?: string } | null)?.message || "Unknown error";
 }
 
+// The shelter's calendar day (YYYY-MM-DD). today() is UTC and reads as tomorrow
+// in the evening. Bare dates pass through unchanged.
+export function localDate(d: Date | string = new Date()): string {
+  if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d));
+}
+
 export function nowTime(): string {
   const now = new Date();
   return now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });

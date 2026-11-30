@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import dynamic from "next/dynamic";
@@ -57,7 +58,7 @@ function OfficerCard({ officer }: { officer: OfficerFieldProfile }) {
 
       <div style={{ fontSize: 12, color: "#555", marginBottom: 4 }}>
         {officer.badge ? `Badge ${officer.badge}` : `@${officer.username}`}
-        {officer.role !== "Officer" ? ` · ${officer.role}` : ""}
+        {!hasRole(officer, "Officer") ? ` · ${officer.role}` : ""}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "#888" }}>

@@ -3,7 +3,8 @@ import { supabase } from "./supabase";
 import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, AdoptionRecord, Officer, DispositionEntry, MicrochipRegistration, MicrochipSearch, FosterPlacement, FosterUpdate, FosterCheckin, FosterApplication, FosterSupplyRequest, LostFoundReport, LostFoundMatch, PetLicense, CitizenReport, DrugInventory, EuthanasiaLog, DrugReconciliation, PersonNote, WitnessStatement, NarrativeEntry, StaffAccount } from "./types";
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
-import { keepUnsavedNote, type AnimalNoteRow } from "./unsavedNotes";
+import { hasRole } from "./roles";
+import { keepUnsavedNote, type NoteRow } from "./unsavedNotes";
 import { errorMessage, genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
 import { IS_DEMO, getDemoSessionId } from "./demo";
 import { CURRENT_USER_KEY, getCurrentUser } from "./auth";
@@ -723,11 +724,12 @@ export async function unlinkAnimalFromCall(id: string, unlinkedBy?: string): Pro
 // it carries no name, just who made that call and when.
 
 export async function fetchPeopleForCall(callId: string): Promise<import("./types").DispatchCallPerson[]> {
-  const { data: links } = await supabase
+  const { data: links, error } = await supabase
     .from("dispatch_call_people")
     .select("*")
     .eq("dispatch_call_id", callId)
     .order("added_at", { ascending: false });
+  if (error) throw error;
   const rows = (links as import("./types").DispatchCallPerson[]) || [];
   const personIds = [...new Set(rows.map((r) => r.person_id).filter(Boolean))] as string[];
   if (personIds.length === 0) return rows;
@@ -1194,8 +1196,6 @@ export async function getClinicStaff(customerId?: string, opts?: { activeOnly?: 
 }
 
 // ── Officers ──────────────────────────────────────────────────────────────────
-const OFFICER_ROLES = ["Officer", "Field Officer", "Dispatcher", "Shelter Manager", "Administrator", "Animal Control Officer"];
-
 export async function fetchOfficers(): Promise<Officer[]> {
   const [officersRes, staffRows] = await Promise.all([
     supabase.from("officers").select("*").order("name"),
@@ -1206,7 +1206,7 @@ export async function fetchOfficers(): Promise<Officer[]> {
 
   // Map active staff into Officer shape — exclude Volunteers
   const staffOfficers: Officer[] = staffRows
-    .filter((s) => (s.role || "").toLowerCase() !== "volunteer")
+    .filter((s) => !hasRole(s, "Volunteer"))
     .map((s) => ({
       id: `staff-${s.id}`,
       name: `${s.first_name || ""} ${s.last_name || ""}`.trim(),
@@ -1237,11 +1237,11 @@ function getSessionUserName(): string {
   } catch { return "Staff"; }
 }
 
-function newAnimalNoteRow(animalId: string, text: string, type: string, popup: boolean): AnimalNoteRow {
+function newNoteRow(table: "animal_notes" | "people_notes", recordId: string, text: string, type: string, popup: boolean): NoteRow {
   const now = new Date();
   return {
-    id: `N-${genId()}${genId()}`,
-    animal_id: animalId,
+    id: `${table === "people_notes" ? "PN" : "N"}-${genId()}${genId()}`,
+    ...(table === "people_notes" ? { person_id: recordId } : { animal_id: recordId }),
     text,
     type,
     popup,
@@ -1253,15 +1253,24 @@ function newAnimalNoteRow(animalId: string, text: string, type: string, popup: b
 
 // Throws unless the note is in the database. A duplicate id means an earlier
 // attempt landed and only its response was lost, so it counts as saved.
-export async function saveAnimalNoteRow(row: AnimalNoteRow): Promise<void> {
-  const { error } = await supabase.from("animal_notes").insert(row);
+export async function saveNoteRow(row: NoteRow): Promise<void> {
+  const { error } = await supabase.from(row.person_id ? "people_notes" : "animal_notes").insert(row);
   if (error && error.code !== "23505") throw error;
 }
 
+async function saveNoteRowOrKeep(row: NoteRow): Promise<void> {
+  try {
+    await saveNoteRow(row);
+  } catch (e) {
+    console.error("[note] not saved:", e);
+    keepUnsavedNote(row, errorMessage(e));
+  }
+}
+
 // For a note that is the whole action: the caller must show the error.
-export async function addAnimalNote(animalId: string, text: string, type: string, popup = false): Promise<AnimalNoteRow> {
-  const row = newAnimalNoteRow(animalId, text, type, popup);
-  await saveAnimalNoteRow(row);
+export async function addAnimalNote(animalId: string, text: string, type: string, popup = false): Promise<NoteRow> {
+  const row = newNoteRow("animal_notes", animalId, text, type, popup);
+  await saveNoteRow(row);
   return row;
 }
 
@@ -1269,13 +1278,7 @@ export async function addAnimalNote(animalId: string, text: string, type: string
 // make staff (or the offline queue) repeat the workflow and duplicate the
 // record. A failed note goes to the unsaved-notes banner instead.
 export async function addAnimalNoteOrKeep(animalId: string, text: string, type: string, popup = false): Promise<void> {
-  const row = newAnimalNoteRow(animalId, text, type, popup);
-  try {
-    await saveAnimalNoteRow(row);
-  } catch (e) {
-    console.error("[animal note] not saved:", e);
-    keepUnsavedNote(row, errorMessage(e));
-  }
+  await saveNoteRowOrKeep(newNoteRow("animal_notes", animalId, text, type, popup));
 }
 
 export async function fetchAnimalNotes(animalId: string) {
@@ -1294,30 +1297,31 @@ export async function toggleAnimalNotePopup(noteId: string, popup: boolean): Pro
 }
 
 // ── People Notes ──────────────────────────────────────────────────────────────
-export async function addPersonNote(personId: string, text: string, type: string, popup = false): Promise<void> {
-  const now = new Date();
-  await supabase.from("people_notes").insert({
-    person_id: personId,
-    text,
-    type,
-    popup,
-    created_by: getSessionUserName(),
-    date: now.toISOString().split("T")[0],
-    time: now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-  });
+// Same contract as addAnimalNote / addAnimalNoteOrKeep. Popup person notes are
+// what officers are warned by, so none of this may fail silently.
+export async function addPersonNote(personId: string, text: string, type: string, popup = false): Promise<NoteRow> {
+  const row = newNoteRow("people_notes", personId, text, type, popup);
+  await saveNoteRow(row);
+  return row;
+}
+
+export async function addPersonNoteOrKeep(personId: string, text: string, type: string, popup = false): Promise<void> {
+  await saveNoteRowOrKeep(newNoteRow("people_notes", personId, text, type, popup));
 }
 
 export async function fetchPersonNotes(personId: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("people_notes")
     .select("*")
     .eq("person_id", personId)
     .order("created_at", { ascending: false });
+  if (error) throw error;
   return data || [];
 }
 
 export async function togglePersonNotePopup(noteId: string, popup: boolean): Promise<void> {
-  await supabase.from("people_notes").update({ popup }).eq("id", noteId);
+  const { error } = await supabase.from("people_notes").update({ popup }).eq("id", noteId).select("id").single();
+  if (error) throw error;
 }
 
 // ── Dispatch Danger Alerts ────────────────────────────────────────────────────
@@ -1350,7 +1354,8 @@ export function findPersonMatch(people: Person[], opts: { personId?: string | nu
 export async function fetchPopupNotesForPeople(personIds: string[]): Promise<PersonNote[]> {
   const ids = [...new Set(personIds)].filter(Boolean);
   if (ids.length === 0) return [];
-  const { data } = await supabase.from("people_notes").select("*").in("person_id", ids).eq("popup", true);
+  const { data, error } = await supabase.from("people_notes").select("*").in("person_id", ids).eq("popup", true);
+  if (error) throw error;
   return (data as PersonNote[]) || [];
 }
 
@@ -1359,12 +1364,14 @@ export async function fetchPopupNotesForPeople(personIds: string[]): Promise<Per
 export async function fetchAddressIncidentCount(address: string, excludeCallId?: string): Promise<number> {
   const norm = address.trim().toLowerCase();
   if (!norm) return 0;
-  const { data } = await supabase.from("dispatch_calls").select("id, address, type");
+  const { data, error } = await supabase.from("dispatch_calls").select("id, address, type");
+  if (error) throw error;
   const calls = ((data as Array<{ id: string; address?: string; type?: string }>) || [])
     .filter((c) => c.id !== excludeCallId && (c.address || "").trim().toLowerCase() === norm);
   if (calls.length === 0) return 0;
   const ids = calls.map((c) => c.id);
-  const { data: cits } = await supabase.from("citations").select("call_id").in("call_id", ids);
+  const { data: cits, error: citErr } = await supabase.from("citations").select("call_id").in("call_id", ids);
+  if (citErr) throw citErr;
   const citedCallIds = new Set(((cits as Array<{ call_id?: string }>) || []).map((c) => c.call_id).filter(Boolean));
   return calls.filter((c) => citedCallIds.has(c.id) || /bite|cruelt/i.test(c.type || "")).length;
 }
@@ -1432,7 +1439,7 @@ export async function fetchStaffOptions(): Promise<string[]> {
     const cu = getCurrentUser();
     const rows = cu?.account_type === "clinic" ? await getClinicStaff() : await getShelterStaff();
     return rows
-      .filter((p) => (p.role || "").toLowerCase() !== "volunteer")
+      .filter((p) => !hasRole(p, "Volunteer"))
       .map((p) => [p.first_name, p.last_name].filter(Boolean).join(" ").trim())
       .filter(Boolean)
       .sort((a, b) => a.localeCompare(b));
@@ -1849,6 +1856,12 @@ export interface ReturnIntakePayload {
 // it's back in our care, and adds a system note (popup for the reasons that
 // warrant an immediate staff heads-up).
 export async function submitReturnIntake(payload: ReturnIntakePayload): Promise<{ historyRecord: import("./types").AnimalIntakeHistory; animal: Animal }> {
+  // Before anything is written: the status change below would be rejected, after
+  // the intake history row already existed.
+  const { data: current, error: currentErr } = await supabase.from("animals").select("status").eq("id", payload.animalId).single();
+  if (currentErr) throw currentErr;
+  if (current.status === "Died in Care") throw new Error("This animal is recorded as Died in Care. An Administrator must correct that record first.");
+
   const { data: existingRows } = await supabase
     .from("animal_intake_history")
     .select("intake_number")

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Person, DispatchCallPerson } from "@/lib/types";
-import { linkPersonToCall, updateCallPersonLink, createPerson, addPersonNote, findDuplicateCallPerson } from "@/lib/data";
+import { linkPersonToCall, updateCallPersonLink, createPerson, addPersonNoteOrKeep, findDuplicateCallPerson } from "@/lib/data";
 import { CALL_PERSON_ROLES } from "@/lib/constants";
 import { getCurrentUserName } from "@/lib/auth";
 import DateInput from "@/components/ui/DateInput";
@@ -73,7 +73,7 @@ export default function AddPersonToCallModal({ callId, people, existingLinks, in
       let finalPersonId: string | null = personId || null;
       if (!finalPersonId && saveToContacts && (firstName || lastName)) {
         const created = await createPerson({ first_name: firstName, last_name: lastName, role, phone, email, address, city, state, zip, dob: dob || undefined });
-        await addPersonNote(created.id, `Auto-added from dispatch call ${callId} as ${role}.`, "Dispatch");
+        await addPersonNoteOrKeep(created.id, `Auto-added from dispatch call ${callId} as ${role}.`, "Dispatch");
         finalPersonId = created.id;
       }
       const payload = {

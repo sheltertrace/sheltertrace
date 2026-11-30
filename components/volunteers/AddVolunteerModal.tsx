@@ -1,6 +1,6 @@
 ﻿"use client";
 import { useState, useEffect } from "react";
-import { createPerson, updatePerson, addPersonNote, genNextPid } from "@/lib/data";
+import { createPerson, updatePerson, addPersonNoteOrKeep, genNextPid } from "@/lib/data";
 import type { Person } from "@/lib/types";
 import { today, nowTime } from "@/lib/utils";
 
@@ -122,7 +122,7 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
       }
 
       if (notes.trim() && !isEdit) {
-        await addPersonNote(saved.id, notes.trim(), "General");
+        await addPersonNoteOrKeep(saved.id, notes.trim(), "General");
       }
 
       if (isEdit) {

@@ -96,7 +96,7 @@ export default function RabiesQuarantineForm({ onSave, onClose, prefill }: Props
   useEffect(() => {
     Promise.all([fetchOfficers(), fetchAnimals()]).then(([offs, anis]) => {
       setOfficers(offs);
-      const filtered = anis.filter((a) => !["Adopted", "Euthanized"].includes(a.status));
+      const filtered = anis.filter((a) => !["Adopted", "Euthanized", "Died in Care"].includes(a.status));
       setAnimals(filtered);
       if (prefill?.animal_id) {
         const match = filtered.find((a) => a.id === prefill.animal_id);

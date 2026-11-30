@@ -1,4 +1,5 @@
 "use client";
+import type { StaffRole } from "@/lib/roles";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/app/providers";
 import { fetchClinicEmployees, createClinicEmployee, updateClinicEmployee, resetClinicEmployeePassword } from "@/lib/clinicData";
@@ -8,7 +9,7 @@ function F({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="form-group"><label className="form-label">{label}</label>{children}</div>;
 }
 
-const CLINIC_ROLES = ["Veterinarian", "Vet Tech", "Clinic Staff", "Receptionist"];
+const CLINIC_ROLES: StaffRole[] = ["Veterinarian", "Vet Tech"];
 
 interface EmpForm {
   first_name: string;

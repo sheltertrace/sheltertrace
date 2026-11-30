@@ -1,4 +1,5 @@
 "use client";
+import { FIELD_ROLES, hasRole } from "@/lib/roles";
 import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -15,7 +16,7 @@ const CourtPacketDialog = dynamic(() => import("@/components/dispatch/CourtPacke
 import DangerAlertModal, { type DangerAlertBlock } from "@/components/dispatch/DangerAlertModal";
 import { CALL_STATUSES, CALL_STATUS_COLORS, PRIORITY_COLORS, FOLLOW_UP_ELIGIBLE_STATUSES, CALL_ANIMAL_ROLES, SCENE_ANIMAL_SPECIES, SCENE_ANIMAL_SEX, SCENE_ANIMAL_OWNERS, SCENE_ANIMAL_TEMPERAMENTS, CALL_PERSON_ROLES } from "@/lib/constants";
 import FollowUpModal from "@/components/dispatch/FollowUpModal";
-import { today, nowTime, genId } from "@/lib/utils";
+import { errorMessage, today, nowTime, genId } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { uploadStaffFile, signStaffFileUrl, extractStoragePath } from "@/lib/staffStorage";
 import { useAuth } from "@/app/providers";
@@ -160,6 +161,13 @@ function CallDetailPageInner() {
     setDangerBlocks((prev) => prev.some((b) => b.id === block.id) ? prev : [...prev, block]);
   };
 
+  // "Could not check" must never look like "no alerts".
+  const addDangerCheckFailed = (what: string, e?: unknown) => addDangerBlock({
+    id: `check-failed-${what}`,
+    heading: "⚠️ SAFETY CHECK FAILED: alerts may be missing",
+    lines: [`Could not check ${what}${e ? `: ${errorMessage(e)}` : ""}. Do not assume there are no warnings. Reload, or check with dispatch.`],
+  });
+
   const checkPersonDanger = useCallback(async (
     peopleList: Person[],
     opts: { personId?: string | null; first?: string; last?: string; phone?: string; address?: string }
@@ -226,7 +234,7 @@ function CallDetailPageInner() {
   }, [id]);
 
   const reloadCallPeople = useCallback(() => {
-    fetchPeopleForCall(id).then(setCallPeopleLinks).catch(() => {});
+    fetchPeopleForCall(id).then(setCallPeopleLinks).catch((e) => addDangerCheckFailed("the people on this call", e));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -238,7 +246,8 @@ function CallDetailPageInner() {
         setCall(c);
         setData(callToReportData(c));
         setLiveNarrative((c.narrative || []) as NarrativeEntry[]);
-        if (c.address) checkAddressDanger(p, c.address, c.id);
+        if (p.length === 0) addDangerCheckFailed("known people");
+        if (c.address) checkAddressDanger(p, c.address, c.id).catch((e) => addDangerCheckFailed("this address", e));
         if (c.address) fetchPriorSceneInfo(c.address, c.id).then(setPriorSceneInfo).catch(() => {});
       }
       setPeople(p);
@@ -260,7 +269,8 @@ function CallDetailPageInner() {
   useEffect(() => {
     if (people.length === 0) return;
     callPeopleLinks.filter((p) => !p.skipped).forEach((p) => {
-      checkPersonDanger(people, { personId: p.person_id, first: p.first_name, last: p.last_name, phone: p.phone, address: p.address });
+      checkPersonDanger(people, { personId: p.person_id, first: p.first_name, last: p.last_name, phone: p.phone, address: p.address })
+        .catch((e) => addDangerCheckFailed(`${p.first_name || ""} ${p.last_name || ""}`.trim() || "a person on this call", e));
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callPeopleLinks, people]);
@@ -417,9 +427,8 @@ function CallDetailPageInner() {
     const first = user.firstName || user.first_name || "";
     const last = user.lastName || user.last_name || "";
     const full = `${first} ${last}`.trim() || user.username;
-    const role = (user.role || "").toLowerCase();
-    if (role.includes("officer") || role === "aco" || role === "field officer") return `Officer ${last || full}`;
-    if (role.includes("admin")) return `Admin ${last || full}`;
+    if (hasRole(user, ...FIELD_ROLES)) return `Officer ${last || full}`;
+    if (hasRole(user, "Administrator")) return `Admin ${last || full}`;
     return full;
   };
 

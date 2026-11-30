@@ -73,6 +73,11 @@ export interface Animal {
   body_disposition?: string;
   death_recorded_by?: string;
   death_recorded_at?: string;
+  death_time_unknown?: boolean;
+  cause_of_death_other?: string;
+  death_vet_contacted?: boolean;
+  death_vet_name?: string;
+  death_attending_staff?: string;
   created_at?: string;
   updated_at?: string;
   // MCAS Animal Intake Form digitization

@@ -42,7 +42,8 @@ Create all tables in Supabase by running SQL. The schema must include:
 **Auth:**
 - Use Supabase Auth for login
 - Seed initial staff accounts matching the prototype's STAFF_ACCOUNTS array
-- Roles: Admin, Officer, Dispatcher, Vet Tech, Front Desk, Court Clerk, Judge, Volunteer
+- Roles (the only ones that exist, exact strings as in production `staff_accounts.role`): Administrator, Animal Care Tech, Auxiliary Officer / Volunteer Coordinator, Clinic Admin, Officer, Vet Tech, Veterinarian, Volunteer
+- Gate on roles only through `hasRole()` in `lib/roles.ts` (exact, typed). Never compare role strings directly or by substring. `scripts/check-roles.mjs` fails production builds on a role no account has.
 
 ### Phase 3: Code Restructuring
 Convert the single `shelter-manager.jsx` into proper Next.js structure:
@@ -132,14 +133,9 @@ Every feature from the prototype must work in production:
 - RECEIPT_CATEGORIES, SERVICE_ITEMS, DONATION_ITEMS, MERCH_ITEMS, PAYMENT_METHODS
 - DEFAULT_SHELTER_CONFIG: pixel-positioned kennel floorplan layout
 
-## Staff Accounts (for seeding)
-- admin (full access, Admin) — credentials are NOT documented here; see security hotfix 2026-09-25
-- jsmith (Officer)
-- mgarcia (Dispatcher)
-- court (Court Clerk)
-- judge (Judge)
-- volunteer (Volunteer)
-- Plus additional staff from prototype
+## Staff Accounts
+- Real accounts live in production `staff_accounts`; see the role list under Auth above. The prototype's seed accounts and roles are obsolete.
+- Credentials are NOT documented here; see security hotfix 2026-09-25.
 
 ## Notes
 - The prototype file `shelter-manager.jsx` is the source of truth for ALL features, UI layout, and behavior

@@ -11,7 +11,7 @@ vi.mock("../lib/supabase", () => ({
     }),
   },
 }));
-import { addAnimalNote, addAnimalNoteOrKeep, fetchAnimalNotes, saveAnimalNoteRow, toggleAnimalNotePopup } from "../lib/data";
+import { addAnimalNote, addAnimalNoteOrKeep, addPersonNote, addPersonNoteOrKeep, fetchAnimalNotes, fetchPersonNotes, saveNoteRow, toggleAnimalNotePopup, togglePersonNotePopup } from "../lib/data";
 import { getUnsavedNotes, removeUnsavedNote } from "../lib/unsavedNotes";
 
 const MISSING = { code: "PGRST204", message: "Could not find the 'created_by' column" };
@@ -37,7 +37,7 @@ describe("animal note failures are never silent", () => {
     const [u] = getUnsavedNotes();
     expect(u).toMatchObject({ error: MISSING.message, note: { animal_id: "a", text: "bites", popup: true } });
     db.insertError = null;
-    await saveAnimalNoteRow(u.note);
+    await saveNoteRow(u.note);
     expect(db.rows).toEqual([u.note]);
   });
   it("retrying a note that already landed counts as saved", async () => {
@@ -58,4 +58,21 @@ describe("animal note failures are never silent", () => {
     "%s cannot be failed, and so repeated, by its note", (f) => {
       expect(readFileSync(f, "utf8")).not.toMatch(/addAnimalNote\(/);
     });
+});
+
+describe("person notes, which drive officer danger alerts", () => {
+  it("throws when a person note is not saved", async () => {
+    db.insertError = MISSING;
+    await expect(addPersonNote("P-1", "Armed", "General", true)).rejects.toEqual(MISSING);
+  });
+  it("a workflow person note is kept for retry, against the person", async () => {
+    db.insertError = MISSING;
+    await addPersonNoteOrKeep("P-1", "Armed", "Dispatch", true);
+    expect(getUnsavedNotes()[0].note).toMatchObject({ person_id: "P-1", text: "Armed", popup: true });
+    expect(getUnsavedNotes()[0].note).not.toHaveProperty("animal_id");
+  });
+  it("a failed load or toggle throws", async () => {
+    await expect(fetchPersonNotes("P-1")).rejects.toMatchObject({ code: "57014" });
+    await expect(togglePersonNotePopup("gone", true)).rejects.toMatchObject({ code: "PGRST116" });
+  });
 });

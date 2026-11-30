@@ -1,10 +1,9 @@
 "use client";
+import { hasRole } from "@/lib/roles";
 import { useEffect, useState } from "react";
-import { saveAnimalNoteRow } from "@/lib/data";
+import { saveNoteRow } from "@/lib/data";
 import { getUnsavedNotes, keepUnsavedNote, onUnsavedNotesChange, removeUnsavedNote, type UnsavedNote } from "@/lib/unsavedNotes";
 import { errorMessage } from "@/lib/utils";
-
-const HIDDEN_ROLES = ["Court Clerk", "Judge", "Volunteer"];
 
 // Mounted once for signed-in staff, outside every page, so a note that failed
 // to save stays visible after the wizard or modal that wrote it has closed.
@@ -19,12 +18,12 @@ export default function UnsavedNotesBanner({ role }: { role?: string }) {
     return onUnsavedNotesChange(refresh);
   }, []);
 
-  if (items.length === 0 || HIDDEN_ROLES.includes(role || "")) return null;
+  if (items.length === 0 || hasRole({ role }, "Volunteer")) return null;
 
   const retry = async (u: UnsavedNote) => {
     setBusy(u.note.id);
     try {
-      await saveAnimalNoteRow(u.note);
+      await saveNoteRow(u.note);
       removeUnsavedNote(u.note.id);
     } catch (e) {
       keepUnsavedNote(u.note, errorMessage(e));
@@ -36,7 +35,7 @@ export default function UnsavedNotesBanner({ role }: { role?: string }) {
       <strong>{items.length === 1 ? "A note was NOT saved" : `${items.length} notes were NOT saved`}</strong>
       {items.map((u) => (
         <div key={u.note.id} style={{ borderTop: "1px solid #fca5a5", marginTop: 8, paddingTop: 8 }}>
-          <div style={{ fontWeight: 700 }}>Animal {u.note.animal_id}{u.note.popup ? " (popup alert)" : ""}</div>
+          <div style={{ fontWeight: 700 }}>{u.note.person_id ? `Person ${u.note.person_id}` : `Animal ${u.note.animal_id}`}{u.note.popup ? " (popup alert)" : ""}</div>
           <div style={{ whiteSpace: "pre-wrap" }}>{u.note.text}</div>
           <div style={{ fontSize: 11, margin: "4px 0" }}>{u.error}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

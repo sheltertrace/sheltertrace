@@ -1,4 +1,5 @@
 "use client";
+import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Pagination from "@/components/ui/Pagination";
@@ -19,8 +20,6 @@ function printCitation(cit: Citation) {
   w.document.close();
   w.print();
 }
-
-const NOTIFY_ROLES = ["Administrator", "Officer", "Field Officer", "Shelter Manager"];
 
 function copyToClipboard(text: string) {
   navigator.clipboard.writeText(text).catch(() => {
@@ -51,7 +50,7 @@ export default function CitationsPage() {
   const [notifying, setNotifying]     = useState<string | null>(null);
   const perPage = 15;
 
-  const canNotify = user && (NOTIFY_ROLES.includes(user.role) || (user.permissions as string[])?.includes("admin"));
+  const canNotify = user && (hasRole(user, "Administrator", "Officer") || (user.permissions as string[])?.includes("admin"));
 
   const load = useCallback(async () => {
     try {

@@ -175,7 +175,7 @@ export default function FosterPage() {
     const q = placeAnimalQ.toLowerCase();
     if (q.length < 2) return [];
     return animals
-      .filter((a) => !["Adopted","Euthanized","Transferred","Redeemed"].includes(a.status))
+      .filter((a) => !["Adopted","Euthanized","Died in Care","Transferred","Redeemed"].includes(a.status))
       .filter((a) => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q))
       .slice(0, 8);
   }, [placeAnimalQ, animals]);
