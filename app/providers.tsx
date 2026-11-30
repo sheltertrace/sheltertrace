@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import type { StaffAccount } from "@/lib/types";
 import { getCurrentUser, login as authLogin, logout as authLogout, demoLoginById, verifySession } from "@/lib/auth";
 import { IS_DEMO } from "@/lib/demo";
+import UnsavedNotesBanner from "@/components/UnsavedNotesBanner";
 import PasswordPromptHost from "@/components/PasswordPromptHost";
 import { updateStaffTheme, fetchShelterConfig, kennelLabelsFromConfig, fetchStaffOptions } from "@/lib/data";
 
@@ -212,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           <StaffContext.Provider value={{ staffOptions, refreshStaff }}>
             {children}
             <PasswordPromptHost />
+            {user && <UnsavedNotesBanner role={user.role} />}
           </StaffContext.Provider>
         </KennelContext.Provider>
       </AuthContext.Provider>

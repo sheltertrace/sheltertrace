@@ -4,7 +4,7 @@
 import { supabase } from "./supabase";
 import { uploadStaffFile } from "./staffStorage";
 import { nullifyEmptyDates, nullifyEmptyBooleans } from "./sanitize";
-import { createAnimal, createPerson, linkAnimalToPerson, addAnimalNote, uploadAnimalDocument, fetchCall, updateCall, linkAnimalToCall, DuplicateCallAnimalLinkError } from "./data";
+import { createAnimal, createPerson, linkAnimalToPerson, addAnimalNoteOrKeep, uploadAnimalDocument, fetchCall, updateCall, linkAnimalToCall, DuplicateCallAnimalLinkError } from "./data";
 import { buildIntakeFormHTML } from "./intakeFormPrint";
 import type { Animal, Person } from "./types";
 
@@ -181,7 +181,7 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
 
     // 4. Officer notes
     if (sub.officerNotes?.trim()) {
-      await addAnimalNote(created.id, sub.officerNotes.trim(), "Intake");
+      await addAnimalNoteOrKeep(created.id, sub.officerNotes.trim(), "Intake");
     }
 
     // 5. Upload photos (File[] when live; data-URL strings when replayed from the local queue)

@@ -3,7 +3,8 @@ import { supabase } from "./supabase";
 import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, AdoptionRecord, Officer, DispositionEntry, MicrochipRegistration, MicrochipSearch, FosterPlacement, FosterUpdate, FosterCheckin, FosterApplication, FosterSupplyRequest, LostFoundReport, LostFoundMatch, PetLicense, CitizenReport, DrugInventory, EuthanasiaLog, DrugReconciliation, PersonNote, WitnessStatement, NarrativeEntry, StaffAccount } from "./types";
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
-import { genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
+import { keepUnsavedNote, type AnimalNoteRow } from "./unsavedNotes";
+import { errorMessage, genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
 import { IS_DEMO, getDemoSessionId } from "./demo";
 import { CURRENT_USER_KEY, getCurrentUser } from "./auth";
 import { nullifyEmptyDates, nullifyEmptyBooleans } from "./sanitize";
@@ -1236,9 +1237,10 @@ function getSessionUserName(): string {
   } catch { return "Staff"; }
 }
 
-export async function addAnimalNote(animalId: string, text: string, type: string, popup = false): Promise<void> {
+function newAnimalNoteRow(animalId: string, text: string, type: string, popup: boolean): AnimalNoteRow {
   const now = new Date();
-  await supabase.from("animal_notes").insert({
+  return {
+    id: `N-${genId()}${genId()}`,
     animal_id: animalId,
     text,
     type,
@@ -1246,20 +1248,49 @@ export async function addAnimalNote(animalId: string, text: string, type: string
     created_by: getSessionUserName(),
     date: now.toISOString().split("T")[0],
     time: now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-  });
+  };
+}
+
+// Throws unless the note is in the database. A duplicate id means an earlier
+// attempt landed and only its response was lost, so it counts as saved.
+export async function saveAnimalNoteRow(row: AnimalNoteRow): Promise<void> {
+  const { error } = await supabase.from("animal_notes").insert(row);
+  if (error && error.code !== "23505") throw error;
+}
+
+// For a note that is the whole action: the caller must show the error.
+export async function addAnimalNote(animalId: string, text: string, type: string, popup = false): Promise<AnimalNoteRow> {
+  const row = newAnimalNoteRow(animalId, text, type, popup);
+  await saveAnimalNoteRow(row);
+  return row;
+}
+
+// For a note attached to a larger workflow. Never throws: failing there would
+// make staff (or the offline queue) repeat the workflow and duplicate the
+// record. A failed note goes to the unsaved-notes banner instead.
+export async function addAnimalNoteOrKeep(animalId: string, text: string, type: string, popup = false): Promise<void> {
+  const row = newAnimalNoteRow(animalId, text, type, popup);
+  try {
+    await saveAnimalNoteRow(row);
+  } catch (e) {
+    console.error("[animal note] not saved:", e);
+    keepUnsavedNote(row, errorMessage(e));
+  }
 }
 
 export async function fetchAnimalNotes(animalId: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("animal_notes")
     .select("*")
     .eq("animal_id", animalId)
     .order("created_at", { ascending: false });
+  if (error) throw error;
   return data || [];
 }
 
 export async function toggleAnimalNotePopup(noteId: string, popup: boolean): Promise<void> {
-  await supabase.from("animal_notes").update({ popup }).eq("id", noteId);
+  const { error } = await supabase.from("animal_notes").update({ popup }).eq("id", noteId).select("id").single();
+  if (error) throw error;
 }
 
 // ── People Notes ──────────────────────────────────────────────────────────────
@@ -1865,7 +1896,7 @@ export async function submitReturnIntake(payload: ReturnIntakePayload): Promise<
   });
 
   const isUrgent = DANGEROUS_RETURN_REASONS.includes(payload.return_reason as typeof DANGEROUS_RETURN_REASONS[number]);
-  await addAnimalNote(
+  await addAnimalNoteOrKeep(
     payload.animalId,
     `Returned to care on ${payload.intake_date} — ${payload.return_reason || "Unknown reason"}. Intake #${nextIntakeNumber}. Handled by ${payload.intake_officer || "Unknown"}.`,
     "Intake",

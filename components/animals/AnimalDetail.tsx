@@ -12,11 +12,11 @@ import {
 } from "@/lib/constants";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useKennels } from "@/app/providers";
-import { dobToAgeEstimate, displayAge, formatDate, today, nowTime, genId, isImported, isInCareStatus } from "@/lib/utils";
+import { errorMessage, dobToAgeEstimate, displayAge, formatDate, today, nowTime, genId, isImported, isInCareStatus } from "@/lib/utils";
 import { AGENCY_NAME } from "@/lib/shelterInfo";
 import AgeInput from "@/components/ui/AgeInput";
 import {
-  updateAnimal, addAnimalNote, fetchAnimalNotes, createMedical, updateMedical,
+  updateAnimal, addAnimalNote, addAnimalNoteOrKeep, fetchAnimalNotes, createMedical, updateMedical,
   fetchAnimalDocuments, uploadAnimalDocument, deleteAnimalDocument, fetchFormsByLinked,
   fetchTransfersByAnimal, safeJsonArray, safeJsonObject, safeArray,
   createDepartureReceipt, fetchDepartureReceiptsByAnimal, fetchAdoptionsByAnimal,
@@ -98,6 +98,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
   // Note form
   const [newNote, setNewNote] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState("");
+  const [notesLoadError, setNotesLoadError] = useState("");
   const [noteType, setNoteType] = useState("General");
   const [notePopup, setNotePopup] = useState(false);
 
@@ -204,7 +207,10 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   const [newKennel, setNewKennel] = useState("");
 
   useEffect(() => {
-    fetchAnimalNotes(animal.id).then((n) => setNotes(n as typeof notes));
+    setNotesLoadError("");
+    fetchAnimalNotes(animal.id)
+      .then((n) => setNotes(n as typeof notes))
+      .catch((e) => setNotesLoadError(errorMessage(e)));
     fetchAnimalDocuments(animal.id).then(setDocs);
     fetchFormsByLinked({ animalId: animal.id }).then(setAnimalForms);
     fetchTransfersByAnimal(animal.id).then(setAnimalTransfers);
@@ -411,25 +417,30 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   }, [animal.behavior_flags, save]);
 
   const handleAddNote = async () => {
-    if (!newNote.trim()) return;
-    await addAnimalNote(animal.id, newNote.trim(), noteType, notePopup);
-    const n = {
-      id: genId(),
-      text: newNote.trim(),
-      type: noteType,
-      date: today(),
-      time: nowTime(),
-      popup: notePopup,
-    };
-    setNotes((prev) => [n, ...prev]);
-    setNewNote("");
-    setNotePopup(false);
+    const text = newNote.trim();
+    if (!text || noteSaving) return;
+    setNoteSaving(true);
+    setNoteError("");
+    try {
+      const saved = await addAnimalNote(animal.id, text, noteType, notePopup);
+      setNotes((prev) => [saved, ...prev]);
+      setNewNote("");
+      setNotePopup(false);
+    } catch (e) {
+      // Keep the typed text so it can be retried.
+      setNoteError(`Note NOT saved: ${errorMessage(e)}. Your text is still here; try again.`);
+    } finally { setNoteSaving(false); }
   };
 
   const handleToggleNotePopup = async (noteId: string, currentPopup: boolean) => {
     const newVal = !currentPopup;
-    await toggleAnimalNotePopup(noteId, newVal);
-    setNotes((prev) => prev.map((n) => n.id === noteId ? { ...n, popup: newVal } : n));
+    setNoteError("");
+    try {
+      await toggleAnimalNotePopup(noteId, newVal);
+      setNotes((prev) => prev.map((n) => n.id === noteId ? { ...n, popup: newVal } : n));
+    } catch (e) {
+      setNoteError(`Popup alert NOT changed: ${errorMessage(e)}`);
+    }
   };
 
   const popupNotes = notes.filter((n) => n.popup);
@@ -757,6 +768,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
   return (
     <div className="animal-detail">
+      {notesLoadError && (
+        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>
+          Notes could not be loaded, so safety alerts may be missing. Reload before handling this animal. ({notesLoadError})
+        </div>
+      )}
       {/* Popup alert modal for flagged notes */}
       {popupNotes.length > 0 && !popupDismissed && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
@@ -1711,8 +1727,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   <input type="checkbox" checked={notePopup} onChange={(e) => setNotePopup(e.target.checked)} />
                   ⚠️ Popup alert
                 </label>
-                <button className="btn btn-primary btn-sm" onClick={handleAddNote}>Add Note</button>
+                <button className="btn btn-primary btn-sm" onClick={handleAddNote} disabled={noteSaving || !newNote.trim()}>{noteSaving ? "Saving…" : "Add Note"}</button>
               </div>
+              {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "#dc2626" }}>{noteError}</div>}
             </div>
             {sortedNotes.map((n) => (
               <div key={n.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)", background: n.popup ? "#fffbeb" : undefined, marginLeft: n.popup ? -8 : 0, marginRight: n.popup ? -8 : 0, paddingLeft: n.popup ? 8 : 0, paddingRight: n.popup ? 8 : 0, borderLeft: n.popup ? "3px solid #f59e0b" : undefined }}>
@@ -2388,7 +2405,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             if (data.hold_adopter_info) parts.push(`\n\nAdopter: ${data.hold_adopter_info.first_name} ${data.hold_adopter_info.last_name}\nPhone: ${data.hold_adopter_info.phone}${data.hold_adopter_info.email ? `\nEmail: ${data.hold_adopter_info.email}` : ""}`);
             if (data.hold_rescue_info?.rescue_name) parts.push(`\n\nRescue: ${data.hold_rescue_info.rescue_name}\nContact: ${data.hold_rescue_info.contact_person} ${data.hold_rescue_info.contact_phone}`);
             if (data.hold_legal_info?.case_number) parts.push(`\n\nCase #: ${data.hold_legal_info.case_number}\nAuthority: ${data.hold_legal_info.issuing_authority}`);
-            await addAnimalNote(animal.id, parts.join(""), "hold", true);
+            await addAnimalNoteOrKeep(animal.id, parts.join(""), "hold", true);
             await save({
               status: "Hold",
               sub_status: data.hold_type,
@@ -2476,7 +2493,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
           animalName={animal.name}
           onSave={async (data: DiedInCareData) => {
             const noteText = `✝ DIED IN CARE\nDate: ${data.death_date} ${data.death_time}\nCause: ${data.cause_of_death}\nLocation: ${data.death_location}\nDisposition: ${data.body_disposition}\nRecorded by: ${data.death_recorded_by}${data.vet_contacted ? `\nVet contacted: ${data.vet_name}` : ""}\n\n${data.death_notes}`;
-            await addAnimalNote(animal.id, noteText, "died_in_care", true);
+            await addAnimalNoteOrKeep(animal.id, noteText, "died_in_care", true);
             await save({
               status: "Died in Care",
               sub_status: undefined,

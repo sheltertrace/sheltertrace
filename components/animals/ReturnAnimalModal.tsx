@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import type { Animal } from "@/lib/types";
 import { today } from "@/lib/utils";
 import { useKennels } from "@/app/providers";
-import { updateAnimal, addAnimalNote, fetchAdoptions } from "@/lib/data";
+import { updateAnimal, addAnimalNoteOrKeep, fetchAdoptions } from "@/lib/data";
 import DateInput from "@/components/ui/DateInput";
 
 const RETURN_REASONS = [
@@ -72,7 +72,7 @@ export default function ReturnAnimalModal({ animal, adopterName: adopterNameProp
         ...(behavior ? { intake_behavior: behavior } : {}),
       });
 
-      await addAnimalNote(animal.id, noteText, "Return");
+      await addAnimalNoteOrKeep(animal.id, noteText, "Return");
       onSuccess(updated);
     } catch (e) { console.error(e); } finally { setSaving(false); }
   };

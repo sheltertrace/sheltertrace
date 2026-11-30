@@ -18,7 +18,7 @@ import ScanLicenseButton from "@/components/ui/ScanLicenseButton";
 import type { AamvaData } from "@/lib/parseAamva";
 import DateInput from "@/components/ui/DateInput";
 import SignaturePad from "@/components/ui/SignaturePad";
-import { linkAnimalToPerson, addAnimalNote } from "@/lib/data";
+import { linkAnimalToPerson, addAnimalNoteOrKeep } from "@/lib/data";
 
 interface Props {
   onComplete: (animal: Partial<Animal>) => Promise<Animal>;
@@ -244,7 +244,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
           await linkAnimalToPerson(created.id, broughtBy.id, broughtBy.role || "Contact");
         }
         if (initialNotes.trim()) {
-          await addAnimalNote(created.id, initialNotes.trim(), "Intake");
+          await addAnimalNoteOrKeep(created.id, initialNotes.trim(), "Intake");
         }
       }
     } finally {

@@ -74,6 +74,11 @@ export function today(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+// Supabase errors are plain objects, not Error instances.
+export function errorMessage(e: unknown): string {
+  return (e as { message?: string } | null)?.message || "Unknown error";
+}
+
 export function nowTime(): string {
   const now = new Date();
   return now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });

@@ -100,9 +100,10 @@ export async function updateShelterAnimalClinic(animalId: string, updates: { fix
 
 export async function addShelterAnimalNote(animalId: string, text: string, type: string): Promise<void> {
   const now = new Date();
-  await supabase.from("animal_notes").insert({
+  const { error } = await supabase.from("animal_notes").insert({
     animal_id: animalId, text, type,
     date: now.toISOString().split("T")[0],
     time: now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
   });
+  if (error) throw error;
 }
