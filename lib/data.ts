@@ -2942,10 +2942,11 @@ export interface KennelMove {
   moved_at?: string;
 }
 
+// Call only after the move itself has saved. Throws if the history row was not
+// written: the move stands, and the caller must say the log is missing it.
 export async function logKennelMove(move: Omit<KennelMove, "id" | "moved_at">): Promise<void> {
-  try {
-    await supabase.from("kennel_move_history").insert(move);
-  } catch { }
+  const { error } = await supabase.from("kennel_move_history").insert(move);
+  if (error) throw error;
 }
 
 export async function fetchKennelMoves(animalId: string): Promise<KennelMove[]> {

@@ -248,6 +248,24 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     return () => { supabase.removeChannel(channel); };
   }, [animal.id]);
 
+  // After a kennel change has saved. A missing history row is reported, not fatal.
+  const recordKennelMove = useCallback(async (to: string | null | undefined) => {
+    if ((to || "") === (animal.kennel || "")) return;
+    try {
+      await logKennelMove({
+        animal_id: animal.id,
+        animal_name: animal.name,
+        from_kennel: animal.kennel || "Unassigned",
+        to_kennel: to || "Unassigned",
+        moved_by: getCurrentUserName(),
+        moved_by_id: getCurrentUserId() || undefined,
+      });
+      fetchKennelMoves(animal.id).then(setKennelMoves).catch(() => {});
+    } catch (e) {
+      setSaveError(`The kennel change was saved, but it was NOT added to the kennel history: ${errorMessage(e)}`);
+    }
+  }, [animal.id, animal.name, animal.kennel]);
+
   const save = useCallback(async (
     updates: UpdateOf<Animal>,
     receiptOpts?: {
@@ -264,17 +282,6 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     setSaving(true);
     setSaveError("");
     updates = { ...updates, updated_by: getCurrentUserName() };
-    // Log kennel moves
-    if (updates.kennel !== undefined && (updates.kennel || "") !== (animal.kennel || "")) {
-      logKennelMove({
-        animal_id: animal.id,
-        animal_name: animal.name,
-        from_kennel: animal.kennel || "Unassigned",
-        to_kennel: updates.kennel || "Unassigned",
-        moved_by: getCurrentUserName(),
-        moved_by_id: getCurrentUserId() || undefined,
-      });
-    }
     if (updates.status && DEPARTURE_STATUSES_AUTO_REMOVE.includes(updates.status) && updates.status !== animal.status) {
       updates = { ...updates, show_on_website: false };
     }
@@ -282,6 +289,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       const updated = await updateAnimal(animal.id, updates);
       setAnimal(updated);
       onUpdate(updated);
+      if (updates.kennel !== undefined) await recordKennelMove(updated.kennel);
 
       // Auto-generate departure receipt when status changes to a departure status
       if (updates.status && isDepartureStatus(updates.status) && updates.status !== animal.status) {
@@ -308,7 +316,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       setSaveError(`Change NOT saved: ${errorMessage(e)}`);
       console.error("[AnimalDetail save] error:", err?.message, "| code:", err?.code, "| details:", err?.details, "| hint:", err?.hint, "| raw:", JSON.stringify(e), e);
     } finally { setSaving(false); }
-  }, [animal.id, animal.status, onUpdate]);
+  }, [animal.id, animal.status, onUpdate, recordKennelMove]);
 
   const handlePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2499,12 +2507,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             setAnimal(updated);
             onUpdate(updated);
             setShowDiedInCare(false);
-            if (animal.kennel) {
-              logKennelMove({
-                animal_id: animal.id, animal_name: animal.name, from_kennel: animal.kennel, to_kennel: "Unassigned",
-                moved_by: getCurrentUserName(), moved_by_id: getCurrentUserId() || undefined,
-              });
-            }
+            await recordKennelMove(null);
             await addAnimalNoteOrKeep(animal.id, deathNoteText(updates), "died_in_care", true);
             fetchAnimalNotes(animal.id).then((n) => setNotes(n as typeof notes)).catch((e) => setNotesLoadError(errorMessage(e)));
             try {
@@ -2516,7 +2519,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               setDepartureReceipts((prev) => [receipt, ...prev]);
               setPendingReceipt(receipt);
             } catch (e) {
-              setSaveError(`The death was recorded, but its departure receipt was NOT created: ${errorMessage(e)}`);
+              setSaveError((prev) => [prev, `The death was recorded, but its departure receipt was NOT created: ${errorMessage(e)}`].filter(Boolean).join(" "));
             }
           }}
           onClose={() => setShowDiedInCare(false)}

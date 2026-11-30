@@ -1,14 +1,15 @@
 ﻿"use client";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import AppShell from "@/components/layout/AppShell";
-import { fetchFloorplanAnimals, fetchKennelCardAnimals, fetchKennelCardMedical, fetchRabiesRecords, updateAnimal, fetchShelterConfig, saveShelterConfig } from "@/lib/data";
+import { fetchFloorplanAnimals, fetchKennelCardAnimals, fetchKennelCardMedical, fetchRabiesRecords, updateAnimal, logKennelMove, fetchShelterConfig, saveShelterConfig } from "@/lib/data";
 import type { FloorplanAnimal, RabiesRecord } from "@/lib/data";
 import type { Animal, ShelterRoom, MedicalRecord } from "@/lib/types";
 import { AGENCY_NAME, AGENCY_PHONE, AGENCY_ADDRESS } from "@/lib/shelterInfo";
 import { DEFAULT_SHELTER_CONFIG, STATUS_COLORS, BEHAVIOR_FLAGS, DIAGNOSTIC_TEST_TYPES } from "@/lib/constants";
 import { useAuth, useKennels } from "@/app/providers";
 import { useRouter } from "next/navigation";
-import { genId, displayAge, isImported, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "@/lib/utils";
+import { getCurrentUserId, getCurrentUserName } from "@/lib/auth";
+import { errorMessage, genId, displayAge, isImported, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "@/lib/utils";
 import { buildTestResultsSectionHTML, buildTestResultsBadgesHTML } from "@/lib/testResultsPrint";
 
 // All statuses that should appear on the floorplan (in shelter + fostered).
@@ -621,6 +622,20 @@ export default function KennelPage() {
     setAnimals((prev) => prev.map((a) => a.id === animal.id ? { ...a, kennel: newKennel } : a));
     setMovingAnimal(null);
     setSelectedKennel(null);
+    if ((newKennel || "") === (animal.kennel || "")) return;
+    try {
+      await logKennelMove({
+        animal_id: animal.id,
+        animal_name: animal.name,
+        from_kennel: animal.kennel || "Unassigned",
+        to_kennel: newKennel || "Unassigned",
+        moved_by: getCurrentUserName(),
+        moved_by_id: getCurrentUserId() || undefined,
+      });
+    } catch (e) {
+      console.error("[kennels] move not logged:", e);
+      setActionError(`${animal.name} was moved, but the move was NOT added to the kennel history: ${errorMessage(e)}`);
+    }
   };
 
   const handleDesignerSave = async (rooms: ShelterRoom[]) => {
