@@ -135,7 +135,7 @@ export default function AddAnimalToCallModal({ callId, existingLinks, onLinked, 
 
         <div style={{ flex: 1, overflowY: "auto", padding: "18px 20px" }}>
           {error && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626", marginBottom: 14 }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 14 }}>
               ⚠️ {error}
             </div>
           )}
@@ -168,14 +168,14 @@ export default function AddAnimalToCallModal({ callId, existingLinks, onLinked, 
                             {animal.photo_url ? (
                               <img src={animal.photo_url} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
                             ) : (
-                              <div style={{ width: 40, height: 40, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>
+                              <div style={{ width: 40, height: 40, borderRadius: 8, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>
                                 {animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾"}
                               </div>
                             )}
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontSize: 13, fontWeight: 700 }}>
                                 {animal.name} <span style={{ fontFamily: "monospace", fontWeight: 400, color: "var(--text-secondary)", fontSize: 11 }}>({animal.id})</span>
-                                {alreadyLinked && <span style={{ marginLeft: 6, fontSize: 10, background: "#fef3c7", color: "#92400e", borderRadius: 8, padding: "1px 6px", fontWeight: 700 }}>Already linked</span>}
+                                {alreadyLinked && <span className="pill" style={{ marginLeft: 6, fontSize: 10, background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", borderRadius: 8, padding: "1px 6px", fontWeight: 700 }}>Already linked</span>}
                               </div>
                               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{animal.species} · {animal.status} · Matched on: {matchedOn}</div>
                             </div>
@@ -190,11 +190,11 @@ export default function AddAnimalToCallModal({ callId, existingLinks, onLinked, 
                 </>
               ) : (
                 <div>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center", background: "#f0fdfa", border: "1px solid #86efac", borderRadius: 8, padding: "10px 14px", marginBottom: 14 }}>
+                  <div style={{ display: "flex", gap: 12, alignItems: "center", background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", marginBottom: 14 }}>
                     {selected.photo_url ? (
                       <img src={selected.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover" }} />
                     ) : (
-                      <div style={{ width: 44, height: 44, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
                         {selected.species === "Dog" ? "🐕" : selected.species === "Cat" ? "🐈" : "🐾"}
                       </div>
                     )}
@@ -206,7 +206,7 @@ export default function AddAnimalToCallModal({ callId, existingLinks, onLinked, 
                   </div>
 
                   {duplicateLink && (
-                    <div style={{ background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#92400e", marginBottom: 14 }}>
+                    <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-orange-fg, #92400e)", marginBottom: 14 }}>
                       This animal is already linked to this call — editing the existing link below instead of creating a duplicate.
                     </div>
                   )}
@@ -240,11 +240,11 @@ export default function AddAnimalToCallModal({ callId, existingLinks, onLinked, 
 
           {tab === "scene" && (
             <div>
-              <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--text-secondary)", marginBottom: 14, lineHeight: 1.5 }}>
+              <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--text-secondary)", marginBottom: 14, lineHeight: 1.5 }}>
                 For animals on scene that MCAS is <strong>not</strong> taking into care — e.g. &quot;3 pit bulls owned by resident, loose in yard.&quot; This does not create an animal record; it&apos;s informational only, saved on the call.
               </div>
               {sceneError && (
-                <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626", marginBottom: 14 }}>
+                <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 14 }}>
                   ⚠️ {sceneError}
                 </div>
               )}

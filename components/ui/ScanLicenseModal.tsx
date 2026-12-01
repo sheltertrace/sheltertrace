@@ -122,7 +122,7 @@ export default function ScanLicenseModal({ onScan, onClose }: Props) {
           {phase === "error" ? (
             <div style={{ padding: 32, textAlign: "center" }}>
               <div style={{ fontSize: 44, marginBottom: 12 }}>📵</div>
-              <div style={{ color: "#dc2626", fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>{errMsg}</div>
+              <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>{errMsg}</div>
               <button className="btn btn-secondary" onClick={handleClose}>Enter Manually Instead</button>
             </div>
           ) : (
@@ -150,7 +150,7 @@ export default function ScanLicenseModal({ onScan, onClose }: Props) {
                   height: 76,
                   borderRadius: 6,
                   boxShadow: "0 0 0 9999px rgba(0,0,0,0.45)",
-                  border: phase === "success" ? "2px solid #22c55e" : "2px solid #22d3ee",
+                  border: phase === "success" ? "2px solid var(--d-success-edge, #22c55e)" : "2px solid var(--d-teal-edge, #22d3ee)",
                   transition: "border-color 0.2s",
                 }}>
                   {/* Corner markers */}
@@ -164,7 +164,7 @@ export default function ScanLicenseModal({ onScan, onClose }: Props) {
                       position: "absolute",
                       width: 18, height: 18,
                       border: "3px solid",
-                      borderColor: phase === "success" ? "#22c55e" : "#22d3ee",
+                      borderColor: phase === "success" ? "var(--d-success-edge, #22c55e)" : "var(--d-teal-edge, #22d3ee)",
                       ...s,
                     }} />
                   ))}
@@ -184,7 +184,7 @@ export default function ScanLicenseModal({ onScan, onClose }: Props) {
                   </span>
                 )}
                 {phase === "success" && (
-                  <span style={{ background: "rgba(34,197,94,0.85)", color: "#fff", padding: "4px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>
+                  <span style={{ background: "var(--d-success-fill, rgba(34,197,94,0.85))", color: "#fff", padding: "4px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>
                     ✓ Barcode detected — reading data…
                   </span>
                 )}

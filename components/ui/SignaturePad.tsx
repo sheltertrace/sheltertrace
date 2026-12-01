@@ -82,8 +82,8 @@ export default function SignaturePad({ label, value, timestamp, onAccept, onClea
 
   if (value) {
     return (
-      <div style={{ border: "1px solid #86efac", borderRadius: 8, padding: 14, background: "#f0fdf4" }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#15803d", marginBottom: 8, textTransform: "uppercase" }}>
+      <div style={{ border: "1px solid #86efac", borderRadius: 8, padding: 14, background: "var(--d-success-bg, #f0fdf4)" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-success-fg, #15803d)", marginBottom: 8, textTransform: "uppercase" }}>
           ✓ {label}
         </div>
         <img
@@ -91,10 +91,10 @@ export default function SignaturePad({ label, value, timestamp, onAccept, onClea
           alt="Signature"
           style={{ display: "block", maxWidth: "100%", height: 80, objectFit: "contain", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 4, padding: 4 }}
         />
-        <div style={{ fontSize: 11, color: "#16a34a", marginTop: 6 }}>Signed at {timestamp}</div>
+        <div style={{ fontSize: 11, color: "var(--d-success-fg, #16a34a)", marginTop: 6 }}>Signed at {timestamp}</div>
         <button
           className="btn btn-ghost btn-sm"
-          style={{ fontSize: 11, color: "#dc2626", marginTop: 6 }}
+          style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)", marginTop: 6 }}
           onClick={onClear}
         >
           ✕ Clear &amp; Re-sign
@@ -104,7 +104,7 @@ export default function SignaturePad({ label, value, timestamp, onAccept, onClea
   }
 
   return (
-    <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 14, background: "#fafafa" }}>
+    <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 14, background: "var(--d-surface-alt, #fafafa)" }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, textTransform: "uppercase" }}>
         {label}
       </div>

@@ -11,6 +11,8 @@
   --sidebar-active: #1a8a8a;
   --teal: #1a8a8a;
   --teal-light: #20a8a8;
+  --teal-fill: #1a8a8a;
+  --teal-fill-hover: #20a8a8;
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-alt: #f8fafc;
@@ -32,21 +34,85 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0d1117;
-  --surface: #161b22;
-  --surface-alt: #1c2128;
-  --border: #30363d;
-  --border-light: #21262d;
-  --text: #e6edf3;
-  --text-secondary: #8b949e;
-  --text-muted: #6e7681;
-  --input-bg: #1c2128;
-  --hover-bg: #21262d;
-  --th-bg: #1c2128;
-  --btn-secondary-bg: #21262d;
-  --btn-secondary-hover: #30363d;
-  /* Keep sidebar dark navy — it's already dark */
-  /* Keep teal accent — works on both themes */
+  /* Every text tier passes 4.5:1 on every surface below; borders and fills pass
+     3:1 against cards except border-light (dividers) and dark fills. Enforced by
+     tests/contrast.test.ts. --teal is text/accents; --teal-fill sits under white. */
+  --bg: #0b0f15;
+  --surface: #202936;
+  --surface-alt: #283343;
+  --border: #8594aa;
+  --border-light: #455367;
+  --text: #e8eef5;
+  --text-secondary: #c3cdd9;
+  --text-muted: #a9b5c5;
+  --teal: #4fc4c4;
+  --teal-light: #0f3638;
+  --teal-fill: #147878;
+  --teal-fill-hover: #0f6b6b;
+  --input-bg: #121821;
+  --hover-bg: #2a3546;
+  --th-bg: #283343;
+  --btn-secondary-bg: #2d394b;
+  --btn-secondary-hover: #354357;
+
+  /* Names used across the app that have no light value (they fall back there). */
+  --bg-alt: #283343;
+  --bg-subtle: #283343;
+  --bg-muted: #283343;
+  --surface-2: #283343;
+  --card-bg: #202936;
+  --card: #202936;
+  --text-primary: #e8eef5;
+
+  /* Dark replacements for hardcoded colors: var(--d-name, lightHex). These must
+     stay undefined in light mode and print. See lib/tone.ts. */
+  --d-surface: #202936;
+  --d-surface-alt: #283343;
+  --d-border: #8594aa;
+  --d-border-light: #455367;
+  --d-text: #e8eef5;
+  --d-text-secondary: #c3cdd9;
+  --d-text-muted: #a9b5c5;
+  --d-heading: #a9c9ee;
+  --d-fade: 0.85;
+  --d-navy-fill: #1d456f;
+  --d-on-fill: #b9c7d8;
+  --d-on-danger: #ffe9e9;
+  --d-room-1: #0d2842;
+  --d-room-2: #184872;
+  --d-room-3: #6b2428;
+  --d-neutral-fg: #c3cedb;
+  --d-neutral-bg: #303b4a;
+  --d-neutral-edge: #7d8ca1;
+  --d-neutral-fill: #64748b;
+  --d-success-fg: #86e0a3;
+  --d-success-bg: #12351f;
+  --d-success-edge: #3f9a5e;
+  --d-success-fill: #1c8040;
+  --d-warning-fg: #f8cf7a;
+  --d-warning-bg: #3d2c0a;
+  --d-warning-edge: #a87b22;
+  --d-warning-fill: #8f6410;
+  --d-danger-fg: #ffabab;
+  --d-danger-bg: #471a1d;
+  --d-danger-edge: #cf5a5a;
+  --d-danger-fill: #c62828;
+  --d-info-fg: #94ccff;
+  --d-info-bg: #122f4d;
+  --d-info-edge: #4a8ac4;
+  --d-info-fill: #1f6fb8;
+  --d-purple-fg: #d0b8ff;
+  --d-purple-bg: #33224f;
+  --d-purple-edge: #8c6bc9;
+  --d-purple-fill: #7c4fd0;
+  --d-teal-fg: #7fdcdc;
+  --d-teal-bg: #0f3638;
+  --d-teal-edge: #3a9494;
+  --d-teal-fill: #147878;
+  --d-orange-fg: #ffb98a;
+  --d-orange-bg: #452410;
+  --d-orange-edge: #bd6c37;
+  --d-orange-fill: #b0561c;
 }
 
 * {
@@ -163,7 +229,7 @@ html, body {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--teal);
+  background: var(--teal-fill);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -266,12 +332,12 @@ html, body {
 }
 
 .btn-primary {
-  background: var(--teal);
+  background: var(--teal-fill);
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: var(--teal-light);
+  background: var(--teal-fill-hover);
 }
 
 .btn-secondary {
@@ -285,7 +351,7 @@ html, body {
 }
 
 .btn-danger {
-  background: var(--danger);
+  background: var(--d-danger-fill, var(--danger));
   color: #fff;
 }
 
@@ -356,6 +422,39 @@ html, body {
   color: var(--text-secondary);
   cursor: default;
 }
+
+/* Dark: placeholders and disabled controls stay readable. No opacity fade. */
+[data-theme="dark"] ::placeholder { color: var(--text-muted); opacity: 1; }
+[data-theme="dark"] ::-webkit-datetime-edit { color: inherit; }
+[data-theme="dark"] .btn:disabled,
+[data-theme="dark"] .page-btn:disabled,
+[data-theme="dark"] .form-input:disabled,
+[data-theme="dark"] .form-select:disabled,
+[data-theme="dark"] .form-textarea:disabled {
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  opacity: 1;
+}
+[data-theme="dark"] .btn:disabled { background: var(--btn-secondary-bg); }
+/* A bare native control would otherwise keep the browser's own text color. */
+[data-theme="dark"] .page-btn { color: var(--text); }
+[data-theme="dark"] .page-btn.active { color: #fff; }
+[data-theme="dark"] .page-btn:disabled { color: var(--text-muted); }
+
+/* A pill needs an edge of its own: pale text on a dark tint has little shape. */
+[data-theme="dark"] .badge,
+[data-theme="dark"] .pill { box-shadow: inset 0 0 0 1px currentColor; }
+@media print {
+  [data-theme="dark"] .badge,
+  [data-theme="dark"] .pill { box-shadow: none; }
+}
+
+[data-theme="dark"] .collapsible { background: var(--surface); border-color: var(--border); }
+
+/* Map popups are white by default in Leaflet. */
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button { color: var(--text-muted); }
 
 /* ── Tables ── */
 .data-table {
@@ -502,13 +601,13 @@ html, body {
 }
 
 /* ── Status Badge Colors ── */
-.status-available { background: #dcfce7; color: #15803d; }
-.status-adopted { background: #e0e7ff; color: #4338ca; }
-.status-foster { background: #fef3c7; color: #b45309; }
-.status-medical { background: #fee2e2; color: #dc2626; }
-.status-quarantine { background: #fee2e2; color: #991b1b; }
-.status-pending { background: #f3e8ff; color: #7c3aed; }
-.status-euthanized { background: #f1f5f9; color: #475569; }
+.status-available { background: var(--d-success-bg, #dcfce7); color: var(--d-success-fg, #15803d); }
+.status-adopted { background: var(--d-purple-bg, #e0e7ff); color: var(--d-purple-fg, #4338ca); }
+.status-foster { background: var(--d-warning-bg, #fef3c7); color: var(--d-warning-fg, #b45309); }
+.status-medical { background: var(--d-danger-bg, #fee2e2); color: var(--d-danger-fg, #dc2626); }
+.status-quarantine { background: var(--d-danger-bg, #fee2e2); color: var(--d-danger-fg, #991b1b); }
+.status-pending { background: var(--d-purple-bg, #f3e8ff); color: var(--d-purple-fg, #7c3aed); }
+.status-euthanized { background: var(--d-neutral-bg, #f1f5f9); color: var(--d-neutral-fg, #475569); }
 
 /* ── Search Bar ── */
 .search-bar {
@@ -557,7 +656,7 @@ html, body {
 }
 
 .page-btn.active {
-  background: var(--teal);
+  background: var(--teal-fill);
   color: #fff;
   border-color: var(--teal);
 }
@@ -1098,6 +1197,73 @@ html, body {
     --border-light: #e5e7eb;
     --input-bg: #ffffff;
   }
+  /* Dark-only values must not reach paper. */
+  [data-theme="dark"] {
+    color-scheme: light;
+    --text-muted: #94a3b8;
+    --teal: #1a8a8a;
+    --teal-light: #20a8a8;
+    --teal-fill: #1a8a8a;
+    --teal-fill-hover: #20a8a8;
+    --hover-bg: #f8fafc;
+    --th-bg: #f8fafc;
+    --btn-secondary-bg: #f1f5f9;
+    --btn-secondary-hover: #e2e8f0;
+    --bg-alt: initial;
+    --bg-subtle: initial;
+    --bg-muted: initial;
+    --surface-2: initial;
+    --card-bg: initial;
+    --card: initial;
+    --text-primary: initial;
+    --d-surface: initial;
+    --d-surface-alt: initial;
+    --d-border: initial;
+    --d-border-light: initial;
+    --d-text: initial;
+    --d-text-secondary: initial;
+    --d-text-muted: initial;
+    --d-heading: initial;
+    --d-fade: initial;
+    --d-navy-fill: initial;
+    --d-on-fill: initial;
+    --d-on-danger: initial;
+    --d-room-1: initial;
+    --d-room-2: initial;
+    --d-room-3: initial;
+    --d-neutral-fg: initial;
+    --d-neutral-bg: initial;
+    --d-neutral-edge: initial;
+    --d-neutral-fill: initial;
+    --d-success-fg: initial;
+    --d-success-bg: initial;
+    --d-success-edge: initial;
+    --d-success-fill: initial;
+    --d-warning-fg: initial;
+    --d-warning-bg: initial;
+    --d-warning-edge: initial;
+    --d-warning-fill: initial;
+    --d-danger-fg: initial;
+    --d-danger-bg: initial;
+    --d-danger-edge: initial;
+    --d-danger-fill: initial;
+    --d-info-fg: initial;
+    --d-info-bg: initial;
+    --d-info-edge: initial;
+    --d-info-fill: initial;
+    --d-purple-fg: initial;
+    --d-purple-bg: initial;
+    --d-purple-edge: initial;
+    --d-purple-fill: initial;
+    --d-teal-fg: initial;
+    --d-teal-bg: initial;
+    --d-teal-edge: initial;
+    --d-teal-fill: initial;
+    --d-orange-fg: initial;
+    --d-orange-bg: initial;
+    --d-orange-edge: initial;
+    --d-orange-fill: initial;
+  }
   .sidebar, .top-bar, .btn, .no-print {
     display: none !important;
   }
@@ -1153,18 +1319,18 @@ html, body {
 }
 
 .kennel-empty {
-  background: #e8f4e8;
-  color: #16a34a;
+  background: var(--d-success-bg, #e8f4e8);
+  color: var(--d-success-fg, #16a34a);
 }
 
 .kennel-occupied {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--d-warning-bg, #fef3c7);
+  color: var(--d-warning-fg, #92400e);
 }
 
 .kennel-multi {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--d-info-bg, #dbeafe);
+  color: var(--d-info-fg, #1e40af);
 }
 
 /* ── Behavior Flag Chips ── */

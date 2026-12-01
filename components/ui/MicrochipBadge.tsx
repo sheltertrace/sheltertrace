@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { identifyMicrochip } from "@/lib/utils";
 
 interface Props {
@@ -19,10 +20,10 @@ export default function MicrochipBadge({ chip, compact = false }: Props) {
   if (isUnknown) {
     return (
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-        <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: "#fef9f0", color: "#92400e", border: "1px solid #fcd34d", whiteSpace: "nowrap" }}>
+        <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: "var(--d-warning-bg, #fef9f0)", color: "var(--d-orange-fg, #92400e)", border: "1px solid var(--d-warning-edge, #fcd34d)", whiteSpace: "nowrap" }}>
           🔬 Unknown manufacturer
         </span>
-        <span style={{ fontSize: 11, color: "#94a3b8" }}>
+        <span style={{ fontSize: 11, color: "var(--d-text-muted, #94a3b8)" }}>
           Unable to identify from chip number — try searching manually at petmicrochiplookup.org
         </span>
       </div>
@@ -33,25 +34,25 @@ export default function MicrochipBadge({ chip, compact = false }: Props) {
 
   return (
     <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-      <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: bg, color: accent, border: `1px solid ${border}`, whiteSpace: "nowrap" }}>
+      <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: bgColor(bg), color: fgColor(accent), border: `1px solid ${edgeColor(border)}`, whiteSpace: "nowrap" }}>
         🔬 {id.manufacturer}
       </span>
       <a
         href={`tel:${tel}`}
-        style={{ fontSize: 12, fontWeight: 700, color: accent, textDecoration: "none", whiteSpace: "nowrap" }}
+        style={{ fontSize: 12, fontWeight: 700, color: fgColor(accent), textDecoration: "none", whiteSpace: "nowrap" }}
       >
         {id.phone}
       </a>
       {!compact && (
         <a
           href={`tel:${tel}`}
-          style={{ fontSize: 11, padding: "2px 10px", borderRadius: 20, fontWeight: 700, background: accent, color: "#fff", textDecoration: "none", whiteSpace: "nowrap" }}
+          style={{ fontSize: 11, padding: "2px 10px", borderRadius: 20, fontWeight: 700, background: bgColor(accent), color: "#fff", textDecoration: "none", whiteSpace: "nowrap" }}
         >
           📞 Call Now
         </a>
       )}
       {!id.certain && (
-        <span style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic" }}>prefix not definitive</span>
+        <span style={{ fontSize: 10, color: "var(--d-text-muted, #94a3b8)", fontStyle: "italic" }}>prefix not definitive</span>
       )}
     </div>
   );

@@ -154,7 +154,7 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
               <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.5 }}>
                 Assembles the selected records into one continuous PDF, each section starting on a new page. Only sections that have content are listed.
               </div>
-              {error && <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626", marginBottom: 12 }}>⚠️ {error}</div>}
+              {error && <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 12 }}>⚠️ {error}</div>}
               {!extras ? (
                 <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>Checking what&apos;s attached to this call…</div>
               ) : (
@@ -181,7 +181,7 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
             <div style={{ padding: "10px 0" }}>
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 10 }}>Generating packet…</div>
               <div style={{ height: 10, background: "var(--border)", borderRadius: 6, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: "var(--teal)", transition: "width .25s" }} />
+                <div style={{ width: `${pct}%`, height: "100%", background: "var(--teal-fill)", transition: "width .25s" }} />
               </div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 8 }}>{pct}% — {progress.label}</div>
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 10 }}>Each section is rendered on the server and assembled here. Large packets with many photos can take a minute — keep this window open.</div>
@@ -190,17 +190,17 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
 
           {phase === "done" && result && (
             <div>
-              <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>
-                <div style={{ fontWeight: 800, color: "#15803d" }}>✓ Packet ready — {result.pageCount} pages · {(result.bytes.length / 1048576).toFixed(1)} MB</div>
-                <div style={{ fontFamily: "monospace", fontSize: 11, color: "#166534", marginTop: 2 }}>{result.filename}</div>
+              <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>
+                <div style={{ fontWeight: 800, color: "var(--d-success-fg, #15803d)" }}>✓ Packet ready — {result.pageCount} pages · {(result.bytes.length / 1048576).toFixed(1)} MB</div>
+                <div style={{ fontFamily: "monospace", fontSize: 11, color: "var(--d-success-fg, #166534)", marginTop: 2 }}>{result.filename}</div>
               </div>
-              <div style={{ fontSize: 12, marginBottom: 10, color: saveState.status === "failed" ? "#dc2626" : "var(--text-secondary)" }}>
+              <div style={{ fontSize: 12, marginBottom: 10, color: saveState.status === "failed" ? "var(--d-danger-fg, #dc2626)" : "var(--text-secondary)" }}>
                 {saveState.status === "saving" && "Saving a copy to this call's documents…"}
                 {saveState.status === "saved" && "✓ A copy was saved to this call's attached documents and the generation was logged."}
                 {saveState.status === "failed" && `⚠️ Couldn't save a copy to the call's documents (${saveState.message}). The packet below is still good — download it now.`}
               </div>
               {result.skipped.length > 0 && (
-                <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "#92400e", marginBottom: 10 }}>
+                <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "var(--d-orange-fg, #92400e)", marginBottom: 10 }}>
                   <strong>Skipped:</strong>
                   <ul style={{ margin: "4px 0 0 18px" }}>{result.skipped.map((s, i) => <li key={i}>{s}</li>)}</ul>
                 </div>
@@ -224,8 +224,8 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
                   <div className="form-group"><label className="form-label">Message (optional)</label>
                     <textarea className="form-textarea" rows={3} value={emailMsg} onChange={(e) => setEmailMsg(e.target.value)} />
                   </div>
-                  {emailState.status === "error" && <div style={{ color: "#dc2626", fontSize: 12, marginBottom: 8 }}>⚠️ {emailState.message}</div>}
-                  {emailState.status === "sent" && <div style={{ color: "#15803d", fontSize: 12, marginBottom: 8 }}>✓ Sent with the PDF attached.</div>}
+                  {emailState.status === "error" && <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 12, marginBottom: 8 }}>⚠️ {emailState.message}</div>}
+                  {emailState.status === "sent" && <div style={{ color: "var(--d-success-fg, #15803d)", fontSize: 12, marginBottom: 8 }}>✓ Sent with the PDF attached.</div>}
                   <button className="btn btn-primary btn-sm" onClick={sendEmail} disabled={emailState.status === "sending" || !emailTo.trim() || saveState.status !== "saved"}>
                     {emailState.status === "sending" ? "Sending…" : "Send Packet"}
                   </button>

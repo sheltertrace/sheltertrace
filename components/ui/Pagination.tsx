@@ -25,7 +25,7 @@ export default function Pagination({ total, perPage, current, onChange }: Pagina
       <button className="page-btn" disabled={current <= 1} onClick={() => onChange(current - 1)}>‹</button>
       {pages.map((p, i) =>
         p === "…" ? (
-          <span key={`ellipsis-${i}`} style={{ padding: "0 4px", color: "#94a3b8" }}>…</span>
+          <span key={`ellipsis-${i}`} style={{ padding: "0 4px", color: "var(--d-text-muted, #94a3b8)" }}>…</span>
         ) : (
           <button
             key={p}

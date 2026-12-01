@@ -165,7 +165,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   return (
     <nav className={`sidebar${open ? " open" : ""}`}>
       <div className="sidebar-logo">
-        <Image src="/logo.jpg" alt="ShelterTrace" width={44} height={44} style={{ borderRadius: 8, background: "#ececec", padding: 3 }} />
+        <Image src="/logo.jpg" alt="ShelterTrace" width={44} height={44} style={{ borderRadius: 8, background: "var(--d-surface-alt, #ececec)", padding: 3 }} />
         <div className="sidebar-brand">
           <div className="sidebar-brand-name">ShelterTrace</div>
           <div className="sidebar-brand-sub">Shelter Data Systems</div>
@@ -183,7 +183,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 fontWeight: 700,
                 letterSpacing: "0.09em",
                 textTransform: "uppercase",
-                color: "rgba(255,255,255,0.32)",
+                color: "var(--d-on-fill, rgba(255,255,255,0.32))",
                 padding: "14px 12px 4px",
                 userSelect: "none",
               }}>
@@ -205,17 +205,17 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <span style={{ fontSize: 15, width: 20, textAlign: "center", flexShrink: 0 }}>{item.icon}</span>
                     <span style={{ flex: 1 }}>{item.label}</span>
                     {msgBadge > 0 && (
-                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#0d9488", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--d-teal-fill, #0d9488)", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
                         {msgBadge > 99 ? "99+" : msgBadge}
                       </span>
                     )}
                     {reportBadge > 0 && (
-                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#dc2626", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
                         {reportBadge > 99 ? "99+" : reportBadge}
                       </span>
                     )}
                     {witnessBadge > 0 && (
-                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#dc2626", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 4px" }}>
                         {witnessBadge > 99 ? "99+" : witnessBadge}
                       </span>
                     )}
@@ -229,7 +229,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
       {user.is_super_admin && (
         <div style={{ padding: "0 12px 6px" }}>
-          <Link href="/superadmin" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "rgba(255,255,255,0.35)", textDecoration: "none", padding: "4px 6px", borderRadius: 4 }}>
+          <Link href="/superadmin" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--d-on-fill, rgba(255,255,255,0.35))", textDecoration: "none", padding: "4px 6px", borderRadius: 4 }}>
             🔑 Platform Admin
           </Link>
         </div>
@@ -243,7 +243,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         <button
           onClick={toggleTheme}
           className="btn btn-ghost btn-sm"
-          style={{ color: "rgba(255,255,255,0.5)", padding: "4px", fontSize: 15 }}
+          style={{ color: "var(--d-on-fill, rgba(255,255,255,0.5))", padding: "4px", fontSize: 15 }}
           title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
         >
           {theme === "dark" ? "☀️" : "🌙"}
@@ -251,7 +251,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         <button
           onClick={handleLogout}
           className="btn btn-ghost btn-sm"
-          style={{ color: "rgba(255,255,255,0.5)", padding: "4px", fontSize: 16 }}
+          style={{ color: "var(--d-on-fill, rgba(255,255,255,0.5))", padding: "4px", fontSize: 16 }}
           title="Sign out"
           disabled={sidebarResetting}
         >

@@ -84,7 +84,7 @@ export default function MedicationSearch({ value, onChange, species, placeholder
         autoComplete="off"
       />
       {open && (
-        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 1000, background: "#fff", border: "1px solid var(--border)", borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.12)", maxHeight: 280, overflow: "auto", marginTop: 2 }}>
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 1000, background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.12)", maxHeight: 280, overflow: "auto", marginTop: 2 }}>
           {loading && <div style={{ padding: "8px 12px", color: "var(--text-muted)", fontSize: 12 }}>Searching…</div>}
           {!loading && suggestions.map((med, i) => (
             <div
@@ -92,14 +92,14 @@ export default function MedicationSearch({ value, onChange, species, placeholder
               onMouseDown={() => handleSelect(med)}
               style={{
                 padding: "8px 12px", cursor: "pointer", borderBottom: "1px solid var(--border-light)",
-                background: i === activeIdx ? "#f0fdfa" : "#fff",
+                background: i === activeIdx ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)",
                 display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8,
               }}
             >
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--d-text, #0f172a)" }}>
                   {med.name}
-                  {isDea(med) && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: "#dc2626", background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 4, padding: "1px 5px" }}>⚠️ DEA {med.dea_schedule}</span>}
+                  {isDea(med) && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 4, padding: "1px 5px" }}>⚠️ DEA {med.dea_schedule}</span>}
                 </div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1 }}>
                   {[med.category, med.concentration, med.unit ? `per ${med.unit}` : ""].filter(Boolean).join(" · ")}

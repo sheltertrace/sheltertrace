@@ -110,7 +110,7 @@ export default function DateInput({
         style={{
           width: "100%",
           paddingRight: 28,
-          borderColor: invalid ? "#ef4444" : undefined,
+          borderColor: invalid ? "var(--d-danger-edge, #ef4444)" : undefined,
           boxShadow: invalid ? "0 0 0 1px #ef4444" : undefined,
           ...inputStyle,
         }}
@@ -138,7 +138,7 @@ export default function DateInput({
           cursor: disabled ? "default" : "pointer",
           fontSize: 13, lineHeight: 1,
           color: "var(--text-muted,#94a3b8)",
-          opacity: disabled ? 0.4 : 1,
+          opacity: disabled ? "var(--d-fade, 0.4)" : 1,
         }}
         aria-label="Open calendar"
         disabled={disabled}
@@ -148,8 +148,8 @@ export default function DateInput({
       {invalid && (
         <div style={{
           position: "absolute", top: "100%", left: 0, marginTop: 2,
-          fontSize: 11, color: "#ef4444",
-          background: "var(--bg,#fff)", border: "1px solid #fca5a5",
+          fontSize: 11, color: "var(--d-danger-fg, #ef4444)",
+          background: "var(--bg,#fff)", border: "1px solid var(--d-danger-edge, #fca5a5)",
           borderRadius: 4, padding: "2px 6px", whiteSpace: "nowrap", zIndex: 20,
         }}>
           Invalid date

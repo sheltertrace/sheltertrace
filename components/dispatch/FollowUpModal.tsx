@@ -85,14 +85,14 @@ export default function FollowUpModal({ call, officers, currentUserName, mode, o
         </div>
 
         {error && (
-          <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 13, color: "#dc2626" }}>{error}</div>
+          <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 13, color: "var(--d-danger-fg, #dc2626)" }}>{error}</div>
         )}
 
         <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 8 }}>
           <button className="btn btn-secondary btn-sm" onClick={onClose} disabled={saving}>Cancel</button>
           <button
             className="btn btn-sm"
-            style={{ background: "#d97706", color: "#fff", borderColor: "#d97706", fontWeight: 700 }}
+            style={{ background: "var(--d-orange-fill, #d97706)", color: "#fff", borderColor: "var(--d-orange-edge, #d97706)", fontWeight: 700 }}
             onClick={handleSave}
             disabled={saving}
           >

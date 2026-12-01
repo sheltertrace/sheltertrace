@@ -120,12 +120,12 @@ export default function AddPersonToCallModal({ callId, people, existingLinks, in
 
         <div style={{ flex: 1, overflowY: "auto", padding: "18px 20px" }}>
           {error && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626", marginBottom: 14 }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 14 }}>
               ⚠️ {error}
             </div>
           )}
           {duplicate && (
-            <div style={{ background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#92400e", marginBottom: 14 }}>
+            <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-orange-fg, #92400e)", marginBottom: 14 }}>
               ⚠️ {[duplicate.first_name, duplicate.last_name].filter(Boolean).join(" ") || "This person"} is already on this call as <strong>{duplicate.role}</strong> (matched by {duplicate.phone && duplicate.phone.replace(/\D/g, "") === phone.replace(/\D/g, "") && phone ? "phone" : "name + address"}). Click Save again to add anyway.
             </div>
           )}

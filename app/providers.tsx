@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { usePathname } from "next/navigation";
 import type { StaffAccount } from "@/lib/types";
 import { getCurrentUser, login as authLogin, logout as authLogout, demoLoginById, verifySession } from "@/lib/auth";
 import { IS_DEMO } from "@/lib/demo";
@@ -9,6 +10,10 @@ import { updateStaffTheme, fetchShelterConfig, kennelLabelsFromConfig, fetchStaf
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
 type Theme = "light" | "dark";
+
+// Public and standalone pages have their own fixed design, so a staff member's
+// dark preference must not recolor half of it.
+const LIGHT_ONLY = /^\/($|(pricing|adopt-apply|foster-apply|volunteer-apply|available-animals|lost-found|report-concern|witness-statement|madison-pet-license|login|officer-app|officer|field-status|volunteer-clock)(\/|$))/;
 
 interface ThemeContextType {
   theme: Theme;
@@ -85,10 +90,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [kennelLabels, setKennelLabels] = useState<string[]>([]);
   const [staffOptions, setStaffOptions] = useState<string[]>([]);
 
-  // Apply theme to <html> element
+  // Apply theme to <html> element. The page in view decides whether dark applies.
+  const lightOnly = LIGHT_ONLY.test(usePathname() || "/");
+  const lightOnlyRef = useRef(lightOnly);
+  const wanted = useRef<Theme>("light");
   const applyTheme = useCallback((t: Theme) => {
-    document.documentElement.setAttribute("data-theme", t);
+    wanted.current = t;
+    document.documentElement.setAttribute("data-theme", lightOnlyRef.current ? "light" : t);
   }, []);
+  useEffect(() => {
+    lightOnlyRef.current = lightOnly;
+    applyTheme(wanted.current);
+  }, [lightOnly, applyTheme]);
 
   // On mount: restore from sessionStorage, but treat its role/permissions/
   // is_super_admin as unverified until staff_verify_session confirms them

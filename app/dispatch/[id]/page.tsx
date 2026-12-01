@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { FIELD_ROLES, hasRole } from "@/lib/roles";
 import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
@@ -41,7 +42,7 @@ const STEPS = [
 function F({ label, req, span, children }: { label: string; req?: boolean; span?: boolean; children: React.ReactNode }) {
   return (
     <div className="form-group" style={span ? { gridColumn: "1/-1" } : undefined}>
-      <label className="form-label">{label}{req && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}</label>
+      <label className="form-label">{label}{req && <span style={{ color: "var(--d-danger-fg, #dc2626)", marginLeft: 2 }}>*</span>}</label>
       {children}
     </div>
   );
@@ -49,8 +50,8 @@ function F({ label, req, span, children }: { label: string; req?: boolean; span?
 
 function StepNavItem({ n, name, current, done, onClick }: { n: number; name: string; current: boolean; done: boolean; onClick: () => void }) {
   return (
-    <div onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 7, cursor: "pointer", marginBottom: 3, background: current ? "#0f2942" : done ? "#f0fdf4" : "#f8fafc", color: current ? "#fff" : done ? "#15803d" : "var(--text-secondary)", transition: "background .15s" }}>
-      <div style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, background: current ? "rgba(255,255,255,.18)" : done ? "#16a34a" : "#e2e8f0", color: current ? "#fff" : done ? "#fff" : "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800 }}>
+    <div onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 7, cursor: "pointer", marginBottom: 3, background: current ? "var(--d-navy-fill, #0f2942)" : done ? "var(--d-success-bg, #f0fdf4)" : "var(--d-surface-alt, #f8fafc)", color: current ? "#fff" : done ? "var(--d-success-fg, #15803d)" : "var(--text-secondary)", transition: "background .15s" }}>
+      <div style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, background: current ? "rgba(255,255,255,.18)" : done ? "var(--d-success-fill, #16a34a)" : "var(--d-neutral-bg, #e2e8f0)", color: current ? "#fff" : done ? "#fff" : "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800 }}>
         {done && !current ? "✓" : n}
       </div>
       <span style={{ fontSize: 13, fontWeight: current ? 700 : 400 }}>{name}</span>
@@ -637,7 +638,7 @@ function CallDetailPageInner() {
   const personRoleStepUI = (role: "Victim" | "Suspect", list: DispatchCallPerson[], skipRow: DispatchCallPerson | undefined, nextStep: number) => (
     <div>
       {list.length === 0 && skipRow ? (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: 6, marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "var(--d-surface-alt, #f1f5f9)", border: "1px solid var(--d-border, #e2e8f0)", borderRadius: 6, marginBottom: 14 }}>
           <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
             <strong>No {role.toLowerCase()} identified</strong> — skipped by {skipRow.added_by || "Unknown"}{skipRow.added_at ? ` on ${formatDateTime(skipRow.added_at)}` : ""}
           </div>
@@ -664,7 +665,7 @@ function CallDetailPageInner() {
                   </div>
                   <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                     <button className="btn btn-ghost btn-sm" onClick={() => { setEditingPersonLink(p); setPersonModal({ role, lockRole: true }); }}>✏️ Edit</button>
-                    <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setRemovePersonConfirmId(p.id)}>🗑 Remove</button>
+                    <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setRemovePersonConfirmId(p.id)}>🗑 Remove</button>
                   </div>
                 </div>
               ))}
@@ -686,8 +687,8 @@ function CallDetailPageInner() {
     const g2 = "dispatch-g2";
     const g3 = "dispatch-g3";
     const skipBanner = (label: string, skipped: boolean, onSkip: () => void, onRestore: () => void) => (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", background: skipped ? "#f1f5f9" : "#fff7ed", border: `1px solid ${skipped ? "#e2e8f0" : "#fed7aa"}`, borderRadius: 6, marginBottom: 14 }}>
-        <span style={{ fontSize: 13, color: skipped ? "var(--text-muted)" : "#92400e" }}>{skipped ? `✓ ${label} — skipped` : `${label} — fill in details or skip`}</span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", background: skipped ? "var(--d-surface-alt, #f1f5f9)" : "var(--d-warning-bg, #fff7ed)", border: `1px solid ${skipped ? "var(--d-border, #e2e8f0)" : "var(--d-orange-edge, #fed7aa)"}`, borderRadius: 6, marginBottom: 14 }}>
+        <span style={{ fontSize: 13, color: skipped ? "var(--text-muted)" : "var(--d-orange-fg, #92400e)" }}>{skipped ? `✓ ${label} — skipped` : `${label} — fill in details or skip`}</span>
         {skipped ? <button className="btn btn-ghost btn-sm" onClick={onRestore}>Restore</button> : <button className="btn btn-secondary btn-sm" onClick={onSkip}>Skip This Step →</button>}
       </div>
     );
@@ -711,7 +712,7 @@ function CallDetailPageInner() {
         return (
           <div>
             {/* Status control */}
-            <div className="dispatch-status-banner" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: `${CALL_STATUS_COLORS[data.status] || "#6b7280"}12`, border: `1px solid ${CALL_STATUS_COLORS[data.status] || "#6b7280"}30`, borderRadius: 8, marginBottom: 20 }}>
+            <div className="dispatch-status-banner" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: bgColor(`${CALL_STATUS_COLORS[data.status] || "#6b7280"}12`), border: `1px solid ${edgeColor(`${CALL_STATUS_COLORS[data.status] || "#6b7280"}30`)}`, borderRadius: 8, marginBottom: 20 }}>
               <div style={{ fontSize: 24 }}>📡</div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 900, fontSize: 18 }}>{call.type}</div>
@@ -720,7 +721,7 @@ function CallDetailPageInner() {
               </div>
               <div>
                 <label className="form-label" style={{ fontSize: 11, marginBottom: 3 }}>Status</label>
-                <select className="form-select" style={{ fontSize: 13, fontWeight: 700, color: CALL_STATUS_COLORS[data.status] || "#374151" }} value={data.status} onChange={(e) => handleStatusSelect(e.target.value)}>
+                <select className="form-select" style={{ fontSize: 13, fontWeight: 700, color: fgColor(CALL_STATUS_COLORS[data.status] || "#374151") }} value={data.status} onChange={(e) => handleStatusSelect(e.target.value)}>
                   {CALL_STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>
@@ -762,7 +763,7 @@ function CallDetailPageInner() {
                           <strong>{o.name}</strong>{o.badge ? ` · #${o.badge}` : ""}{o.vehicle ? ` · ${o.vehicle}` : ""}
                         </span>
                         {fs && (
-                          <span style={{ background: FS_BG[fs], color: FS_COLOR[fs], borderRadius: 12, padding: "2px 9px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
+                          <span className="pill" style={{ background: bgColor(FS_BG[fs]), color: fgColor(FS_COLOR[fs]), borderRadius: 12, padding: "2px 9px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
                             {fs}
                           </span>
                         )}
@@ -867,7 +868,7 @@ function CallDetailPageInner() {
               <F label="Description" span><textarea className="form-textarea" rows={2} value={data.suspect_animal_desc} onChange={(e) => upd({ suspect_animal_desc: e.target.value })} placeholder="Collar, tags, owner info…" /></F>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer", padding: "6px 0", gridColumn: "1/-1" }}>
                 <input type="checkbox" checked={data.suspect_animal_dangerous} onChange={(e) => upd({ suspect_animal_dangerous: e.target.checked })} />
-                <span style={{ fontWeight: 700, color: "#dc2626" }}>🚨 Flag as Dangerous Animal</span>
+                <span style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>🚨 Flag as Dangerous Animal</span>
               </label>
             </div>
           )}
@@ -877,16 +878,16 @@ function CallDetailPageInner() {
       // ── 6: Narrative ─────────────────────────────────────────────────────
       case 6: return (
         <div>
-          <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "14px 16px", marginBottom: 20 }}>
-            <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "#0369a1", marginBottom: 8 }}>Add Narrative Entry</div>
+          <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 8, padding: "14px 16px", marginBottom: 20 }}>
+            <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--d-info-fg, #0369a1)", marginBottom: 8 }}>Add Narrative Entry</div>
             <div style={{ display: "flex", gap: 12, marginBottom: 8, alignItems: "center", flexWrap: "wrap" }}>
               <div style={{ fontSize: 12 }}>
                 <span style={{ color: "var(--text-muted)" }}>Author: </span>
-                <span style={{ fontWeight: 700, color: "#0f2942" }}>{getNarrativeAuthor()}</span>
+                <span style={{ fontWeight: 700, color: "var(--d-heading, #0f2942)" }}>{getNarrativeAuthor()}</span>
               </div>
               <div style={{ fontSize: 12 }}>
                 <span style={{ color: "var(--text-muted)" }}>Time: </span>
-                <span style={{ fontWeight: 600, color: "#475569" }}>{new Date().toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                <span style={{ fontWeight: 600, color: "var(--d-text-secondary, #475569)" }}>{new Date().toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
               </div>
             </div>
             <div className="dispatch-narrative-input" style={{ display: "flex", gap: 8 }}>
@@ -903,12 +904,12 @@ function CallDetailPageInner() {
                   {[...liveNarrative].reverse().map((n, i) => (
                     <div key={n.id} className="narr-entry" style={{ display: "flex", gap: 14, padding: "10px 0", borderBottom: i < liveNarrative.length - 1 ? "1px solid var(--border-light)" : "none" }}>
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 4 }}>
-                        <div style={{ width: 10, height: 10, borderRadius: "50%", background: n.officer === "System" ? "#cbd5e1" : "var(--teal)", flexShrink: 0 }} />
-                        {i < liveNarrative.length - 1 && <div style={{ width: 2, flex: 1, background: "#e2e8f0", marginTop: 4 }} />}
+                        <div style={{ width: 10, height: 10, borderRadius: "50%", background: n.officer === "System" ? "var(--d-neutral-bg, #cbd5e1)" : "var(--teal-fill)", flexShrink: 0 }} />
+                        {i < liveNarrative.length - 1 && <div style={{ width: 2, flex: 1, background: "var(--d-neutral-bg, #e2e8f0)", marginTop: 4 }} />}
                       </div>
                       <div style={{ flex: 1, paddingBottom: 6 }}>
                         <div style={{ display: "flex", gap: 10, marginBottom: 3, alignItems: "center" }}>
-                          <span style={{ fontSize: 12, fontWeight: 700, color: n.officer === "System" ? "var(--text-muted)" : "#0f2942" }}>{n.officer}</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: n.officer === "System" ? "var(--text-muted)" : "var(--d-heading, #0f2942)" }}>{n.officer}</span>
                           <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{n.time}</span>
                           {n.officer !== "System" && canEditNarrative(user, n) && editingNarrId !== n.id && (
                             <div className="narr-entry-actions" style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
@@ -921,7 +922,7 @@ function CallDetailPageInner() {
                               <button
                                 className="btn btn-ghost btn-sm"
                                 title="Delete entry"
-                                style={{ fontSize: 11, padding: "1px 7px", color: "#dc2626" }}
+                                style={{ fontSize: 11, padding: "1px 7px", color: "var(--d-danger-fg, #dc2626)" }}
                                 onClick={() => setDeleteConfirmId(n.id)}
                               >🗑</button>
                             </div>
@@ -985,7 +986,7 @@ function CallDetailPageInner() {
                 </div>
                 <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
                   <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirmId(null)}>Cancel</button>
-                  <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", border: "none" }}
+                  <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none" }}
                     onClick={() => handleDeleteNarrative(deleteConfirmId)}>Delete</button>
                 </div>
               </div>
@@ -1046,7 +1047,7 @@ function CallDetailPageInner() {
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: 8 }}>Uploaded Evidence ({existingEvidence.length})</div>
                 {existingEvidence.map((ev) => (
-                  <div key={ev.id} style={{ display: "flex", gap: 10, padding: "8px 12px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 4, fontSize: 12 }}>
+                  <div key={ev.id} style={{ display: "flex", gap: 10, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 4, fontSize: 12 }}>
                     <span style={{ fontSize: 16 }}>{ev.type === "Photo" ? "🖼" : "📄"}</span>
                     <div style={{ flex: 1 }}>
                       <button
@@ -1074,12 +1075,12 @@ function CallDetailPageInner() {
               <div>
                 <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: 8 }}>New Files (will upload on Save)</div>
                 {evidenceFiles.map((item) => (
-                  <div key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "8px 12px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 6, marginBottom: 4 }}>
+                  <div key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "8px 12px", background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 6, marginBottom: 4 }}>
                     <span style={{ flex: 1, fontWeight: 600, fontSize: 13 }}>{item.file.name}</span>
                     <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{(item.file.size / 1024).toFixed(0)}KB</span>
                     <input className="form-input" style={{ width: 220, fontSize: 12 }} placeholder="Description…" value={item.notes}
                       onChange={(e) => setEvidenceFiles((prev) => prev.map((x) => x.id === item.id ? { ...x, notes: e.target.value } : x))} />
-                    <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setEvidenceFiles((prev) => prev.filter((x) => x.id !== item.id))}>🗑</button>
+                    <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setEvidenceFiles((prev) => prev.filter((x) => x.id !== item.id))}>🗑</button>
                   </div>
                 ))}
               </div>
@@ -1125,10 +1126,10 @@ function CallDetailPageInner() {
                 Issued Citations ({callCitations.length})
               </div>
               {callCitations.map((cit) => (
-                <div key={cit.id} style={{ padding: "10px 14px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 6, fontSize: 13 }}>
+                <div key={cit.id} style={{ padding: "10px 14px", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 6, fontSize: 13 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontWeight: 800, fontFamily: "monospace" }}>{cit.citation_number || cit.id}</span>
-                    <span className="badge" style={{ background: "#e0f2fe", color: "#0369a1" }}>{cit.status}</span>
+                    <span className="badge" style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)" }}>{cit.status}</span>
                   </div>
                   <div style={{ color: "var(--text-secondary)", marginTop: 3 }}>
                     <strong>{cit.violator_name || "Unknown violator"}</strong>
@@ -1152,9 +1153,9 @@ function CallDetailPageInner() {
           {/* Field Coverage Map */}
           {officerStatuses.some((o) => o.last_location_lat != null && o.current_field_status !== "Off Duty") && (
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
                 🗺 Field Coverage
-                <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
+                <span style={{ fontSize: 11, color: "var(--d-text-muted, #64748b)", fontWeight: 400 }}>
                   — {officerStatuses.filter((o) => o.current_field_status !== "Off Duty").length} officer{officerStatuses.filter((o) => o.current_field_status !== "Off Duty").length !== 1 ? "s" : ""} on duty
                 </span>
               </div>
@@ -1172,7 +1173,7 @@ function CallDetailPageInner() {
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {CALL_STATUSES.map((s) => (
                 <button key={s} onClick={() => handleStatusSelect(s)}
-                  style={{ padding: "8px 14px", borderRadius: 6, border: `2px solid ${data.status === s ? CALL_STATUS_COLORS[s] || "#0f2942" : "var(--border)"}`, background: data.status === s ? `${CALL_STATUS_COLORS[s] || "#0f2942"}15` : "#fff", color: data.status === s ? CALL_STATUS_COLORS[s] || "#0f2942" : "var(--text-secondary)", fontWeight: data.status === s ? 800 : 400, fontSize: 13, cursor: "pointer" }}>
+                  style={{ padding: "8px 14px", borderRadius: 6, border: `2px solid ${edgeColor(data.status === s ? CALL_STATUS_COLORS[s] || "#0f2942" : "var(--border)")}`, background: data.status === s ? bgColor(`${CALL_STATUS_COLORS[s] || "#0f2942"}15`) : "var(--d-surface, #fff)", color: data.status === s ? fgColor(CALL_STATUS_COLORS[s] || "#0f2942") : "var(--text-secondary)", fontWeight: data.status === s ? 800 : 400, fontSize: 13, cursor: "pointer" }}>
                   {s}
                 </button>
               ))}
@@ -1185,9 +1186,9 @@ function CallDetailPageInner() {
             {data.assigned_officers.length === 0
               ? <div style={{ color: "var(--text-muted)", fontSize: 13 }}>No officers assigned</div>
               : data.assigned_officers.map((o) => (
-                <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 4, fontSize: 13 }}>
+                <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 4, fontSize: 13 }}>
                   <span><strong>{o.name}</strong>{o.badge ? ` · #${o.badge}` : ""}{o.vehicle ? ` · ${o.vehicle}` : ""}</span>
-                  <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", fontSize: 11 }}
+                  <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 11 }}
                     onClick={() => upd({ assigned_officers: data.assigned_officers.filter((a) => a.id !== o.id) })}>Remove</button>
                 </div>
               ))
@@ -1238,7 +1239,7 @@ function CallDetailPageInner() {
       case 10: {
         const Sect = ({ title, items }: { title: string; items: [string, string][] }) => (
           <div style={{ marginBottom: 10, border: "1px solid var(--border)", borderRadius: 6, overflow: "hidden" }}>
-            <div style={{ padding: "6px 14px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)" }}>{title}</div>
+            <div style={{ padding: "6px 14px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)" }}>{title}</div>
             <div className="dispatch-sect-grid">
               {items.map(([label, value]) => (
                 <div key={label} style={{ fontSize: 12 }}><span style={{ color: "var(--text-muted)" }}>{label}: </span><strong>{value || "—"}</strong></div>
@@ -1248,9 +1249,9 @@ function CallDetailPageInner() {
         );
         return (
           <div>
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "12px 16px", marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "12px 16px", marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 14, fontWeight: 700 }}>✓ Review the complete call record before finalizing.</span>
-              <button className="btn btn-sm" style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a", fontWeight: 800, minWidth: 180 }} onClick={handleFinalize} disabled={saving}>
+              <button className="btn btn-sm" style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)", fontWeight: 800, minWidth: 180 }} onClick={handleFinalize} disabled={saving}>
                 {saving ? "Finalizing…" : "✓ Finalize & Close Call"}
               </button>
             </div>
@@ -1273,7 +1274,7 @@ function CallDetailPageInner() {
             <Sect title="Narrative & Evidence" items={[["Narrative entries", String(liveNarrative.length)], ["Evidence files", String((call.evidence || []).length + evidenceFiles.length)], ["Citations", String(callCitations.length)], ["Disposition", data.disposition_notes]]} />
 
             {data.disposition_notes && (
-              <div style={{ padding: "10px 14px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 10, fontSize: 13 }}>
+              <div style={{ padding: "10px 14px", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 6, marginBottom: 10, fontSize: 13 }}>
                 <strong>Disposition:</strong> {data.disposition_notes}
               </div>
             )}
@@ -1624,24 +1625,24 @@ function CallDetailPageInner() {
         </button>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 11, fontFamily: "monospace", color: "var(--text-muted)" }}>{call.id}</div>
-          <h1 style={{ fontSize: 18, fontWeight: 900, margin: 0, color: "#0f2942", wordBreak: "break-word" }}>{call.type}</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 900, margin: 0, color: "var(--d-heading, #0f2942)", wordBreak: "break-word" }}>{call.type}</h1>
         </div>
-        <span className="badge" style={{ background: `${CALL_STATUS_COLORS[data.status] || "#6b7280"}20`, color: CALL_STATUS_COLORS[data.status] || "#6b7280", fontWeight: 700, flexShrink: 0 }}>
+        <span className="badge" style={{ background: bgColor(`${CALL_STATUS_COLORS[data.status] || "#6b7280"}20`), color: fgColor(CALL_STATUS_COLORS[data.status] || "#6b7280"), fontWeight: 700, flexShrink: 0 }}>
           {data.status}
         </span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: PRIORITY_COLORS[call.priority] || "var(--text-secondary)", padding: "2px 10px", background: `${PRIORITY_COLORS[call.priority] || "#6b7280"}15`, borderRadius: 10, flexShrink: 0 }}>
+        <span className="pill" style={{ fontSize: 13, fontWeight: 700, color: fgColor(PRIORITY_COLORS[call.priority] || "var(--text-secondary)"), padding: "2px 10px", background: bgColor(`${PRIORITY_COLORS[call.priority] || "#6b7280"}15`), borderRadius: 10, flexShrink: 0 }}>
           {call.priority}
         </span>
         <span style={{ fontSize: 13, color: "var(--text-secondary)", wordBreak: "break-word", minWidth: 0 }}>
           {call.address}{call.city ? `, ${call.city}` : ""}
         </span>
         <div className="dispatch-page-header-actions" style={{ marginLeft: "auto" }}>
-          {saveState === "saved" && <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>✓ Saved</span>}
+          {saveState === "saved" && <span style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>✓ Saved</span>}
           {saveState === "saving" && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Saving…</span>}
           {FOLLOW_UP_ELIGIBLE_STATUSES.includes(call.status || "") && (
             <button
               className="btn btn-sm"
-              style={{ background: "#fff7ed", color: "#d97706", borderColor: "#fed7aa", fontWeight: 700 }}
+              style={{ background: "var(--d-warning-bg, #fff7ed)", color: "var(--d-orange-fg, #d97706)", borderColor: "var(--d-orange-edge, #fed7aa)", fontWeight: 700 }}
               onClick={() => setShowFollowUpModal(true)}
             >
               ⏰ Move to Pending Follow-Up
@@ -1665,17 +1666,17 @@ function CallDetailPageInner() {
       </div>
 
       {saveError && (
-        <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 16px", margin: "0 0 12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+        <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 16px", margin: "0 0 12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
-            <span style={{ fontWeight: 700, color: "#b91c1c", fontSize: 13 }}>Save failed: </span>
-            <span style={{ color: "#b91c1c", fontSize: 13 }}>{saveError}</span>
+            <span style={{ fontWeight: 700, color: "var(--d-danger-fg, #b91c1c)", fontSize: 13 }}>Save failed: </span>
+            <span style={{ color: "var(--d-danger-fg, #b91c1c)", fontSize: 13 }}>{saveError}</span>
           </div>
-          <button onClick={() => setSaveError(null)} style={{ background: "none", border: "none", color: "#b91c1c", cursor: "pointer", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>✕</button>
+          <button onClick={() => setSaveError(null)} style={{ background: "none", border: "none", color: "var(--d-danger-fg, #b91c1c)", cursor: "pointer", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>✕</button>
         </div>
       )}
 
       {saveToast && (
-        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#16a34a", color: "#fff", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 16px rgba(0,0,0,.18)", zIndex: 9999, display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ position: "fixed", bottom: 24, right: 24, background: "var(--d-success-fill, #16a34a)", color: "#fff", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 16px rgba(0,0,0,.18)", zIndex: 9999, display: "flex", alignItems: "center", gap: 8 }}>
           ✓ {saveToast}
         </div>
       )}
@@ -1689,8 +1690,8 @@ function CallDetailPageInner() {
           {STEPS.map((name, i) => (
             <StepNavItem key={i} n={i + 1} name={name} current={step === i + 1} done={stepComplete(i + 1)} onClick={() => setStep(i + 1)} />
           ))}
-          <div style={{ marginTop: 12, padding: "10px 12px", background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 7 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#92400e", marginBottom: 4 }}>Call #{call.id.slice(-4)}</div>
+          <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--d-warning-bg, #fff7ed)", border: "1px solid var(--d-orange-edge, #fed7aa)", borderRadius: 7 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--d-orange-fg, #92400e)", marginBottom: 4 }}>Call #{call.id.slice(-4)}</div>
             <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Reported {call.date_reported} {call.time_reported}</div>
             {call.assigned_officers && call.assigned_officers.length > 0 && (
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
@@ -1708,7 +1709,7 @@ function CallDetailPageInner() {
             <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 400 }}>{call?.type}</span>
           </div>
           <div className="dispatch-step-card">
-            <h2 className="dispatch-step-title" style={{ fontSize: 18, fontWeight: 800, margin: "0 0 20px", color: "#0f2942" }}>
+            <h2 className="dispatch-step-title" style={{ fontSize: 18, fontWeight: 800, margin: "0 0 20px", color: "var(--d-heading, #0f2942)" }}>
               Step {step} — {STEPS[step - 1]}
             </h2>
             {renderStep()}
@@ -1720,10 +1721,10 @@ function CallDetailPageInner() {
             <button className="btn btn-secondary" onClick={handleSaveProgress} disabled={saveState === "saving"} style={{ gap: 6 }}>
               {saveState === "saving" ? "Saving…" : "💾 Save Progress"}
             </button>
-            {saveState === "saved" && <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>✓ Saved</span>}
+            {saveState === "saved" && <span style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>✓ Saved</span>}
             <div style={{ flex: 1 }} />
             {step === 10 && (
-              <button className="btn btn-primary" style={{ background: "#16a34a", borderColor: "#16a34a", minWidth: 200, fontWeight: 800 }} onClick={handleFinalize} disabled={saving}>
+              <button className="btn btn-primary" style={{ background: "var(--d-success-fill, #16a34a)", borderColor: "var(--d-success-edge, #16a34a)", minWidth: 200, fontWeight: 800 }} onClick={handleFinalize} disabled={saving}>
                 {saving ? "Finalizing…" : "✓ Finalize & Close Call"}
               </button>
             )}
@@ -1736,12 +1737,12 @@ function CallDetailPageInner() {
 
       {/* Prior Scene Info — address history, the payoff for scene-awareness animals */}
       {priorSceneInfo.length > 0 && (
-        <div className="card" style={{ marginTop: 20, padding: "14px 16px", background: "#fffbeb", border: "1px solid #fde68a" }}>
-          <div style={{ fontWeight: 800, fontSize: 13, color: "#92400e", marginBottom: 8 }}>⚠️ Prior calls at this address</div>
+        <div className="card" style={{ marginTop: 20, padding: "14px 16px", background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)" }}>
+          <div style={{ fontWeight: 800, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 8 }}>⚠️ Prior calls at this address</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {priorSceneInfo.map(({ call: priorCall, sceneAnimals: priorScene, animalLinks: priorLinks, citations: priorCitations }) => (
-              <div key={priorCall.id} style={{ fontSize: 12, color: "#78350f" }}>
-                <a href={`/dispatch/${priorCall.id}`} style={{ fontWeight: 700, color: "#92400e" }}>{formatDate(priorCall.date_reported || "")}</a>
+              <div key={priorCall.id} style={{ fontSize: 12, color: "var(--d-orange-fg, #78350f)" }}>
+                <a href={`/dispatch/${priorCall.id}`} style={{ fontWeight: 700, color: "var(--d-orange-fg, #92400e)" }}>{formatDate(priorCall.date_reported || "")}</a>
                 {" — "}
                 {[
                   ...priorScene.map((s) => `${s.count} ${s.species}${s.breed ? ` (${s.breed})` : ""}${s.temperament ? ` — ${s.temperament.toLowerCase()}` : ""}`),
@@ -1755,7 +1756,7 @@ function CallDetailPageInner() {
                     : linkedAnimalName || "animal on this call";
                   return (
                     <div key={c.id} style={{ marginTop: 2 }}>
-                      <a href={`/citations?id=${c.id}`} style={{ color: "#92400e", fontWeight: 600 }}>Citation {c.citation_number}</a>
+                      <a href={`/citations?id=${c.id}`} style={{ color: "var(--d-orange-fg, #92400e)", fontWeight: 600 }}>Citation {c.citation_number}</a>
                       {` issued to ${c.violator_name || "owner"} for ${animalRef}`}
                     </div>
                   );
@@ -1798,7 +1799,7 @@ function CallDetailPageInner() {
                         </div>
                         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                           <button className="btn btn-ghost btn-sm" onClick={() => { setEditingPersonLink(p); setPersonModal({ role: p.role, lockRole: true }); }}>✏️ Edit</button>
-                          <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setRemovePersonConfirmId(p.id)}>🗑 Remove</button>
+                          <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setRemovePersonConfirmId(p.id)}>🗑 Remove</button>
                         </div>
                       </div>
                     ))}
@@ -1836,7 +1837,7 @@ function CallDetailPageInner() {
                     {a?.photo_url ? (
                       <img src={a.photo_url} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
                     ) : (
-                      <div style={{ width: 56, height: 56, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
+                      <div style={{ width: 56, height: 56, borderRadius: 8, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
                         {a?.species === "Dog" ? "🐕" : a?.species === "Cat" ? "🐈" : "🐾"}
                       </div>
                     )}
@@ -1844,10 +1845,10 @@ function CallDetailPageInner() {
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 4 }}>
                         <span style={{ fontWeight: 700, fontSize: 14 }}>{a?.name || link.animal_id}</span>
                         <span style={{ fontFamily: "monospace", fontSize: 11, color: "var(--text-secondary)" }}>{link.animal_id}</span>
-                        <span className="badge" style={{ fontSize: 10, background: "#0f2942", color: "#fff" }}>{link.role}</span>
+                        <span className="badge" style={{ fontSize: 10, background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>{link.role}</span>
                         {a && <span className="badge" style={{ fontSize: 10 }}>{a.status}</span>}
                         {bite && (
-                          <a href={`/bite-reports/${bite.id}`} onClick={(e) => { e.preventDefault(); router.push(`/bite-reports/${bite.id}`); }} style={{ fontSize: 10, fontWeight: 700, background: "#fee2e2", color: "#dc2626", borderRadius: 8, padding: "2px 8px", textDecoration: "none" }}>
+                          <a href={`/bite-reports/${bite.id}`} onClick={(e) => { e.preventDefault(); router.push(`/bite-reports/${bite.id}`); }} style={{ fontSize: 10, fontWeight: 700, background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", borderRadius: 8, padding: "2px 8px", textDecoration: "none" }}>
                             🩸 Bite Report on File
                           </a>
                         )}
@@ -1879,7 +1880,7 @@ function CallDetailPageInner() {
                           >✏️ Edit</button>
                           <button
                             className="btn btn-ghost btn-sm"
-                            style={{ fontSize: 11, color: "#dc2626" }}
+                            style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }}
                             onClick={() => setUnlinkCallAnimalConfirmId(link.id)}
                           >🗑 Unlink</button>
                         </div>
@@ -1894,15 +1895,15 @@ function CallDetailPageInner() {
               const editingScene = editingSceneAnimalId === scene.id;
               const draft = editingScene ? (editSceneAnimal || scene) : scene;
               return (
-                <div key={`scene-${scene.id}`} style={{ display: "flex", gap: 14, border: "1px dashed var(--border)", borderRadius: 10, padding: "12px 14px", alignItems: "flex-start", background: "#fafafa" }}>
-                  <div style={{ width: 56, height: 56, borderRadius: 8, background: "#e5e7eb", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0, color: "#6b7280" }}>
+                <div key={`scene-${scene.id}`} style={{ display: "flex", gap: 14, border: "1px dashed var(--border)", borderRadius: 10, padding: "12px 14px", alignItems: "flex-start", background: "var(--d-surface-alt, #fafafa)" }}>
+                  <div style={{ width: 56, height: 56, borderRadius: 8, background: "var(--d-neutral-bg, #e5e7eb)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0, color: "var(--d-text-muted, #6b7280)" }}>
                     ℹ️
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 4 }}>
                       <span style={{ fontWeight: 700, fontSize: 14 }}>{scene.count} {scene.species}{scene.breed ? ` — ${scene.breed}` : ""}</span>
-                      <span className="badge" style={{ fontSize: 10, background: "#e5e7eb", color: "#374151" }}>{scene.temperament || "Unknown"}</span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: 0.5 }}>Informational Only</span>
+                      <span className="badge" style={{ fontSize: 10, background: "var(--d-neutral-bg, #e5e7eb)", color: "var(--d-text-secondary, #374151)" }}>{scene.temperament || "Unknown"}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: "var(--d-text-muted, #9ca3af)", textTransform: "uppercase", letterSpacing: 0.5 }}>Informational Only</span>
                     </div>
                     {!editingScene && (
                       <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>
@@ -1948,7 +1949,7 @@ function CallDetailPageInner() {
                         >✏️ Edit</button>
                         <button
                           className="btn btn-ghost btn-sm"
-                          style={{ fontSize: 11, color: "#dc2626" }}
+                          style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }}
                           onClick={() => setRemoveSceneAnimalConfirmId(scene.id)}
                         >🗑 Remove</button>
                       </div>
@@ -1973,7 +1974,7 @@ function CallDetailPageInner() {
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button className="btn btn-secondary btn-sm" onClick={() => setUnlinkCallAnimalConfirmId(null)}>Cancel</button>
-              <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", border: "none" }}
+              <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none" }}
                 onClick={() => handleUnlinkCallAnimal(unlinkCallAnimalConfirmId)}>Unlink</button>
             </div>
           </div>
@@ -1992,7 +1993,7 @@ function CallDetailPageInner() {
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button className="btn btn-secondary btn-sm" onClick={() => setRemoveSceneAnimalConfirmId(null)}>Cancel</button>
-              <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", border: "none" }}
+              <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none" }}
                 onClick={() => handleRemoveSceneAnimal(removeSceneAnimalConfirmId)}>Remove</button>
             </div>
           </div>
@@ -2058,7 +2059,7 @@ function CallDetailPageInner() {
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button className="btn btn-secondary btn-sm" onClick={() => setRemovePersonConfirmId(null)}>Cancel</button>
-              <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", border: "none" }}
+              <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none" }}
                 onClick={() => handleRemovePerson(removePersonConfirmId)}>Remove</button>
             </div>
           </div>
@@ -2087,7 +2088,7 @@ function CallDetailPageInner() {
                     <span style={{ fontSize: 12, color: "var(--teal)" }}>{expanded ? "▲ Hide" : "▼ View"}</span>
                   </div>
                   {expanded && (
-                    <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.7, whiteSpace: "pre-wrap", background: "#f8fafc", padding: 12, borderRadius: 6, border: "1px solid var(--border-light)" }}>
+                    <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.7, whiteSpace: "pre-wrap", background: "var(--d-surface-alt, #f8fafc)", padding: 12, borderRadius: 6, border: "1px solid var(--border-light)" }}>
                       {w.statement}
                       {w.attachments && w.attachments.length > 0 && (
                         <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -2143,7 +2144,7 @@ function CallDetailPageInner() {
                 <tbody>
                   {callForms.map((f) => (
                     <tr key={f.id}>
-                      <td><span className="badge" style={{ background: "#f0fdf4", color: "#047857" }}>{f.form_type.replace(/_/g, " ")}</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-success-bg, #f0fdf4)", color: "var(--d-success-fg, #047857)" }}>{f.form_type.replace(/_/g, " ")}</span></td>
                       <td style={{ fontSize: 12, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {(f.form_data as Record<string,unknown>).foster_name as string ||
                           (f.form_data as Record<string,unknown>).printed_name as string ||

@@ -41,11 +41,11 @@ export default function PhotoIdThumb({ url, name, size = 56 }: Props) {
         title={`View ${name || "Photo ID"}`}
         style={{
           width: size, height: size,
-          border: "2px solid #bfdbfe",
+          border: "2px solid var(--d-info-edge, #bfdbfe)",
           borderRadius: 6,
           overflow: "hidden",
           cursor: "pointer",
-          background: "#eff6ff",
+          background: "var(--d-info-bg, #eff6ff)",
           display: "flex", alignItems: "center", justifyContent: "center",
           flexShrink: 0,
           position: "relative",
@@ -54,7 +54,7 @@ export default function PhotoIdThumb({ url, name, size = 56 }: Props) {
         {isPdf ? (
           <div style={{ textAlign: "center", padding: 4 }}>
             <div style={{ fontSize: size > 40 ? 20 : 14 }}>📄</div>
-            {size > 40 && <div style={{ fontSize: 9, color: "#1d4ed8", fontWeight: 700, marginTop: 2 }}>PDF ID</div>}
+            {size > 40 && <div style={{ fontSize: 9, color: "var(--d-info-fg, #1d4ed8)", fontWeight: 700, marginTop: 2 }}>PDF ID</div>}
           </div>
         ) : signedUrl ? (
           <img
@@ -84,7 +84,7 @@ export default function PhotoIdThumb({ url, name, size = 56 }: Props) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "#fff", borderRadius: 12, padding: 20,
+              background: "var(--d-surface, #fff)", borderRadius: 12, padding: 20,
               maxWidth: "90vw", maxHeight: "90vh",
               display: "flex", flexDirection: "column", gap: 12,
               boxShadow: "0 20px 60px rgba(0,0,0,0.5)",

@@ -148,7 +148,7 @@ export default function CropIdPhotoModal({ imageUrl, title, onApply, onUseOrigin
         )}
 
         {errMsg && (
-          <div style={{ margin: "0 18px 10px", background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626" }}>
+          <div style={{ margin: "0 18px 10px", background: "var(--d-danger-bg, #fee2e2)", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)" }}>
             ⚠️ {errMsg}
           </div>
         )}

@@ -62,14 +62,14 @@ function ToastStack({ toasts, onClose }: { toasts: MsgToast[]; onClose: (id: str
               <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {t.senderName}
               </div>
-              <div style={{ fontSize: 12, color: "#94a3b8", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+              <div style={{ fontSize: 12, color: "var(--d-text-muted, #94a3b8)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
                 {t.preview}
               </div>
-              <div style={{ fontSize: 10, color: "#475569", marginTop: 4 }}>Click to open →</div>
+              <div style={{ fontSize: 10, color: "var(--d-text-secondary, #475569)", marginTop: 4 }}>Click to open →</div>
             </div>
             <button
               onClick={(e) => { e.stopPropagation(); onClose(t.id); }}
-              style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: 16, padding: 0, lineHeight: 1, flexShrink: 0 }}
+              style={{ background: "none", border: "none", color: "var(--d-text-muted, #64748b)", cursor: "pointer", fontSize: 16, padding: 0, lineHeight: 1, flexShrink: 0 }}
             >✕</button>
           </div>
         ))}
@@ -229,10 +229,10 @@ export default function AppShell({ children, title, action }: AppShellProps) {
 
   if (loading || !user) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", color: "#64748b", background: "#f8fafc" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", color: "var(--d-text-muted, #64748b)", background: "var(--d-surface-alt, #f8fafc)" }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: 32, marginBottom: 12 }}>🐾</div>
-          <div style={{ fontSize: 14, color: "#94a3b8" }}>Loading ShelterTrace…</div>
+          <div style={{ fontSize: 14, color: "var(--d-text-muted, #94a3b8)" }}>Loading ShelterTrace…</div>
         </div>
       </div>
     );

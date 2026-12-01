@@ -131,11 +131,11 @@ export default function DragDropUpload({
         {children}
         {dragging && !disabled && (
           <div style={{
-            position: "absolute", inset: 0, background: "rgba(26,138,138,0.12)", border: "3px solid #1a8a8a",
+            position: "absolute", inset: 0, background: "rgba(26,138,138,0.12)", border: "3px solid var(--d-teal-edge, #1a8a8a)",
             borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10,
             backdropFilter: "blur(2px)",
           }}>
-            <div style={{ background: "#fff", padding: "12px 24px", borderRadius: 8, fontWeight: 700, color: "#1a8a8a", fontSize: 14, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+            <div style={{ background: "var(--d-surface, #fff)", padding: "12px 24px", borderRadius: 8, fontWeight: 700, color: "var(--d-teal-fg, #1a8a8a)", fontSize: 14, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
               Release to upload
             </div>
           </div>
@@ -163,20 +163,20 @@ export default function DragDropUpload({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         style={{
-          border: `2px dashed ${dragging ? "#1a8a8a" : "var(--border)"}`,
+          border: `2px dashed ${dragging ? "var(--d-teal-edge, #1a8a8a)" : "var(--border)"}`,
           borderRadius: compact ? 8 : 12,
           padding: compact ? "12px 16px" : "24px 16px",
           background: dragging ? "rgba(26,138,138,0.06)" : disabled ? "var(--bg-muted)" : "transparent",
           cursor: disabled ? "default" : "pointer",
           textAlign: "center",
           transition: "all 0.15s ease",
-          opacity: disabled ? 0.5 : 1,
+          opacity: disabled ? "var(--d-fade, 0.5)" : 1,
         }}
       >
         <div style={{ fontSize: compact ? 20 : 32, marginBottom: compact ? 4 : 8 }}>
           {dragging ? "📥" : "📁"}
         </div>
-        <div style={{ fontSize: compact ? 12 : 13, fontWeight: 600, color: dragging ? "#1a8a8a" : "var(--text-secondary)" }}>
+        <div style={{ fontSize: compact ? 12 : 13, fontWeight: 600, color: dragging ? "var(--d-teal-fg, #1a8a8a)" : "var(--text-secondary)" }}>
           {dragging ? "Release to upload" : (label || "Drop files here or click to browse")}
         </div>
         {!compact && (
@@ -198,7 +198,7 @@ export default function DragDropUpload({
       {errors.length > 0 && (
         <div style={{ marginTop: 6 }}>
           {errors.map((err, i) => (
-            <div key={i} style={{ fontSize: 11, color: "#dc2626", padding: "2px 0" }}>⚠️ {err}</div>
+            <div key={i} style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)", padding: "2px 0" }}>⚠️ {err}</div>
           ))}
         </div>
       )}
@@ -225,7 +225,7 @@ export function FilePreview({ file, url, onRemove }: { file?: File; url: string;
       {onRemove && (
         <button
           className="btn btn-ghost btn-sm"
-          style={{ fontSize: 11, color: "#dc2626", padding: "2px 6px" }}
+          style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)", padding: "2px 6px" }}
           onClick={onRemove}
         >✕</button>
       )}
