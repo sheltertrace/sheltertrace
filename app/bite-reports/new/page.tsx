@@ -121,7 +121,7 @@ function NewBiteReportContent() {
   return (
     <AppShell title={`New ${title}`}>
       {(suspects.length > 1 || victims.length > 1) && (
-        <div className="card" style={{ padding: "14px 16px", marginBottom: 16, background: "#f8fafc", border: "1px solid var(--border)" }}>
+        <div className="card" style={{ padding: "14px 16px", marginBottom: 16, background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)" }}>
           <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>This call has multiple people on file — pick who this report is about:</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
             {suspects.length > 1 && (

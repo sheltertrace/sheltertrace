@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, use, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useRouter } from "next/navigation";
@@ -177,12 +178,12 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 8 }}>
               <div>
-                <div style={{ fontFamily: "monospace", fontSize: 18, fontWeight: 800, color: "#0f2942" }}>{statement.reference_number}</div>
+                <div style={{ fontFamily: "monospace", fontSize: 18, fontWeight: 800, color: "var(--d-heading, #0f2942)" }}>{statement.reference_number}</div>
                 <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
                   Submitted {statement.submitted_at ? formatDateTime(statement.submitted_at) : "—"}
                 </div>
               </div>
-              <span style={{ background: sc.bg, color: sc.color, borderRadius: 12, padding: "4px 12px", fontSize: 12, fontWeight: 700 }}>
+              <span className="pill" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), borderRadius: 12, padding: "4px 12px", fontSize: 12, fontWeight: 700 }}>
                 {statement.status}
               </span>
             </div>
@@ -207,11 +208,11 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
 
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>📝 Statement</div>
-            <div style={{ fontSize: 13, lineHeight: 1.7, whiteSpace: "pre-wrap", background: "#f8fafc", padding: 12, borderRadius: 6, border: "1px solid var(--border-light)" }}>
+            <div style={{ fontSize: 13, lineHeight: 1.7, whiteSpace: "pre-wrap", background: "var(--d-surface-alt, #f8fafc)", padding: 12, borderRadius: 6, border: "1px solid var(--border-light)" }}>
               {statement.statement}
             </div>
             {statement.certified && (
-              <div style={{ marginTop: 10, fontSize: 12, color: "#15803d" }}>
+              <div style={{ marginTop: 10, fontSize: 12, color: "var(--d-success-fg, #15803d)" }}>
                 ✓ Certified true and accurate — signed <strong>{statement.typed_signature}</strong>
               </div>
             )}
@@ -222,7 +223,7 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>📎 Attachments ({statement.attachments.length})</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                 {statement.attachments.map((a, i) => (
-                  <a key={i} href={a.url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "var(--teal)", fontWeight: 600, padding: "6px 10px", background: "#f0fdfa", borderRadius: 6, border: "1px solid #99f6e4" }}>
+                  <a key={i} href={a.url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "var(--teal)", fontWeight: 600, padding: "6px 10px", background: "var(--d-teal-bg, #f0fdfa)", borderRadius: 6, border: "1px solid var(--d-teal-edge, #99f6e4)" }}>
                     {a.type.startsWith("image") ? "🖼️" : a.type.startsWith("video") ? "🎞️" : "📄"} {a.name}
                   </a>
                 ))}
@@ -231,8 +232,8 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
           )}
 
           {linkedCall && (
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#15803d" }}>✅ Attached to Dispatch Call</div>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-success-fg, #15803d)" }}>✅ Attached to Dispatch Call</div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)", margin: "4px 0" }}>
                 #{linkedCall.id.slice(-4)} — {linkedCall.type} · {linkedCall.address}
               </div>
@@ -248,7 +249,7 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
           )}
 
           {statement.dismissed_reason && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: 12, fontSize: 12, color: "#991b1b" }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: 12, fontSize: 12, color: "var(--d-danger-fg, #991b1b)" }}>
               <strong>Dismissed:</strong> {statement.dismissed_reason}
             </div>
           )}
@@ -277,13 +278,13 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
               <>
                 <button
                   className="btn btn-sm"
-                  style={{ width: "100%", background: "#fee2e2", color: "#dc2626", borderColor: "#fca5a5" }}
+                  style={{ width: "100%", background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", borderColor: "var(--d-danger-edge, #fca5a5)" }}
                   onClick={() => setShowDismiss((v) => !v)}
                 >
                   🚫 Dismiss Statement
                 </button>
                 {showDismiss && (
-                  <div style={{ marginTop: 8, background: "#fee2e2", borderRadius: 6, padding: 10 }}>
+                  <div style={{ marginTop: 8, background: "var(--d-danger-bg, #fee2e2)", borderRadius: 6, padding: 10 }}>
                     <label className="form-label">Reason for dismissal *</label>
                     <select className="form-select" value={dismissReason} onChange={(e) => setDismissReason(e.target.value)} style={{ marginBottom: 8 }}>
                       <option value="">— Select reason —</option>
@@ -292,7 +293,7 @@ export default function WitnessStatementDetailPage({ params }: { params: Promise
                       <option>Unrelated to an animal services matter</option>
                       <option>Other</option>
                     </select>
-                    <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", width: "100%" }} onClick={handleDismiss} disabled={saving}>
+                    <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", width: "100%" }} onClick={handleDismiss} disabled={saving}>
                       Confirm Dismiss
                     </button>
                   </div>

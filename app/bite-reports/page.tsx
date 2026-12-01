@@ -64,10 +64,10 @@ export default function BiteReportsPage() {
                 {filtered.map((r) => (
                   <tr key={r.id}>
                     <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 700 }}>{r.report_number}</td>
-                    <td><span className="badge" style={{ background: r.report_type === "animal_human" ? "#fee2e2" : "#ede9fe", color: r.report_type === "animal_human" ? "#dc2626" : "#7c3aed", fontSize: 10 }}>{r.report_type === "animal_human" ? "→ Human" : "→ Animal"}</span></td>
+                    <td><span className="badge" style={{ background: r.report_type === "animal_human" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-purple-bg, #ede9fe)", color: r.report_type === "animal_human" ? "var(--d-danger-fg, #dc2626)" : "var(--d-purple-fg, #7c3aed)", fontSize: 10 }}>{r.report_type === "animal_human" ? "→ Human" : "→ Animal"}</span></td>
                     <td style={{ fontSize: 12 }}>{r.incident_date}</td>
                     <td style={{ fontSize: 12 }}>{r.incident_address || "—"}</td>
-                    <td><span className="badge" style={{ background: r.status === "Open" ? "#fef3c7" : r.status === "Closed" ? "#dcfce7" : "#f1f5f9", color: r.status === "Open" ? "#b45309" : r.status === "Closed" ? "#15803d" : "#64748b", fontSize: 10 }}>{r.status}</span></td>
+                    <td><span className="badge" style={{ background: r.status === "Open" ? "var(--d-warning-bg, #fef3c7)" : r.status === "Closed" ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: r.status === "Open" ? "var(--d-orange-fg, #b45309)" : r.status === "Closed" ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #64748b)", fontSize: 10 }}>{r.status}</span></td>
                     <td style={{ fontSize: 12 }}>{r.investigating_officer || "—"}</td>
                     <td>
                       <div style={{ display: "flex", gap: 4 }}>

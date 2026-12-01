@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -172,7 +173,7 @@ export default function AnimalsPage() {
             }}
           >
             {TAB_LABELS[t]}
-            <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, background: tab === t ? "#f0fdfa" : "#f1f5f9", color: tab === t ? "var(--teal)" : "var(--text-muted)", borderRadius: 10, padding: "1px 6px" }}>
+            <span className="pill" style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, background: tab === t ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface-alt, #f1f5f9)", color: tab === t ? "var(--teal)" : "var(--text-muted)", borderRadius: 10, padding: "1px 6px" }}>
               {counts[t]}
             </span>
           </button>
@@ -181,7 +182,7 @@ export default function AnimalsPage() {
 
       {/* Historical banner */}
       {tab === "historical" && (
-        <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "#92400e" }}>
+        <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "var(--d-orange-fg, #92400e)" }}>
           📦 Showing historical records imported from ShelterBuddy. These animals are excluded from active kennel views and dashboard counts but are fully searchable for history and repeat-offender tracking.
         </div>
       )}
@@ -214,7 +215,7 @@ export default function AnimalsPage() {
               key={s}
               onClick={() => setFilterStatus(s)}
               className={`btn btn-sm ${filterStatus === s ? "btn-primary" : "btn-secondary"}`}
-              style={filterStatus === s && s !== "All" ? { background: STATUS_COLORS[s], borderColor: STATUS_COLORS[s] } : {}}
+              style={filterStatus === s && s !== "All" ? { background: bgColor(STATUS_COLORS[s]), borderColor: edgeColor(STATUS_COLORS[s]) } : {}}
             >{s}</button>
           ))}
         </div>
@@ -252,7 +253,7 @@ export default function AnimalsPage() {
                     {a.photo_url ? (
                       <img src={a.photo_url} alt="" style={{ width: 32, height: 32, borderRadius: 6, objectFit: "cover" }} />
                     ) : (
-                      <div style={{ width: 32, height: 32, borderRadius: 6, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: 6, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
                         {a.species === "Dog" ? "🐕" : a.species === "Cat" ? "🐈" : "🐾"}
                       </div>
                     )}
@@ -260,7 +261,7 @@ export default function AnimalsPage() {
                   <td style={{ fontFamily: "monospace", fontSize: 11, color: "var(--text-secondary)" }}>
                     {a.id}
                     {isImported(a) && (
-                      <span style={{ marginLeft: 4, fontSize: 9, background: "#fef3c7", color: "#92400e", borderRadius: 3, padding: "0 4px", fontFamily: "system-ui", verticalAlign: "middle" }}>
+                      <span style={{ marginLeft: 4, fontSize: 9, background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", borderRadius: 3, padding: "0 4px", fontFamily: "system-ui", verticalAlign: "middle" }}>
                         SB
                       </span>
                     )}
@@ -268,7 +269,7 @@ export default function AnimalsPage() {
                   <td style={{ fontWeight: 700 }}>
                     {a.name}
                     {intakeCounts[a.id] > 1 && (
-                      <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, background: "#fef3c7", color: "#92400e", borderRadius: 10, padding: "1px 6px", verticalAlign: "middle" }}>
+                      <span className="pill" style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", borderRadius: 10, padding: "1px 6px", verticalAlign: "middle" }}>
                         {isInCareStatus(a.status) ? `Return #${intakeCounts[a.id]} — Current` : `${intakeCounts[a.id] - 1} previous intake${intakeCounts[a.id] - 1 !== 1 ? "s" : ""}`}
                       </span>
                     )}

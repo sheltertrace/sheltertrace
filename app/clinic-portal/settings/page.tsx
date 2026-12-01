@@ -139,7 +139,7 @@ export default function ClinicSettingsPage() {
 
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
           <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save Settings"}</button>
-          {saved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+          {saved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
         </div>
       </div>
 
@@ -153,7 +153,7 @@ export default function ClinicSettingsPage() {
         {signature ? (
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: "var(--text-secondary)" }}>Current Signature:</div>
-            <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 8, padding: 12, display: "inline-block", marginBottom: 10 }}>
+            <div style={{ background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, display: "inline-block", marginBottom: 10 }}>
               <img src={signature} alt="Vet Signature" style={{ maxHeight: 80, display: "block" }} />
             </div>
             <div style={{ display: "flex", gap: 8 }}>
@@ -162,7 +162,7 @@ export default function ClinicSettingsPage() {
           </div>
         ) : (
           <div>
-            <div style={{ border: "2px solid var(--border)", borderRadius: 8, background: "#fff", marginBottom: 10 }}>
+            <div style={{ border: "2px solid var(--border)", borderRadius: 8, background: "var(--d-surface, #fff)", marginBottom: 10 }}>
               <canvas
                 ref={canvasRef}
                 width={500}

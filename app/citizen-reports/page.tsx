@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useRouter } from "next/navigation";
@@ -81,7 +82,7 @@ export default function CitizenReportsPage() {
           { label: "Resolved", value: counts.resolved, color: "#15803d" },
         ].map(({ label, value, color }) => (
           <div key={label} className="stat-card">
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -155,12 +156,12 @@ export default function CitizenReportsPage() {
                         }
                       </td>
                       <td>
-                        <span style={{ fontWeight: 700, fontSize: 11, color: PRIORITY_COLORS[r.priority || "Medium"] }}>
+                        <span style={{ fontWeight: 700, fontSize: 11, color: fgColor(PRIORITY_COLORS[r.priority || "Medium"]) }}>
                           {r.priority || "Medium"}
                         </span>
                       </td>
                       <td>
-                        <span style={{ background: sc.bg, color: sc.color, borderRadius: 12, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>
+                        <span className="pill" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), borderRadius: 12, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>
                           {r.status}
                         </span>
                       </td>

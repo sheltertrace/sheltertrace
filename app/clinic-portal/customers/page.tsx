@@ -107,8 +107,8 @@ export default function ClinicCustomersPage() {
             <div className="modal-header"><span className="modal-title">Add Customer</span><button className="btn btn-ghost btn-sm" onClick={() => setShowAdd(false)}>✕</button></div>
             <div className="modal-body">
               {dupWarning ? (
-                <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: 14 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#92400e", marginBottom: 6 }}>⚠️ Possible Duplicate</div>
+                <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: 14 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 6 }}>⚠️ Possible Duplicate</div>
                   <div style={{ fontSize: 13, marginBottom: 10 }}>A customer with this phone or email already exists: <strong>{dupWarning.first_name} {dupWarning.last_name}</strong></div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button className="btn btn-primary btn-sm" onClick={() => { setShowAdd(false); openDetail(dupWarning); }}>Use Existing</button>
@@ -158,7 +158,7 @@ export default function ClinicCustomersPage() {
                         <div style={{ fontWeight: 700, fontSize: 13 }}>{da.animal?.name || "—"}</div>
                         <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{da.animal?.breed || "—"} · {displayAge(da.animal?.age)}</div>
                       </div>
-                      <span className="badge" style={{ background: "#f0fdfa", color: "var(--teal)", fontSize: 10 }}>{da.role}</span>
+                      <span className="badge" style={{ background: "var(--d-teal-bg, #f0fdfa)", color: "var(--teal)", fontSize: 10 }}>{da.role}</span>
                     </div>
                   ))}
                 </div>

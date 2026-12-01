@@ -63,7 +63,7 @@ export default function ClientDetailPage() {
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span
                 className="badge"
-                style={{ background: client.active ? "#dcfce7" : "#fee2e2", color: client.active ? "#15803d" : "#dc2626" }}
+                style={{ background: client.active ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)", color: client.active ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)" }}
               >
                 {client.active ? "Active" : "Inactive"}
               </span>

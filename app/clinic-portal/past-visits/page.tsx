@@ -1,4 +1,5 @@
 "use client";
+import { fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/app/providers";
 import { useClinic } from "@/components/clinic/ClinicShell";
@@ -157,7 +158,7 @@ export default function PastVisitsPage() {
         ].map((s) => (
           <div key={s.label} className="card" style={{ padding: 12, display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontSize: 20 }}>{s.icon}</span>
-            <div><div style={{ fontSize: 18, fontWeight: 800, color: s.color }}>{loading ? "—" : s.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{s.label}</div></div>
+            <div><div style={{ fontSize: 18, fontWeight: 800, color: fgColor(s.color) }}>{loading ? "—" : s.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{s.label}</div></div>
           </div>
         ))}
       </div>
@@ -217,7 +218,7 @@ export default function PastVisitsPage() {
                   <td style={{ fontSize: 12, whiteSpace: "nowrap" }}>{fmtDate(a.appointment_date)}{a.appointment_time ? ` ${a.appointment_time}` : ""}</td>
                   <td style={{ fontWeight: 600 }}><a href={a.animal_id ? `/clinic-portal/animals/${a.animal_id}` : `/clinic-portal/animals`} style={{ color: "var(--teal)", textDecoration: "none" }}>{a.animal_name || "—"}</a></td>
                   <td style={{ fontSize: 12 }}>{clientMap.get(a.client_id || "") || "—"}</td>
-                  <td><span className="badge" style={{ background: "#ede9fe", color: "#6d28d9", fontSize: 10 }}>{a.appointment_type || "—"}</span></td>
+                  <td><span className="badge" style={{ background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #6d28d9)", fontSize: 10 }}>{a.appointment_type || "—"}</span></td>
                   <td style={{ fontSize: 12, color: "var(--text-secondary)", maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getVisitServices(a)}</td>
                   <td>
                     <div style={{ display: "flex", gap: 4 }}>
@@ -258,9 +259,9 @@ export default function PastVisitsPage() {
                   <div><div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>Animal</div><div style={{ fontSize: 14, fontWeight: 700 }}>{detail.animal_name || "—"}</div></div>
                   <div><div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>Client</div><div style={{ fontSize: 14, fontWeight: 700 }}>{clientName}</div></div>
                   <div><div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>Date</div><div style={{ fontSize: 13 }}>{fmtDate(detail.appointment_date)}{detail.appointment_time ? ` at ${detail.appointment_time}` : ""}</div></div>
-                  <div><div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>Type</div><span className="badge" style={{ background: "#ede9fe", color: "#6d28d9" }}>{detail.appointment_type || "—"}</span></div>
+                  <div><div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>Type</div><span className="badge" style={{ background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #6d28d9)" }}>{detail.appointment_type || "—"}</span></div>
                 </div>
-                {detail.notes && <div style={{ marginBottom: 14, padding: "8px 12px", background: "#f8fafc", borderRadius: 6, fontSize: 13, color: "#374151" }}>{detail.notes}</div>}
+                {detail.notes && <div style={{ marginBottom: 14, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6, fontSize: 13, color: "var(--d-text-secondary, #374151)" }}>{detail.notes}</div>}
 
                 {meds.length > 0 && (
                   <div style={{ marginBottom: 14 }}>
@@ -276,7 +277,7 @@ export default function PastVisitsPage() {
 
                 {procs.length > 0 && (
                   <div style={{ marginBottom: 14 }}>
-                    <div style={{ fontWeight: 700, fontSize: 12, color: "#7c3aed", marginBottom: 6 }}>🔬 Procedures ({procs.length})</div>
+                    <div style={{ fontWeight: 700, fontSize: 12, color: "var(--d-purple-fg, #7c3aed)", marginBottom: 6 }}>🔬 Procedures ({procs.length})</div>
                     {procs.map((p) => (
                       <div key={p.id} style={{ padding: "6px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 12, display: "flex", justifyContent: "space-between" }}>
                         <div><span style={{ fontWeight: 600 }}>{p.procedure_type}</span> — {p.outcome || "Completed"}</div>

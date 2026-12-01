@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchCityDashboardStats, fetchApplications } from "@/lib/cityLicenseData";
@@ -36,8 +37,8 @@ export default function CityPortalDashboard() {
         {cards.map((c) => (
           <Link key={c.label} href={c.href} style={{ textDecoration: "none" }}>
             <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
-              <div style={{ width: 40, height: 40, borderRadius: 10, background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{c.icon}</div>
-              <div><div style={{ fontSize: 22, fontWeight: 800, color: c.color }}>{loading ? "—" : c.value}</div><div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{c.label}</div></div>
+              <div style={{ width: 40, height: 40, borderRadius: 10, background: bgColor(c.bg), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{c.icon}</div>
+              <div><div style={{ fontSize: 22, fontWeight: 800, color: fgColor(c.color) }}>{loading ? "—" : c.value}</div><div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{c.label}</div></div>
             </div>
           </Link>
         ))}
@@ -45,7 +46,7 @@ export default function CityPortalDashboard() {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
+          <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
             <span>📋 Recent Applications</span>
             <Link href="/city-portal/applications" style={{ fontSize: 12, color: "var(--teal)", textDecoration: "none" }}>View all →</Link>
           </div>
@@ -58,7 +59,7 @@ export default function CityPortalDashboard() {
                     <Link href={`/city-portal/applications/${a.id}`} style={{ fontWeight: 600, fontSize: 13, color: "var(--teal)", textDecoration: "none" }}>{a.application_number}</Link>
                     <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{a.owner_first_name} {a.owner_last_name} · {(a.animals as unknown[]).length} dog{(a.animals as unknown[]).length !== 1 ? "s" : ""}</div>
                   </div>
-                  <span className="badge" style={{ background: a.status === "Pending" ? "#fef3c7" : a.status === "Approved" ? "#dcfce7" : "#f1f5f9", color: a.status === "Pending" ? "#b45309" : a.status === "Approved" ? "#15803d" : "#64748b", fontSize: 10 }}>{a.status}</span>
+                  <span className="badge" style={{ background: a.status === "Pending" ? "var(--d-warning-bg, #fef3c7)" : a.status === "Approved" ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: a.status === "Pending" ? "var(--d-orange-fg, #b45309)" : a.status === "Approved" ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #64748b)", fontSize: 10 }}>{a.status}</span>
                 </div>
               ))}
           </div>
@@ -74,7 +75,7 @@ export default function CityPortalDashboard() {
               { label: "License Lookup", href: "/city-portal/lookup", icon: "🔍" },
               { label: "Record a Payment", href: "/city-portal/payments", icon: "💰" },
             ].map((a) => (
-              <Link key={a.href} href={a.href} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#f8fafc", borderRadius: 8, textDecoration: "none", fontSize: 13, color: "var(--text)", fontWeight: 600 }}>
+              <Link key={a.href} href={a.href} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 8, textDecoration: "none", fontSize: 13, color: "var(--text)", fontWeight: 600 }}>
                 <span>{a.icon}</span> {a.label}
               </Link>
             ))}

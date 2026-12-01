@@ -120,8 +120,8 @@ export default function DispositionModal({ citation, onSave, onClose }: Props) {
           </div>
 
           {showPaid && (
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#15803d", marginBottom: 10 }}>💳 Payment Information</div>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-success-fg, #15803d)", marginBottom: 10 }}>💳 Payment Information</div>
               <div className="grid-3" style={{ gap: 10 }}>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label">Amount Paid ($)</label>
@@ -145,8 +145,8 @@ export default function DispositionModal({ citation, onSave, onClose }: Props) {
           )}
 
           {showContinue && (
-            <div style={{ background: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#92400e", marginBottom: 10 }}>📅 Reschedule Court Date</div>
+            <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fcd34d)", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 10 }}>📅 Reschedule Court Date</div>
               <div className="form-group" style={{ margin: 0, maxWidth: 220 }}>
                 <label className="form-label">New Court Date</label>
                 <DateInput className="form-input" value={newCourtDate} onChange={(e) => setNewCourtDate(e.target.value)} />
@@ -155,7 +155,7 @@ export default function DispositionModal({ citation, onSave, onClose }: Props) {
           )}
 
           {showDismiss && (
-            <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
+            <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>Reason for Dismissal</div>
               <select className="form-select" value={dismissReason} onChange={(e) => setDismissReason(e.target.value)}>
                 {DISMISSED_REASONS.map((r) => <option key={r}>{r}</option>)}
@@ -164,9 +164,9 @@ export default function DispositionModal({ citation, onSave, onClose }: Props) {
           )}
 
           {showWarning && (
-            <div style={{ background: "#fff1f2", border: "1px solid #fca5a5", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#dc2626", marginBottom: 4 }}>⚠️ Bench Warrant</div>
-              <div style={{ fontSize: 12, color: "#991b1b" }}>
+            <div style={{ background: "var(--d-danger-bg, #fff1f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "12px 14px", marginBottom: 12 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 4 }}>⚠️ Bench Warrant</div>
+              <div style={{ fontSize: 12, color: "var(--d-danger-fg, #991b1b)" }}>
                 A bench warrant will be noted for failure to appear. You can print the warrant document from the Court Portal.
               </div>
             </div>
@@ -204,16 +204,16 @@ export function CitationStatusBadge({ status }: { status: string }) {
 
 export function statusStyle(status: string): React.CSSProperties {
   switch (status) {
-    case "Issued":        return { background: "#dbeafe", color: "#1d4ed8" };
-    case "Served":        return { background: "#bfdbfe", color: "#1e40af" };
-    case "Active":        return { background: "#ede9fe", color: "#6d28d9" };
-    case "Continued":     return { background: "#fef3c7", color: "#92400e" };
-    case "Guilty":        return { background: "#dcfce7", color: "#15803d" };
-    case "Paid":          return { background: "#bbf7d0", color: "#166534" };
-    case "Not Guilty":    return { background: "#f1f5f9", color: "#475569" };
-    case "Dismissed":     return { background: "#f1f5f9", color: "#64748b" };
-    case "Warrant Issued":return { background: "#fee2e2", color: "#dc2626" };
-    case "Closed":        return { background: "#e2e8f0", color: "#334155" };
-    default:              return { background: "#f1f5f9", color: "#64748b" };
+    case "Issued":        return { background: "var(--d-info-bg, #dbeafe)", color: "var(--d-info-fg, #1d4ed8)" };
+    case "Served":        return { background: "var(--d-info-bg, #bfdbfe)", color: "var(--d-info-fg, #1e40af)" };
+    case "Active":        return { background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #6d28d9)" };
+    case "Continued":     return { background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)" };
+    case "Guilty":        return { background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)" };
+    case "Paid":          return { background: "var(--d-success-bg, #bbf7d0)", color: "var(--d-success-fg, #166534)" };
+    case "Not Guilty":    return { background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" };
+    case "Dismissed":     return { background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-muted, #64748b)" };
+    case "Warrant Issued":return { background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)" };
+    case "Closed":        return { background: "var(--d-neutral-bg, #e2e8f0)", color: "var(--d-text-secondary, #334155)" };
+    default:              return { background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-muted, #64748b)" };
   }
 }

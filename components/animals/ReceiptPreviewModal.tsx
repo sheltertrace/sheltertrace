@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import type { DepartureReceipt, AdoptionReceiptReprint } from "@/lib/types";
 import { printDepartureReceipt } from "@/lib/departureReceipt";
@@ -10,7 +11,7 @@ function Field({ label, value }: { label: string; value: string | number | undef
   if (!value && value !== 0) return null;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: 4, marginBottom: 4, fontSize: 12 }}>
-      <span style={{ color: "#6b7280" }}>{label}</span>
+      <span style={{ color: "var(--d-text-muted, #6b7280)" }}>{label}</span>
       <span style={{ fontWeight: 600 }}>{value}</span>
     </div>
   );
@@ -18,7 +19,7 @@ function Field({ label, value }: { label: string; value: string | number | undef
 
 function SectionHead({ title }: { title: string }) {
   return (
-    <div style={{ background: MCAS_BLUE, color: "#fff", padding: "4px 12px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, margin: "14px 0 8px", borderRadius: 2 }}>
+    <div style={{ background: bgColor(MCAS_BLUE), color: "#fff", padding: "4px 12px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, margin: "14px 0 8px", borderRadius: 2 }}>
       {title}
     </div>
   );
@@ -60,7 +61,7 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal header */}
-        <div style={{ background: MCAS_BLUE, color: "#fff", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+        <div style={{ background: bgColor(MCAS_BLUE), color: "#fff", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 15 }}>
               🧾 {isAdoption ? "Adoption Receipt" : "Departure Receipt"}
@@ -87,9 +88,9 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
         <div style={{ overflowY: "auto", padding: "20px 24px", flex: 1 }}>
 
           {/* Agency header */}
-          <div style={{ borderBottom: `3px solid ${MCAS_BLUE}`, paddingBottom: 12, marginBottom: 4 }}>
-            <div style={{ fontWeight: 900, fontSize: 16, color: MCAS_BLUE, textTransform: "uppercase" }}>Morgan County Animal Services</div>
-            <div style={{ fontSize: 11, color: "#374151", marginTop: 2 }}>2392 Athens Hwy, Madison, GA 30650 · (706) 752-1195</div>
+          <div style={{ borderBottom: `3px solid ${edgeColor(MCAS_BLUE)}`, paddingBottom: 12, marginBottom: 4 }}>
+            <div style={{ fontWeight: 900, fontSize: 16, color: fgColor(MCAS_BLUE), textTransform: "uppercase" }}>Morgan County Animal Services</div>
+            <div style={{ fontSize: 11, color: "var(--d-text-secondary, #374151)", marginTop: 2 }}>2392 Athens Hwy, Madison, GA 30650 · (706) 752-1195</div>
           </div>
 
           {/* Two-column: animal + person */}
@@ -124,30 +125,30 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
           {/* Fees */}
           <SectionHead title="Fees" />
           {fees.length > 0 ? (
-            <table style={{ width: "100%", borderCollapse: "collapse", border: "1px solid #e5e7eb", fontSize: 12 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", border: "1px solid var(--d-border, #e5e7eb)", fontSize: 12 }}>
               <thead>
-                <tr style={{ background: "#f3f4f6" }}>
-                  <th style={{ padding: "6px 12px", textAlign: "left", fontSize: 11, color: "#374151" }}>Item</th>
-                  <th style={{ padding: "6px 12px", textAlign: "right", fontSize: 11, color: "#374151" }}>Amount</th>
+                <tr style={{ background: "var(--d-surface-alt, #f3f4f6)" }}>
+                  <th style={{ padding: "6px 12px", textAlign: "left", fontSize: 11, color: "var(--d-text-secondary, #374151)" }}>Item</th>
+                  <th style={{ padding: "6px 12px", textAlign: "right", fontSize: 11, color: "var(--d-text-secondary, #374151)" }}>Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {fees.map((f, i) => (
-                  <tr key={i} style={{ borderTop: "1px solid #e5e7eb" }}>
+                  <tr key={i} style={{ borderTop: "1px solid var(--d-border, #e5e7eb)" }}>
                     <td style={{ padding: "5px 12px" }}>{f.item}</td>
                     <td style={{ padding: "5px 12px", textAlign: "right", fontFamily: "monospace" }}>${f.amount.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr style={{ background: `${MCAS_BLUE}15`, borderTop: "2px solid #e5e7eb" }}>
+                <tr style={{ background: bgColor(`${MCAS_BLUE}15`), borderTop: "2px solid var(--d-border, #e5e7eb)" }}>
                   <td style={{ padding: "7px 12px", fontWeight: 700, fontSize: 13 }}>TOTAL</td>
                   <td style={{ padding: "7px 12px", fontWeight: 900, textAlign: "right", fontFamily: "monospace", fontSize: 14 }}>${(receipt.total_fees || 0).toFixed(2)}</td>
                 </tr>
               </tfoot>
             </table>
           ) : (
-            <div style={{ fontSize: 12, color: "#6b7280", padding: "6px 0", fontStyle: "italic" }}>No fees assessed</div>
+            <div style={{ fontSize: 12, color: "var(--d-text-muted, #6b7280)", padding: "6px 0", fontStyle: "italic" }}>No fees assessed</div>
           )}
 
           {/* Conditions */}
@@ -158,7 +159,7 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
             </>
           )}
           {receipt.notes && receipt.notes !== receipt.conditions && (
-            <div style={{ fontSize: 12, color: "#374151", marginTop: 8 }}>{receipt.notes}</div>
+            <div style={{ fontSize: 12, color: "var(--d-text-secondary, #374151)", marginTop: 8 }}>{receipt.notes}</div>
           )}
 
           {/* Reprint history */}
@@ -167,9 +168,9 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
               <SectionHead title={`Reprint History (${reprints.length})`} />
               <div style={{ fontSize: 12 }}>
                 {reprints.map((r) => (
-                  <div key={r.id} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px solid #f1f5f9" }}>
+                  <div key={r.id} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px solid var(--d-border-light, #f1f5f9)" }}>
                     <span>{r.reprinted_by}{r.reason ? ` — ${r.reason}` : ""}</span>
-                    <span style={{ color: "#6b7280" }}>{r.reprinted_at ? new Date(r.reprinted_at).toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span>
+                    <span style={{ color: "var(--d-text-muted, #6b7280)" }}>{r.reprinted_at ? new Date(r.reprinted_at).toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span>
                   </div>
                 ))}
               </div>
@@ -178,8 +179,8 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
 
           {/* Proof of ownership for adoptions */}
           {isAdoption && (
-            <div style={{ marginTop: 20, padding: "12px 16px", background: "#eff6ff", border: "2px solid #2563eb", borderRadius: 6, textAlign: "center" }}>
-              <div style={{ fontWeight: 900, fontSize: 12, color: "#1e40af", lineHeight: 1.5 }}>
+            <div style={{ marginTop: 20, padding: "12px 16px", background: "var(--d-info-bg, #eff6ff)", border: "2px solid var(--d-info-edge, #2563eb)", borderRadius: 6, textAlign: "center" }}>
+              <div style={{ fontWeight: 900, fontSize: 12, color: "var(--d-info-fg, #1e40af)", lineHeight: 1.5 }}>
                 THIS RECEIPT SERVES AS PROOF OF OWNERSHIP AND ADOPTION FROM MORGAN COUNTY ANIMAL SERVICES
               </div>
             </div>
@@ -189,13 +190,13 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
         {/* Footer actions */}
         <div style={{ borderTop: "1px solid var(--border, #e5e7eb)", padding: "12px 24px", display: "flex", justifyContent: "flex-end", gap: 10, flexShrink: 0, background: "var(--surface, #fff)" }}>
           <button
-            style={{ background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 18px", fontSize: 13, cursor: "pointer" }}
+            style={{ background: "var(--d-surface-alt, #f3f4f6)", color: "var(--d-text-secondary, #374151)", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 18px", fontSize: 13, cursor: "pointer" }}
             onClick={onClose}
           >
             Close
           </button>
           <button
-            style={{ background: MCAS_BLUE, color: "#fff", border: "none", borderRadius: 6, padding: "8px 20px", fontSize: 13, cursor: "pointer", fontWeight: 600 }}
+            style={{ background: bgColor(MCAS_BLUE), color: "#fff", border: "none", borderRadius: 6, padding: "8px 20px", fontSize: 13, cursor: "pointer", fontWeight: 600 }}
             onClick={handlePrint}
           >
             🖨 Print / Download PDF

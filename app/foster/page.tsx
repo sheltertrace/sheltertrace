@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Link from "next/link";
@@ -294,7 +295,7 @@ export default function FosterPage() {
       action={
         <div style={{ display: "flex", gap: 10 }}>
           <a href="/foster-apply" target="_blank" className="btn btn-secondary btn-sm">📝 Apply Page</a>
-          <button className="btn btn-primary btn-sm" style={{ background: "#f59e0b", borderColor: "#f59e0b" }} onClick={() => setShowPlace(true)}>
+          <button className="btn btn-primary btn-sm" style={{ background: "var(--d-warning-fill, #f59e0b)", borderColor: "var(--d-warning-edge, #f59e0b)" }} onClick={() => setShowPlace(true)}>
             + Place Animal in Foster
           </button>
         </div>
@@ -311,9 +312,9 @@ export default function FosterPage() {
             { label: "Foster Parents",      value: fosterParents.length,    color: "#6366f1", icon: "👨‍👩‍👧" },
           ].map(({ label, value, color, icon }) => (
             <div key={label} className="stat-card">
-              <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 22 }}>{icon}</span></div>
+              <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 22 }}>{icon}</span></div>
               <div>
-                <div className="stat-value" style={{ color }}>{value}</div>
+                <div className="stat-value" style={{ color: fgColor(color) }}>{value}</div>
                 <div className="stat-label">{label}</div>
               </div>
             </div>
@@ -330,18 +331,18 @@ export default function FosterPage() {
           ] as [Tab,string,number][]).map(([key,label,badge]) => (
             <div key={key} className={`tab ${tab===key?"active":""}`} onClick={()=>setTab(key)} style={{position:"relative"}}>
               {label}
-              {badge>0&&<span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",background:"#dc2626",color:"#fff",fontSize:10,fontWeight:800,borderRadius:999,minWidth:18,height:18,padding:"0 5px",marginLeft:6,lineHeight:1}}>{badge}</span>}
+              {badge>0&&<span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",background:"var(--d-danger-fill, #dc2626)",color:"#fff",fontSize:10,fontWeight:800,borderRadius:999,minWidth:18,height:18,padding:"0 5px",marginLeft:6,lineHeight:1}}>{badge}</span>}
             </div>
           ))}
         </div>
 
         {/* ── ACTIVE FOSTERS ── */}
         {tab==="active"&&(
-          loading ? <p style={{color:"#888"}}>Loading…</p> : placements.length===0 ? (
+          loading ? <p style={{color:"var(--d-text-muted, #888)"}}>Loading…</p> : placements.length===0 ? (
             <div style={{textAlign:"center",padding:"60px 0",color:"var(--text-muted)"}}>
               <div style={{fontSize:40,marginBottom:12}}>❤️</div>
               <div style={{fontSize:16,fontWeight:700,marginBottom:8}}>No active foster placements</div>
-              <button className="btn btn-primary" style={{background:"#f59e0b",borderColor:"#f59e0b"}} onClick={()=>setShowPlace(true)}>+ Place Animal in Foster</button>
+              <button className="btn btn-primary" style={{background:"var(--d-warning-fill, #f59e0b)",borderColor:"var(--d-warning-edge, #f59e0b)"}} onClick={()=>setShowPlace(true)}>+ Place Animal in Foster</button>
             </div>
           ) : (
             <div className="card" style={{padding:0,overflow:"hidden"}}>
@@ -360,7 +361,7 @@ export default function FosterPage() {
                         <td style={{fontSize:12}}>{formatDate(pl.start_date)}</td>
                         <td style={{fontSize:12}}>
                           {pl.expected_return_date ? (
-                            <span style={{color:overdue?"#dc2626":soonDue?"#d97706":"inherit",fontWeight:overdue||soonDue?700:400}}>
+                            <span style={{color:overdue?"var(--d-danger-fg, #dc2626)":soonDue?"var(--d-orange-fg, #d97706)":"inherit",fontWeight:overdue||soonDue?700:400}}>
                               {formatDate(pl.expected_return_date)}
                               {overdue&&` (${Math.abs(dLeft)}d overdue)`}
                               {soonDue&&!overdue&&` (in ${dLeft}d)`}
@@ -405,7 +406,7 @@ export default function FosterPage() {
                         <td style={{fontSize:12}}>{p.phone||"—"}</td>
                         <td style={{fontSize:12}}>{p.email||"—"}</td>
                         <td style={{fontSize:12}}>{p.city||"—"}</td>
-                        <td>{active>0?<span style={{background:"#fef3c7",color:"#92400e",padding:"2px 10px",borderRadius:12,fontSize:12,fontWeight:700}}>{active} animal{active!==1?"s":""}</span>:<span style={{color:"var(--text-muted)",fontSize:12}}>Available</span>}</td>
+                        <td>{active>0?<span className="pill" style={{background:"var(--d-warning-bg, #fef3c7)",color:"var(--d-orange-fg, #92400e)",padding:"2px 10px",borderRadius:12,fontSize:12,fontWeight:700}}>{active} animal{active!==1?"s":""}</span>:<span style={{color:"var(--text-muted)",fontSize:12}}>Available</span>}</td>
                         <td><Link href={`/people/${p.id}`} className="btn btn-ghost btn-sm" style={{fontSize:12}}>Profile →</Link></td>
                       </tr>
                     );
@@ -419,8 +420,8 @@ export default function FosterPage() {
         {/* ── APPLICATIONS ── */}
         {tab==="applications"&&(
           <div>
-            <div style={{background:"#f0fdf4",border:"1px solid #86efac",borderRadius:10,padding:"12px 18px",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-              <div style={{fontSize:13}}><strong>Public application link:</strong> <span style={{fontFamily:"monospace",color:"#0f2942"}}>{typeof window!=="undefined"?window.location.origin:""}/foster-apply</span></div>
+            <div style={{background:"var(--d-success-bg, #f0fdf4)",border:"1px solid var(--d-success-edge, #86efac)",borderRadius:10,padding:"12px 18px",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+              <div style={{fontSize:13}}><strong>Public application link:</strong> <span style={{fontFamily:"monospace",color:"var(--d-heading, #0f2942)"}}>{typeof window!=="undefined"?window.location.origin:""}/foster-apply</span></div>
               <a href="/foster-apply" target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">View Form →</a>
             </div>
             <div className="card" style={{padding:0,overflow:"hidden"}}>
@@ -437,7 +438,7 @@ export default function FosterPage() {
                         <td style={{fontSize:12}}>{app.phone||"—"}</td>
                         <td style={{fontSize:12}}>{app.animal_preference||"—"}</td>
                         <td style={{fontSize:12,color:"var(--text-secondary)"}}>{app.created_at?new Date(app.created_at).toLocaleDateString():"—"}</td>
-                        <td><span style={{fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:10,background:`${sc[app.status??"pending"]||"#6b7280"}20`,color:sc[app.status??"pending"]||"#6b7280"}}>{(app.status??"pending").replace("_"," ").toUpperCase()}</span></td>
+                        <td><span className="pill" style={{fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:10,background:bgColor(`${sc[app.status??"pending"]||"#6b7280"}20`),color:fgColor(sc[app.status??"pending"]||"#6b7280")}}>{(app.status??"pending").replace("_"," ").toUpperCase()}</span></td>
                         <td style={{textAlign:"center"}}><button className="btn btn-ghost btn-sm" onClick={(e)=>{e.stopPropagation();setReviewApp(app);setReviewNotes(app.admin_notes||"");}}>Review →</button></td>
                       </tr>
                     );
@@ -461,12 +462,12 @@ export default function FosterPage() {
                     <td style={{fontSize:12}}>{safeArray(r.items).join(", ")||"—"}</td>
                     <td style={{fontSize:12,color:"var(--text-secondary)"}}>{r.notes||"—"}</td>
                     <td style={{fontSize:12,color:"var(--text-secondary)"}}>{r.created_at?new Date(r.created_at).toLocaleDateString():"—"}</td>
-                    <td><span style={{fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:10,background:r.status==="pending"?"#fef3c720":"#dcfce7",color:r.status==="pending"?"#92400e":"#15803d"}}>{(r.status||"pending").toUpperCase()}</span></td>
+                    <td><span className="pill" style={{fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:10,background:r.status==="pending"?"var(--d-warning-bg, #fef3c720)":"var(--d-success-bg, #dcfce7)",color:r.status==="pending"?"var(--d-orange-fg, #92400e)":"var(--d-success-fg, #15803d)"}}>{(r.status||"pending").toUpperCase()}</span></td>
                     <td style={{textAlign:"center"}}>
                       {r.status==="pending"&&(
                         <div style={{display:"flex",gap:6,justifyContent:"center"}}>
-                          <button className="btn btn-ghost btn-sm" style={{color:"#16a34a",fontSize:12}} onClick={async()=>{await updateFosterSupplyRequest(r.id!,{status:"fulfilled",fulfilled_at:new Date().toISOString()});load();}}>✓ Fulfill</button>
-                          <button className="btn btn-ghost btn-sm" style={{color:"#dc2626",fontSize:12}} onClick={async()=>{await updateFosterSupplyRequest(r.id!,{status:"denied"});load();}}>✗ Deny</button>
+                          <button className="btn btn-ghost btn-sm" style={{color:"var(--d-success-fg, #16a34a)",fontSize:12}} onClick={async()=>{await updateFosterSupplyRequest(r.id!,{status:"fulfilled",fulfilled_at:new Date().toISOString()});load();}}>✓ Fulfill</button>
+                          <button className="btn btn-ghost btn-sm" style={{color:"var(--d-danger-fg, #dc2626)",fontSize:12}} onClick={async()=>{await updateFosterSupplyRequest(r.id!,{status:"denied"});load();}}>✗ Deny</button>
                         </div>
                       )}
                     </td>
@@ -500,7 +501,7 @@ export default function FosterPage() {
               ) : placeStep===1 ? (
                 <div>
                   <div className="form-group">
-                    <label className="form-label">Search Animal <span style={{color:"#dc2626"}}>*</span></label>
+                    <label className="form-label">Search Animal <span style={{color:"var(--d-danger-fg, #dc2626)"}}>*</span></label>
                     <input className="form-input" placeholder="Name or ID…" value={placeAnimalQ} autoFocus onChange={(e)=>{setPlaceAnimalQ(e.target.value);setPlaceAnimal(null);}}/>
                     {placeAnimalMatches.length>0&&!placeAnimal&&(
                       <div style={{border:"1px solid var(--border)",borderRadius:6,marginTop:4,overflow:"hidden"}}>
@@ -512,14 +513,14 @@ export default function FosterPage() {
                       </div>
                     )}
                     {placeAnimal&&(
-                      <div style={{background:"#f0fdf4",border:"1px solid #86efac",borderRadius:6,padding:"8px 12px",marginTop:6,fontSize:13,display:"flex",justifyContent:"space-between"}}>
+                      <div style={{background:"var(--d-success-bg, #f0fdf4)",border:"1px solid var(--d-success-edge, #86efac)",borderRadius:6,padding:"8px 12px",marginTop:6,fontSize:13,display:"flex",justifyContent:"space-between"}}>
                         <span>✓ <strong>{placeAnimal.name}</strong> · {placeAnimal.species} · {placeAnimal.id}</span>
                         <button className="btn btn-ghost btn-sm" onClick={()=>{setPlaceAnimal(null);setPlaceAnimalQ("");}}>Change</button>
                       </div>
                     )}
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Foster Parent <span style={{color:"#dc2626"}}>*</span></label>
+                    <label className="form-label">Foster Parent <span style={{color:"var(--d-danger-fg, #dc2626)"}}>*</span></label>
                     <select className="form-select" value={placeParent?.id||""} onChange={(e)=>setPlaceParent(fosterParents.find((p)=>p.id===e.target.value)||null)}>
                       <option value="">— Select foster parent —</option>
                       {fosterParents.map((p)=>{
@@ -553,14 +554,14 @@ export default function FosterPage() {
                     {SUPPLIES.map((s)=>{
                       const checked=placeSupplies.includes(s);
                       return (
-                        <label key={s} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 12px",border:`2px solid ${checked?"var(--teal)":"var(--border)"}`,borderRadius:8,cursor:"pointer",background:checked?"#f0fdfa":"var(--bg)",fontSize:13,fontWeight:checked?700:400}}>
+                        <label key={s} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 12px",border:`2px solid ${checked ? "var(--teal)" : "var(--border)"}`,borderRadius:8,cursor:"pointer",background:checked?"var(--d-teal-bg, #f0fdfa)":"var(--bg)",fontSize:13,fontWeight:checked?700:400}}>
                           <input type="checkbox" checked={checked} onChange={()=>setPlaceSupplies((p)=>checked?p.filter((x)=>x!==s):[...p,s])} style={{accentColor:"var(--teal)"}}/>
                           {s}
                         </label>
                       );
                     })}
                   </div>
-                  <div style={{background:"#f8fafc",border:"1px solid var(--border)",borderRadius:10,padding:"14px 16px"}}>
+                  <div style={{background:"var(--d-surface-alt, #f8fafc)",border:"1px solid var(--border)",borderRadius:10,padding:"14px 16px"}}>
                     <div style={{fontWeight:700,fontSize:13,marginBottom:8}}>Review</div>
                     {[["Animal",placeAnimal?`${placeAnimal.name} (${placeAnimal.id})`:""],["Foster Parent",placeParent?`${placeParent.first_name} ${placeParent.last_name}`:""],["Start",placeStartDate],["Return",placeReturnDate||"Not specified"],["Reason",placeReason]].map(([l,v])=>(
                       <div key={l} style={{display:"flex",gap:12,fontSize:13,padding:"4px 0",borderBottom:"1px solid var(--border-light)"}}>
@@ -575,9 +576,9 @@ export default function FosterPage() {
               <div className="modal-footer">
                 <button className="btn btn-secondary btn-sm" onClick={placeStep===1?resetPlace:()=>setPlaceStep((s)=>s-1)}>{placeStep===1?"Cancel":"← Back"}</button>
                 {placeStep<3 ? (
-                  <button className="btn btn-primary btn-sm" style={{background:"#f59e0b",borderColor:"#f59e0b"}} disabled={placeStep===1&&(!placeAnimal||!placeParent)} onClick={()=>setPlaceStep((s)=>s+1)}>Next →</button>
+                  <button className="btn btn-primary btn-sm" style={{background:"var(--d-warning-fill, #f59e0b)",borderColor:"var(--d-warning-edge, #f59e0b)"}} disabled={placeStep===1&&(!placeAnimal||!placeParent)} onClick={()=>setPlaceStep((s)=>s+1)}>Next →</button>
                 ) : (
-                  <button className="btn btn-primary btn-sm" style={{background:"#f59e0b",borderColor:"#f59e0b"}} onClick={handlePlace} disabled={placeSaving||!placeAnimal||!placeParent}>{placeSaving?"Saving…":"✓ Confirm Placement"}</button>
+                  <button className="btn btn-primary btn-sm" style={{background:"var(--d-warning-fill, #f59e0b)",borderColor:"var(--d-warning-edge, #f59e0b)"}} onClick={handlePlace} disabled={placeSaving||!placeAnimal||!placeParent}>{placeSaving?"Saving…":"✓ Confirm Placement"}</button>
                 )}
               </div>
             )}
@@ -608,7 +609,7 @@ export default function FosterPage() {
             <div className="modal-body">
               <div className="form-group"><label className="form-label">Contact Method</label>
                 <div style={{display:"flex",gap:6}}>
-                  {CHECKIN_METHODS.map((m)=><button key={m} onClick={()=>setCheckinMethod(m)} style={{flex:1,padding:"8px 0",border:"2px solid",borderColor:checkinMethod===m?"var(--teal)":"var(--border)",borderRadius:6,background:checkinMethod===m?"#f0fdfa":"var(--bg)",color:checkinMethod===m?"var(--teal)":"var(--text)",fontWeight:700,cursor:"pointer",fontSize:13}}>{m}</button>)}
+                  {CHECKIN_METHODS.map((m)=><button key={m} onClick={()=>setCheckinMethod(m)} style={{flex:1,padding:"8px 0",border:"2px solid",borderColor:checkinMethod===m?"var(--teal)":"var(--border)",borderRadius:6,background:checkinMethod===m?"var(--d-teal-bg, #f0fdfa)":"var(--bg)",color:checkinMethod===m?"var(--teal)":"var(--text)",fontWeight:700,cursor:"pointer",fontSize:13}}>{m}</button>)}
                 </div>
               </div>
               <div className="form-group"><label className="form-label">Notes</label><textarea className="form-textarea" rows={3} value={checkinNotes} onChange={(e)=>setCheckinNotes(e.target.value)} placeholder="Animal doing well, concerns, foster parent feedback…" autoFocus/></div>
@@ -624,7 +625,7 @@ export default function FosterPage() {
           <div className="modal" onClick={(e)=>e.stopPropagation()} style={{maxWidth:640}}>
             <div className="modal-header"><span className="modal-title">Foster Application — {reviewApp.first_name} {reviewApp.last_name}</span><button className="btn btn-ghost btn-sm" onClick={()=>setReviewApp(null)}>✕</button></div>
             <div className="modal-body" style={{maxHeight:"65vh",overflowY:"auto"}}>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px 24px",background:"#f9fafb",border:"1px solid #e5e7eb",borderRadius:8,padding:"14px 16px",marginBottom:14}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px 24px",background:"var(--d-surface-alt, #f9fafb)",border:"1px solid var(--d-border, #e5e7eb)",borderRadius:8,padding:"14px 16px",marginBottom:14}}>
                 {([
                   ["Name",`${reviewApp.first_name} ${reviewApp.last_name}`],
                   ["Email",reviewApp.email],["Phone",reviewApp.phone],
@@ -637,20 +638,20 @@ export default function FosterPage() {
                   ["EC Name",reviewApp.emergency_contact_name],["EC Phone",reviewApp.emergency_contact_phone],
                 ] as [string,string|undefined][]).map(([l,v])=>v?(
                   <div key={l} style={{padding:"3px 0"}}>
-                    <span style={{fontSize:10,fontWeight:700,color:"#6b7280",display:"block",textTransform:"uppercase",letterSpacing:"0.4px"}}>{l}</span>
+                    <span style={{fontSize:10,fontWeight:700,color:"var(--d-text-muted, #6b7280)",display:"block",textTransform:"uppercase",letterSpacing:"0.4px"}}>{l}</span>
                     <span style={{fontSize:13}}>{v}</span>
                   </div>
                 ):null)}
               </div>
-              {reviewApp.why_foster&&<div className="form-group"><label className="form-label">Why They Want to Foster</label><div style={{fontSize:13,background:"#f9fafb",border:"1px solid #e5e7eb",borderRadius:6,padding:"10px 12px",lineHeight:1.7}}>{reviewApp.why_foster}</div></div>}
-              {reviewApp.previous_experience&&<div className="form-group"><label className="form-label">Previous Experience</label><div style={{fontSize:13,background:"#f9fafb",border:"1px solid #e5e7eb",borderRadius:6,padding:"10px 12px",lineHeight:1.7}}>{reviewApp.previous_experience}</div></div>}
+              {reviewApp.why_foster&&<div className="form-group"><label className="form-label">Why They Want to Foster</label><div style={{fontSize:13,background:"var(--d-surface-alt, #f9fafb)",border:"1px solid var(--d-border, #e5e7eb)",borderRadius:6,padding:"10px 12px",lineHeight:1.7}}>{reviewApp.why_foster}</div></div>}
+              {reviewApp.previous_experience&&<div className="form-group"><label className="form-label">Previous Experience</label><div style={{fontSize:13,background:"var(--d-surface-alt, #f9fafb)",border:"1px solid var(--d-border, #e5e7eb)",borderRadius:6,padding:"10px 12px",lineHeight:1.7}}>{reviewApp.previous_experience}</div></div>}
               <div className="form-group" style={{marginBottom:0}}><label className="form-label">Reviewer Notes</label><textarea className="form-textarea" rows={3} value={reviewNotes} onChange={(e)=>setReviewNotes(e.target.value)} placeholder="Internal notes or feedback for the applicant…"/></div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={()=>setReviewApp(null)} disabled={reviewSaving}>Close</button>
               <div style={{flex:1}}/>
-              {reviewApp.status!=="more_info"&&<button className="btn btn-sm" style={{background:"#eff6ff",color:"#1d4ed8",border:"1px solid #bfdbfe"}} disabled={reviewSaving} onClick={()=>handleAppAction("more_info")}>{reviewSaving?"Saving…":"📋 More Info"}</button>}
-              {reviewApp.status!=="rejected"&&<button className="btn btn-sm" style={{background:"#fef2f2",color:"#dc2626",border:"1px solid #fca5a5"}} disabled={reviewSaving} onClick={()=>handleAppAction("rejected")}>{reviewSaving?"Saving…":"✗ Reject"}</button>}
+              {reviewApp.status!=="more_info"&&<button className="btn btn-sm" style={{background:"var(--d-info-bg, #eff6ff)",color:"var(--d-info-fg, #1d4ed8)",border:"1px solid var(--d-info-edge, #bfdbfe)"}} disabled={reviewSaving} onClick={()=>handleAppAction("more_info")}>{reviewSaving?"Saving…":"📋 More Info"}</button>}
+              {reviewApp.status!=="rejected"&&<button className="btn btn-sm" style={{background:"var(--d-danger-bg, #fef2f2)",color:"var(--d-danger-fg, #dc2626)",border:"1px solid var(--d-danger-edge, #fca5a5)"}} disabled={reviewSaving} onClick={()=>handleAppAction("rejected")}>{reviewSaving?"Saving…":"✗ Reject"}</button>}
               {reviewApp.status!=="approved"&&<button className="btn btn-primary btn-sm" disabled={reviewSaving} onClick={()=>handleAppAction("approved")}>{reviewSaving?"Saving…":"✓ Approve — Create Foster Parent"}</button>}
             </div>
           </div>

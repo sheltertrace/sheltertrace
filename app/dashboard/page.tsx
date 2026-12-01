@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -15,11 +16,11 @@ import Link from "next/link";
 function StatCard({ icon, value, label, color }: { icon: string; value: number | string; label: string; color: string }) {
   return (
     <div className="stat-card">
-      <div className="stat-icon" style={{ background: `${color}20` }}>
+      <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}>
         <span style={{ fontSize: 22 }}>{icon}</span>
       </div>
       <div>
-        <div className="stat-value" style={{ color }}>{value}</div>
+        <div className="stat-value" style={{ color: fgColor(color) }}>{value}</div>
         <div className="stat-label">{label}</div>
       </div>
     </div>
@@ -31,8 +32,8 @@ function MiniBar({ label, count, max, color }: { label: string; count: number; m
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
       <div style={{ width: 90, fontSize: 12, color: "var(--text-secondary)", textAlign: "right", flexShrink: 0 }}>{label}</div>
-      <div style={{ flex: 1, height: 12, background: "#f1f5f9", borderRadius: 6, overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${pct}%`, background: color, borderRadius: 6, transition: "width 0.5s" }} />
+      <div style={{ flex: 1, height: 12, background: "var(--d-surface-alt, #f1f5f9)", borderRadius: 6, overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${pct}%`, background: bgColor(color), borderRadius: 6, transition: "width 0.5s" }} />
       </div>
       <div style={{ width: 28, fontSize: 12, fontWeight: 700, color: "var(--text)", textAlign: "right", flexShrink: 0 }}>{count}</div>
     </div>
@@ -179,7 +180,7 @@ export default function DashboardPage() {
   return (
     <AppShell title="Dashboard">
       {animalsError && (
-        <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
           Animal records could not be loaded. Animal counts below are not accurate — refresh to try again.
         </div>
       )}
@@ -189,12 +190,12 @@ export default function DashboardPage() {
         <div>
           {/* My overdue follow-ups banner */}
           {myOverdueFollowUps.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: "#fef2f2", border: "1px solid #fca5a5" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)" }}>
               <span style={{ fontSize: 18 }}>⚠️</span>
-              <div style={{ flex: 1, fontSize: 13, color: "#dc2626", fontWeight: 600 }}>
+              <div style={{ flex: 1, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
                 You have <strong>{myOverdueFollowUps.length}</strong> overdue follow-up{myOverdueFollowUps.length !== 1 ? "s" : ""} assigned to you.
               </div>
-              <Link href="/dispatch?tab=followup" style={{ fontSize: 12, color: "#dc2626", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+              <Link href="/dispatch?tab=followup" style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
                 View →
               </Link>
             </div>
@@ -202,12 +203,12 @@ export default function DashboardPage() {
 
           {/* Overdue follow-ups widget (all officers) */}
           {overdueFollowUps.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: "#fff7ed", border: "1px solid #fed7aa" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: "var(--d-warning-bg, #fff7ed)", border: "1px solid var(--d-orange-edge, #fed7aa)" }}>
               <span style={{ fontSize: 18 }}>⚠️</span>
-              <div style={{ flex: 1, fontSize: 13, color: "#d97706", fontWeight: 600 }}>
+              <div style={{ flex: 1, fontSize: 13, color: "var(--d-orange-fg, #d97706)", fontWeight: 600 }}>
                 <strong>{overdueFollowUps.length}</strong> follow-up{overdueFollowUps.length !== 1 ? "s are" : " is"} overdue
               </div>
-              <Link href="/dispatch?tab=followup" style={{ fontSize: 12, color: "#d97706", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+              <Link href="/dispatch?tab=followup" style={{ fontSize: 12, color: "var(--d-orange-fg, #d97706)", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
                 View Pending Follow-Up →
               </Link>
             </div>
@@ -215,12 +216,12 @@ export default function DashboardPage() {
 
           {/* GDA reminder banner */}
           {gdaReminder && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: gdaReminder.bg, border: `1px solid ${gdaReminder.color}30` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: 10, marginBottom: 16, background: bgColor(gdaReminder.bg), border: `1px solid ${edgeColor(`${gdaReminder.color}30`)}` }}>
               <span style={{ fontSize: 18 }}>{gdaReminder.icon}</span>
-              <div style={{ flex: 1, fontSize: 13, color: gdaReminder.color, fontWeight: 600 }}>
+              <div style={{ flex: 1, fontSize: 13, color: fgColor(gdaReminder.color), fontWeight: 600 }}>
                 <strong>{gdaReminder.label}</strong> {gdaReminder.due}
               </div>
-              <Link href={gdaReminder.link} style={{ fontSize: 12, color: gdaReminder.color, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+              <Link href={gdaReminder.link} style={{ fontSize: 12, color: fgColor(gdaReminder.color), fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
                 Generate Report →
               </Link>
             </div>
@@ -230,29 +231,29 @@ export default function DashboardPage() {
           {animalsWithScheduled.length > 0 && (
             <div style={{ marginBottom: 16 }}>
               <div
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: showUnconfirmedList ? "10px 10px 0 0" : 10, background: "#fef3c7", border: "1px solid #fde68a", cursor: "pointer" }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 18px", borderRadius: showUnconfirmedList ? "10px 10px 0 0" : 10, background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", cursor: "pointer" }}
                 onClick={() => setShowUnconfirmedList((v) => !v)}
               >
                 <span style={{ fontSize: 18 }}>🕐</span>
-                <div style={{ flex: 1, fontSize: 13, color: "#b45309", fontWeight: 600 }}>
+                <div style={{ flex: 1, fontSize: 13, color: "var(--d-orange-fg, #b45309)", fontWeight: 600 }}>
                   <strong>{animalsWithScheduled.length} animal{animalsWithScheduled.length !== 1 ? "s" : ""}</strong> have unconfirmed scheduled vaccines — staff must mark each as given
                 </div>
-                <span style={{ fontSize: 12, color: "#92400e", fontWeight: 700 }}>{showUnconfirmedList ? "▲ Hide" : "▼ View List"}</span>
+                <span style={{ fontSize: 12, color: "var(--d-orange-fg, #92400e)", fontWeight: 700 }}>{showUnconfirmedList ? "▲ Hide" : "▼ View List"}</span>
               </div>
               {showUnconfirmedList && (
-                <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderTop: "none", borderRadius: "0 0 10px 10px", padding: "8px 18px 12px" }}>
+                <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)", borderTop: "none", borderRadius: "0 0 10px 10px", padding: "8px 18px 12px" }}>
                   {animalsWithScheduled.map((a) => {
                     const meds = scheduledMeds.filter((m) => m.animal_id === a.id);
                     return (
-                      <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid #fde68a" }}>
+                      <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--d-warning-edge, #fde68a)" }}>
                         <div>
-                          <span style={{ fontWeight: 700, fontSize: 13, color: "#0f2942" }}>{a.name}</span>
-                          <span style={{ fontSize: 12, color: "#64748b", marginLeft: 8 }}>{a.species} · Kennel {a.kennel || "Unassigned"}</span>
-                          <div style={{ fontSize: 11, color: "#92400e", marginTop: 2 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)" }}>{a.name}</span>
+                          <span style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)", marginLeft: 8 }}>{a.species} · Kennel {a.kennel || "Unassigned"}</span>
+                          <div style={{ fontSize: 11, color: "var(--d-orange-fg, #92400e)", marginTop: 2 }}>
                             {meds.map((m) => m.description).join(" · ")}
                           </div>
                         </div>
-                        <Link href={`/animals/${a.id}`} style={{ fontSize: 12, color: "#1a8a8a", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap", marginLeft: 12 }}>
+                        <Link href={`/animals/${a.id}`} style={{ fontSize: 12, color: "var(--d-teal-fg, #1a8a8a)", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap", marginLeft: 12 }}>
                           Confirm →
                         </Link>
                       </div>
@@ -304,7 +305,7 @@ export default function DashboardPage() {
                 {monthlyAdoptions.map((m, i) => (
                   <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: "var(--teal)" }}>{m.count || ""}</div>
-                    <div style={{ width: "100%", background: m.count > 0 ? "var(--teal)" : "#e2e8f0", height: `${(m.count / maxAdoptions) * 80 + (m.count > 0 ? 4 : 0)}px`, minHeight: m.count > 0 ? 4 : 2, borderRadius: "3px 3px 0 0", transition: "height 0.5s" }} />
+                    <div style={{ width: "100%", background: m.count > 0 ? "var(--teal-fill)" : "var(--d-neutral-bg, #e2e8f0)", height: `${(m.count / maxAdoptions) * 80 + (m.count > 0 ? 4 : 0)}px`, minHeight: m.count > 0 ? 4 : 2, borderRadius: "3px 3px 0 0", transition: "height 0.5s" }} />
                     <div style={{ fontSize: 9, color: "var(--text-muted)" }}>{m.label}</div>
                   </div>
                 ))}
@@ -335,12 +336,12 @@ export default function DashboardPage() {
 
               {/* On-Call Today strip */}
               {todayOnCall.length > 0 && (
-                <div style={{ background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 7, padding: "8px 12px", marginBottom: 12 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#92400e", textTransform: "uppercase", letterSpacing: "0.05em" }}>📞 On-Call Today</span>
+                <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 7, padding: "8px 12px", marginBottom: 12 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "var(--d-orange-fg, #92400e)", textTransform: "uppercase", letterSpacing: "0.05em" }}>📞 On-Call Today</span>
                   {todayOnCall.map((oc) => (
-                    <div key={oc.id} style={{ fontSize: 13, fontWeight: 700, color: "#78350f", marginTop: 2 }}>
+                    <div key={oc.id} style={{ fontSize: 13, fontWeight: 700, color: "var(--d-orange-fg, #78350f)", marginTop: 2 }}>
                       {oc.officer_name ?? "Officer"}
-                      {oc.shift_type && oc.shift_type !== "On-Call" && <span style={{ fontWeight: 400, color: "#92400e" }}> · {oc.shift_type}</span>}
+                      {oc.shift_type && oc.shift_type !== "On-Call" && <span style={{ fontWeight: 400, color: "var(--d-orange-fg, #92400e)" }}> · {oc.shift_type}</span>}
                     </div>
                   ))}
                 </div>
@@ -356,7 +357,7 @@ export default function DashboardPage() {
                     const COLOR: Record<FieldStatus, string> = { "On Duty": "#28a745", "En Route": "#ffc107", "On Scene": "#0d6efd", "Available": "#17a2b8", "Break": "#dc3545", "Off Duty": "#adb5bd" };
                     return (
                       <div key={s} style={{ marginBottom: 8 }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: COLOR[s], marginBottom: 3 }}>{s.toUpperCase()}</div>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: fgColor(COLOR[s]), marginBottom: 3 }}>{s.toUpperCase()}</div>
                         {list.map((o) => (
                           <div key={o.id} style={{ fontSize: 13, paddingLeft: 10, color: "var(--text)" }}>
                             {o.first_name} {o.last_name}
@@ -387,7 +388,7 @@ export default function DashboardPage() {
                 ].map((r) => (
                   <div key={r.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 13, color: "var(--text)" }}>{r.label}</span>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: r.color }}>{r.value}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: fgColor(r.color) }}>{r.value}</span>
                   </div>
                 ))}
               </div>
@@ -408,7 +409,7 @@ export default function DashboardPage() {
                   { label: "Reunited",     value: lostFoundStats.reunited,    color: "#16a34a" },
                 ].map(({ label, value, color }) => (
                   <div key={label} style={{ textAlign: "center", flex: 1 }}>
-                    <div style={{ fontSize: 22, fontWeight: 800, color }}>{value}</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: fgColor(color) }}>{value}</div>
                     <div style={{ fontSize: 11, color: "var(--text-secondary)", fontWeight: 600 }}>{label}</div>
                   </div>
                 ))}
@@ -436,7 +437,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{call.type}</div>
                         <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{call.address || "No address"} · {call.city || ""}</div>
                       </div>
-                      <span className="badge" style={{ background: "#f1f5f9", color: "#475569", fontSize: 10 }}>{call.status}</span>
+                      <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", fontSize: 10 }}>{call.status}</span>
                     </Link>
                   ))}
                 </div>
@@ -459,7 +460,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{m.animal_name} — {m.type}</div>
                         <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{m.description} · {m.vet}</div>
                       </div>
-                      <span style={{ fontSize: 11, color: "#f59e0b", fontWeight: 600 }}>Due {formatDate(m.next_due)}</span>
+                      <span style={{ fontSize: 11, color: "var(--d-warning-fg, #f59e0b)", fontWeight: 600 }}>Due {formatDate(m.next_due)}</span>
                     </div>
                   ))}
                 </div>
@@ -482,7 +483,7 @@ export default function DashboardPage() {
                         <td style={{ fontSize: 12 }}>{a.id}</td>
                         <td style={{ fontWeight: 600 }}>{a.name}</td>
                         <td>{a.species}</td>
-                        <td><span className="badge" style={{ background: STATUS_COLORS[a.status] + "20", color: STATUS_COLORS[a.status] }}>{a.status}</span></td>
+                        <td><span className="badge" style={{ background: bgColor(STATUS_COLORS[a.status] + "20"), color: fgColor(STATUS_COLORS[a.status]) }}>{a.status}</span></td>
                         <td>{a.kennel || "—"}</td>
                         <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{formatDate(a.intake_date)}</td>
                       </tr>

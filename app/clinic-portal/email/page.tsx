@@ -98,7 +98,7 @@ export default function EmailPage() {
             </div>
           </div>
 
-          <div style={{ background: "#f8fafc", borderRadius: 8, padding: 2, marginBottom: 8 }}>
+          <div style={{ background: "var(--d-surface-alt, #f8fafc)", borderRadius: 8, padding: 2, marginBottom: 8 }}>
             <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 8, borderBottom: "1px solid var(--border)" }}>
               <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", width: 40 }}>From</span>
               <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>{fromEmail}</span>
@@ -130,11 +130,11 @@ export default function EmailPage() {
           <DragDropUpload onFiles={(files) => files.forEach((f) => setAttachments((prev) => [...prev, f.name]))} compact label="Attach files (PDFs, documents)" multiple />
           {attachments.length > 0 && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-              {attachments.map((a, i) => <span key={i} style={{ fontSize: 11, background: "#f1f5f9", borderRadius: 4, padding: "2px 8px" }}>📎 {a} <button onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: 12 }}>✕</button></span>)}
+              {attachments.map((a, i) => <span key={i} style={{ fontSize: 11, background: "var(--d-surface-alt, #f1f5f9)", borderRadius: 4, padding: "2px 8px" }}>📎 {a} <button onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))} style={{ background: "none", border: "none", color: "var(--d-danger-fg, #dc2626)", cursor: "pointer", fontSize: 12 }}>✕</button></span>)}
             </div>
           )}
 
-          {sent && <div style={{ marginTop: 8, fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Email sent successfully</div>}
+          {sent && <div style={{ marginTop: 8, fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Email sent successfully</div>}
 
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button className="btn btn-primary" onClick={handleSend} disabled={sending || !to.trim() || !subject.trim()}>{sending ? "Sending…" : "Send Email"}</button>
@@ -155,7 +155,7 @@ export default function EmailPage() {
                       <td style={{ fontSize: 12 }}>{e.sent_at ? new Date(e.sent_at).toLocaleDateString() : "—"}</td>
                       <td style={{ fontSize: 12 }}>{e.to_email}</td>
                       <td style={{ fontSize: 12, fontWeight: 600 }}>{e.subject}</td>
-                      <td><span className="badge" style={{ background: "#dcfce7", color: "#15803d", fontSize: 10 }}>Sent</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontSize: 10 }}>Sent</span></td>
                     </tr>
                   ))}
                 </tbody>

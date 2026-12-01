@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/app/providers";
@@ -124,7 +125,7 @@ export default function ClinicProfilePage() {
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
           <button className="btn btn-primary" onClick={handleSaveProfile} disabled={profileSaving}>{profileSaving ? "Saving…" : "Save Profile"}</button>
-          {profileSaved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+          {profileSaved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
         </div>
       </div>
 
@@ -138,20 +139,20 @@ export default function ClinicProfilePage() {
             {newPw && (
               <div style={{ marginTop: 4 }}>
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <div style={{ flex: 1, height: 4, background: "#e2e8f0", borderRadius: 2, overflow: "hidden" }}>
-                    <div style={{ width: `${strength.pct}%`, height: "100%", background: strength.color, transition: "width 0.2s" }} />
+                  <div style={{ flex: 1, height: 4, background: "var(--d-neutral-bg, #e2e8f0)", borderRadius: 2, overflow: "hidden" }}>
+                    <div style={{ width: `${strength.pct}%`, height: "100%", background: bgColor(strength.color), transition: "width 0.2s" }} />
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: strength.color }}>{strength.label}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: fgColor(strength.color) }}>{strength.label}</span>
                 </div>
                 <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>Min 10 characters, with at least one letter and one number</div>
               </div>
             )}
           </F>
           <F label="Confirm New Password"><input className="form-input" type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} /></F>
-          {confirmPw && newPw !== confirmPw && <div style={{ fontSize: 12, color: "#dc2626" }}>Passwords do not match</div>}
+          {confirmPw && newPw !== confirmPw && <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)" }}>Passwords do not match</div>}
         </div>
         {pwMsg && (
-          <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 6, background: pwMsg.ok ? "#f0fdf4" : "#fee2e2", color: pwMsg.ok ? "#15803d" : "#dc2626", fontSize: 13, fontWeight: 600 }}>
+          <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 6, background: pwMsg.ok ? "var(--d-success-bg, #f0fdf4)" : "var(--d-danger-bg, #fee2e2)", color: pwMsg.ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontSize: 13, fontWeight: 600 }}>
             {pwMsg.ok ? "✓ " : "⚠️ "}{pwMsg.text}
           </div>
         )}
@@ -167,14 +168,14 @@ export default function ClinicProfilePage() {
           <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 14 }}>Used on rabies certificates and official documents.</div>
           {signature ? (
             <div>
-              <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 8, padding: 12, display: "inline-block", marginBottom: 10 }}>
+              <div style={{ background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, display: "inline-block", marginBottom: 10 }}>
                 <img src={signature} alt="Signature" style={{ maxHeight: 80, display: "block" }} />
               </div>
               <div><button className="btn btn-secondary btn-sm" onClick={async () => { if (user?.id) { await saveVetSignature(user.id, ""); setSignature(null); } }}>Clear &amp; Redraw</button></div>
             </div>
           ) : (
             <div>
-              <div style={{ border: "2px solid var(--border)", borderRadius: 8, background: "#fff", marginBottom: 10 }}>
+              <div style={{ border: "2px solid var(--border)", borderRadius: 8, background: "var(--d-surface, #fff)", marginBottom: 10 }}>
                 <canvas ref={canvasRef} width={500} height={150} style={{ width: "100%", height: 150, cursor: "crosshair", touchAction: "none", display: "block", borderRadius: 8 }}
                   onMouseDown={startDraw} onMouseMove={drawMove} onMouseUp={endDraw} onMouseLeave={endDraw}
                   onTouchStart={startDraw} onTouchMove={drawMove} onTouchEnd={endDraw} />

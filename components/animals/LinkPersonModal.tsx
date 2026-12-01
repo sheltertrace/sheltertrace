@@ -85,8 +85,8 @@ export default function LinkPersonModal({ animalId, animalName, people, existing
         </div>
         <div className="modal-body">
           {dupWarning ? (
-            <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: 14 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#92400e", marginBottom: 6 }}>⚠️ Possible Duplicate</div>
+            <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: 14 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 6 }}>⚠️ Possible Duplicate</div>
               <div style={{ fontSize: 13, marginBottom: 10 }}>
                 A person with this phone or email already exists: <strong>{dupWarning.first_name} {dupWarning.last_name}</strong>
               </div>
@@ -121,7 +121,7 @@ export default function LinkPersonModal({ animalId, animalName, people, existing
                     </div>
                   )}
                   {selectedPerson && (
-                    <div style={{ background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 13 }}>
+                    <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 13 }}>
                       Selected: <strong>{selectedPerson.first_name} {selectedPerson.last_name}</strong>
                     </div>
                   )}

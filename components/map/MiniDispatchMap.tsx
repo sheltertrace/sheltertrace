@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 
 // Must be loaded via dynamic(() => import(...), { ssr: false })
 import { useState, useEffect } from "react";
@@ -116,7 +117,7 @@ export default function MiniDispatchMap({ callAddress, callCity, officers }: Pro
   return (
     <div>
       {/* Map */}
-      <div style={{ height: 280, borderRadius: 10, overflow: "hidden", border: "1px solid #d1d5db", marginBottom: 12 }}>
+      <div style={{ height: 280, borderRadius: 10, overflow: "hidden", border: "1px solid var(--d-border, #d1d5db)", marginBottom: 12 }}>
         <MapContainer center={mapCenter} zoom={12} style={{ width: "100%", height: "100%" }} zoomControl={false}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -132,13 +133,13 @@ export default function MiniDispatchMap({ callAddress, callCity, officers }: Pro
               <Popup>
                 <div style={{ fontFamily: "-apple-system,sans-serif", fontSize: 13 }}>
                   <strong>{o.first_name} {o.last_name}</strong>
-                  {o.badge ? <span style={{ color: "#64748b" }}> · #{o.badge}</span> : null}
+                  {o.badge ? <span style={{ color: "var(--d-text-muted, #64748b)" }}> · #{o.badge}</span> : null}
                   <br />
-                  <span style={{ color: STATUS_COLORS[o.current_field_status] ?? "#555", fontWeight: 700 }}>
+                  <span style={{ color: fgColor(STATUS_COLORS[o.current_field_status] ?? "#555"), fontWeight: 700 }}>
                     {o.current_field_status}
                   </span>
                   <br />
-                  <span style={{ fontSize: 11, color: "#94a3b8" }}>Updated {elapsed(o.last_status_update)}</span>
+                  <span style={{ fontSize: 11, color: "var(--d-text-muted, #94a3b8)" }}>Updated {elapsed(o.last_status_update)}</span>
                 </div>
               </Popup>
             </Marker>
@@ -148,7 +149,7 @@ export default function MiniDispatchMap({ callAddress, callCity, officers }: Pro
             <Marker position={callLatLng} icon={makeCallIcon()}>
               <Popup>
                 <div style={{ fontFamily: "-apple-system,sans-serif", fontSize: 13 }}>
-                  <strong style={{ color: "#dc2626" }}>📞 Call Location</strong><br />
+                  <strong style={{ color: "var(--d-danger-fg, #dc2626)" }}>📞 Call Location</strong><br />
                   {callAddress}{callCity ? `, ${callCity}` : ""}
                 </div>
               </Popup>
@@ -159,28 +160,28 @@ export default function MiniDispatchMap({ callAddress, callCity, officers }: Pro
 
       {/* Geocoding status */}
       {geocoding && (
-        <div style={{ fontSize: 12, color: "#64748b", marginBottom: 8 }}>📍 Locating call address…</div>
+        <div style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)", marginBottom: 8 }}>📍 Locating call address…</div>
       )}
 
       {/* Nearest officers list */}
       {onDuty.length === 0 ? (
-        <div style={{ fontSize: 13, color: "#64748b", fontStyle: "italic" }}>No officers currently on duty with GPS active.</div>
+        <div style={{ fontSize: 13, color: "var(--d-text-muted, #64748b)", fontStyle: "italic" }}>No officers currently on duty with GPS active.</div>
       ) : (
         <div>
           {callLatLng && nearbyOfficers[0]?.distanceKm < Infinity && (
-            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 700, marginBottom: 6 }}>
+            <div style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", fontWeight: 700, marginBottom: 6 }}>
               📍 Nearest: {nearbyOfficers[0].officer.first_name} {nearbyOfficers[0].officer.last_name} — {toMiles(nearbyOfficers[0].distanceKm)} mi away
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {nearbyOfficers.slice(0, 5).map(({ officer: o, distanceKm }) => (
-              <div key={o.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", background: "#f8fafc", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 13 }}>
+              <div key={o.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6, border: "1px solid var(--d-border, #e2e8f0)", fontSize: 13 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: STATUS_COLORS[o.current_field_status] ?? "#9ca3af", display: "inline-block", flexShrink: 0 }} />
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: bgColor(STATUS_COLORS[o.current_field_status] ?? "#9ca3af"), display: "inline-block", flexShrink: 0 }} />
                   <span><strong>{o.first_name} {o.last_name}</strong>{o.badge ? ` #${o.badge}` : ""}</span>
-                  <span style={{ color: "#64748b", fontSize: 12 }}>{o.current_field_status}</span>
+                  <span style={{ color: "var(--d-text-muted, #64748b)", fontSize: 12 }}>{o.current_field_status}</span>
                 </div>
-                <span style={{ fontSize: 12, color: "#64748b", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)", whiteSpace: "nowrap" }}>
                   {distanceKm < Infinity ? `${toMiles(distanceKm)} mi` : elapsed(o.last_status_update)}
                 </span>
               </div>

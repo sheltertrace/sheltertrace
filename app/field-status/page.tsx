@@ -259,7 +259,7 @@ export default function FieldStatusPage() {
           {identifyLoading ? <Spinner /> : (
             <button
               onClick={handleIdentify}
-              style={{ width: "100%", background: "#1a8a8a", color: "#fff", border: "none", borderRadius: 8, padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
+              style={{ width: "100%", background: "#147878", color: "#fff", border: "none", borderRadius: 8, padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
             >
               Continue
             </button>
@@ -301,7 +301,7 @@ export default function FieldStatusPage() {
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: "#15803d" }}>Location sharing: Active</div>
               {gpsCoords && (
-                <div style={{ fontSize: 11, color: "#64748b", marginTop: 1 }}>
+                <div style={{ fontSize: 11, color: "#475569", marginTop: 1 }}>
                   {gpsCoords.lat.toFixed(5)}, {gpsCoords.lng.toFixed(5)}
                   {gpsCoords.accuracy < 100 ? ` · ±${Math.round(gpsCoords.accuracy)}m` : ""}
                 </div>
@@ -309,21 +309,21 @@ export default function FieldStatusPage() {
             </div>
           </>
         ) : gpsState === "denied" ? (
-          <div style={{ fontSize: 13, color: "#dc2626" }}>
+          <div style={{ fontSize: 13, color: "#b91c1c" }}>
             📵 Location sharing is disabled. Enable location access in your browser settings.
           </div>
         ) : gpsState === "requesting" ? (
           <div style={{ fontSize: 13, color: "#92400e" }}>📍 Requesting location permission…</div>
         ) : gpsState === "error" ? (
-          <div style={{ fontSize: 13, color: "#dc2626" }}>⚠ GPS unavailable. Check device location settings.</div>
+          <div style={{ fontSize: 13, color: "#b91c1c" }}>⚠ GPS unavailable. Check device location settings.</div>
         ) : (
-          <div style={{ fontSize: 13, color: "#64748b" }}>
+          <div style={{ fontSize: 13, color: "#475569" }}>
             📍 Location sharing will start when you go on duty.
           </div>
         )}
 
         {isTracking && (
-          <div style={{ fontSize: 10, color: "#86efac", fontWeight: 600, flexShrink: 0 }}>AUTO</div>
+          <div style={{ fontSize: 10, color: "#166534", fontWeight: 600, flexShrink: 0 }}>AUTO</div>
         )}
       </div>
 
@@ -410,7 +410,7 @@ export default function FieldStatusPage() {
             const s = STATUSES.find((x) => x.label === h.status) ?? STATUSES[5];
             return (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                <span style={{ fontSize: 11, color: "#888", minWidth: 42 }}>{h.time}</span>
+                <span style={{ fontSize: 11, color: "#666", minWidth: 42 }}>{h.time}</span>
                 <span style={{ background: s.bg, color: s.color, borderRadius: 12, padding: "2px 10px", fontSize: 11, fontWeight: 600 }}>{h.status}</span>
                 {h.location && <span style={{ fontSize: 12, color: "#555" }}>{h.location}</span>}
               </div>
@@ -421,7 +421,7 @@ export default function FieldStatusPage() {
 
       <button
         onClick={handleSignOut}
-        style={{ background: "transparent", border: "none", color: "#888", fontSize: 13, cursor: "pointer", textDecoration: "underline", display: "block", width: "100%", textAlign: "center" }}
+        style={{ background: "transparent", border: "none", color: "#666", fontSize: 13, cursor: "pointer", textDecoration: "underline", display: "block", width: "100%", textAlign: "center" }}
       >
         Sign out / Switch officer
       </button>

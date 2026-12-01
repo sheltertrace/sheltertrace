@@ -107,7 +107,7 @@ function ProcPageContent() {
           <div className="modal modal-lg" style={{ maxWidth: 600, maxHeight: "88vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header"><span className="modal-title">Add Procedure</span><button className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)}>✕</button></div>
             <div className="modal-body">
-              {isSnip && <div style={{ background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 7, padding: "8px 12px", marginBottom: 12, fontSize: 12, color: "#0d9488" }}>✓ Spay/Neuter — will auto-update animal record when saved</div>}
+              {isSnip && <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 7, padding: "8px 12px", marginBottom: 12, fontSize: 12, color: "var(--d-teal-fg, #0d9488)" }}>✓ Spay/Neuter — will auto-update animal record when saved</div>}
               <div className="grid-2">
                 <F label="County Client *">
                   <select className="form-select" value={form.client_id || ""} onChange={(e) => setForm((f) => ({ ...f, client_id: e.target.value }))}>

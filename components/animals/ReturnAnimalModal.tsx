@@ -81,14 +81,14 @@ export default function ReturnAnimalModal({ animal, adopterName: adopterNameProp
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header" style={{ borderLeft: "4px solid #f59e0b" }}>
-          <span className="modal-title" style={{ color: "#b45309" }}>↩ Return Animal</span>
+        <div className="modal-header" style={{ borderLeft: "4px solid var(--d-warning-edge, #f59e0b)" }}>
+          <span className="modal-title" style={{ color: "var(--d-orange-fg, #b45309)" }}>↩ Return Animal</span>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
         </div>
 
         <div className="modal-body">
           {/* Animal info */}
-          <div style={{ background: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 20, fontSize: 13 }}>
+          <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fcd34d)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 20, fontSize: 13 }}>
             <div><span style={{ color: "var(--text-secondary)" }}>Animal:</span> <strong>{animal.name}</strong> <span style={{ fontFamily: "monospace", color: "var(--text-secondary)" }}>({animal.id})</span></div>
             <div><span style={{ color: "var(--text-secondary)" }}>Species:</span> {animal.species} · {animal.breed}</div>
             {adopterName && <div><span style={{ color: "var(--text-secondary)" }}>Adopted by:</span> <strong>{adopterName}</strong></div>}
@@ -140,7 +140,7 @@ export default function ReturnAnimalModal({ animal, adopterName: adopterNameProp
             <textarea className="form-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Additional notes about this return…" />
           </div>
 
-          <div style={{ background: "#f0fdfa", border: "1px solid #86efac", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "#065f46" }}>
+          <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "var(--d-success-fg, #065f46)" }}>
             The animal will be set to <strong>Available</strong> and all history (medical records, behavior flags, notes) will be preserved.
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function ReturnAnimalModal({ animal, adopterName: adopterNameProp
           <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
           <button
             className="btn"
-            style={{ background: "#f59e0b", color: "#fff", borderColor: "#f59e0b" }}
+            style={{ background: "var(--d-warning-fill, #f59e0b)", color: "#fff", borderColor: "var(--d-warning-edge, #f59e0b)" }}
             onClick={handleSubmit}
             disabled={saving || !returnDate}
           >

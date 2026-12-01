@@ -139,7 +139,7 @@ export default function CheckoutModal({ visit, onComplete, onClose }: Props) {
                     />
                   </div>
                   {lineItems.length > 1 && (
-                    <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", padding: "4px 8px" }} onClick={() => removeLine(i)}>✕</button>
+                    <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", padding: "4px 8px" }} onClick={() => removeLine(i)}>✕</button>
                   )}
                 </div>
               ))}
@@ -147,7 +147,7 @@ export default function CheckoutModal({ visit, onComplete, onClose }: Props) {
 
             {/* Total */}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border-light)" }}>
-              <div style={{ fontSize: 16, fontWeight: 800, color: total > 0 ? "#0f2942" : "#94a3b8" }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: total > 0 ? "var(--d-heading, #0f2942)" : "var(--d-text-muted, #94a3b8)" }}>
                 Total: ${total.toFixed(2)}
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function CheckoutModal({ visit, onComplete, onClose }: Props) {
             className="btn btn-primary btn-sm"
             onClick={handleCheckout}
             disabled={saving}
-            style={{ background: "#0d9488", borderColor: "#0d9488", minWidth: 160 }}
+            style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)", minWidth: 160 }}
           >
             {saving ? "Processing…" : `✓ Process Payment — $${total.toFixed(2)}`}
           </button>

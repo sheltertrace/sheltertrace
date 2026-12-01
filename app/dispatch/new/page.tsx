@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -14,7 +15,7 @@ import PersonSearchRow from "@/components/dispatch/PersonSearchRow";
 function F({ label, req, span, children }: { label: string; req?: boolean; span?: boolean; children: React.ReactNode }) {
   return (
     <div className="form-group" style={span ? { gridColumn: "1/-1" } : undefined}>
-      <label className="form-label">{label}{req && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}</label>
+      <label className="form-label">{label}{req && <span style={{ color: "var(--d-danger-fg, #dc2626)", marginLeft: 2 }}>*</span>}</label>
       {children}
     </div>
   );
@@ -129,7 +130,7 @@ export default function NewCallPage() {
               <div style={{ display: "flex", gap: 6 }}>
                 {CALL_PRIORITIES.map((p) => (
                   <button key={p} onClick={() => upd({ priority: p })}
-                    style={{ flex: 1, padding: "8px 4px", borderRadius: 6, border: `2px solid ${data.priority === p ? PRIORITY_COLORS[p] : "var(--border)"}`, background: data.priority === p ? `${PRIORITY_COLORS[p]}18` : "#fff", color: data.priority === p ? PRIORITY_COLORS[p] : "var(--text-secondary)", fontWeight: data.priority === p ? 800 : 400, fontSize: 12, cursor: "pointer" }}>
+                    style={{ flex: 1, padding: "8px 4px", borderRadius: 6, border: `2px solid ${edgeColor(data.priority === p ? PRIORITY_COLORS[p] : "var(--border)")}`, background: data.priority === p ? bgColor(`${PRIORITY_COLORS[p]}18`) : "var(--d-surface, #fff)", color: data.priority === p ? fgColor(PRIORITY_COLORS[p]) : "var(--text-secondary)", fontWeight: data.priority === p ? 800 : 400, fontSize: 12, cursor: "pointer" }}>
                     {p}
                   </button>
                 ))}
@@ -150,7 +151,7 @@ export default function NewCallPage() {
 
       case 2: return (
         <div>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 14, padding: "8px 12px", background: data.caller_anonymous ? "#f1f5f9" : "#fff7ed", border: `1px solid ${data.caller_anonymous ? "#e2e8f0" : "#fed7aa"}`, borderRadius: 6 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 14, padding: "8px 12px", background: data.caller_anonymous ? "var(--d-surface-alt, #f1f5f9)" : "var(--d-warning-bg, #fff7ed)", border: `1px solid ${data.caller_anonymous ? "var(--d-border, #e2e8f0)" : "var(--d-orange-edge, #fed7aa)"}`, borderRadius: 6 }}>
             <input type="checkbox" checked={data.caller_anonymous} onChange={(e) => upd({ caller_anonymous: e.target.checked })} />
             <span style={{ fontSize: 13, fontWeight: 600 }}>Anonymous caller — no information available</span>
           </label>
@@ -202,12 +203,12 @@ export default function NewCallPage() {
       case 4: return (
         <div>
           {data.assigned_officers.length > 0 && (
-            <div style={{ marginBottom: 14, padding: "10px 14px", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8 }}>
+            <div style={{ marginBottom: 14, padding: "10px 14px", background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 8 }}>
               <div style={{ fontWeight: 700, fontSize: 12, color: "var(--teal)", marginBottom: 8, textTransform: "uppercase" }}>Assigned ({data.assigned_officers.length})</div>
               {data.assigned_officers.map((o) => (
-                <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderBottom: "1px solid #ccfbf1", fontSize: 13 }}>
+                <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderBottom: "1px solid var(--d-teal-edge, #ccfbf1)", fontSize: 13 }}>
                   <span><strong>{o.name}</strong>{o.badge ? ` · #${o.badge}` : ""}{o.vehicle ? ` · ${o.vehicle}` : ""}</span>
-                  <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", fontSize: 11 }}
+                  <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 11 }}
                     onClick={() => upd({ assigned_officers: data.assigned_officers.filter((a) => a.id !== o.id) })}>Remove</button>
                 </div>
               ))}
@@ -230,7 +231,7 @@ export default function NewCallPage() {
               const assigned = !!data.assigned_officers.find((a) => a.id === o.id);
               const statusColor = o.status === "Available" ? "#16a34a" : o.status === "Off Duty" ? "#6b7280" : "#f59e0b";
               return (
-                <label key={o.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", border: `2px solid ${assigned ? "var(--teal)" : "var(--border)"}`, borderRadius: 8, cursor: "pointer", background: assigned ? "#f0fdfa" : "#fff" }}>
+                <label key={o.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", border: `2px solid ${assigned ? "var(--teal)" : "var(--border)"}`, borderRadius: 8, cursor: "pointer", background: assigned ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)" }}>
                   <input type="checkbox" checked={assigned} onChange={() => toggleOfficer(o)} style={{ accentColor: "var(--teal)" }} />
                   <div style={{ flex: 1 }}>
                     <span style={{ fontWeight: 700, fontSize: 14 }}>{o.name}</span>
@@ -238,7 +239,7 @@ export default function NewCallPage() {
                     {o.vehicle && <span style={{ fontSize: 12, color: "var(--text-secondary)", marginLeft: 8 }}>{o.vehicle}</span>}
                     {o.zone && <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>Zone {o.zone}</span>}
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: statusColor, padding: "2px 8px", background: `${statusColor}15`, borderRadius: 10 }}>{o.status}</span>
+                  <span className="pill" style={{ fontSize: 12, fontWeight: 700, color: fgColor(statusColor), padding: "2px 8px", background: bgColor(`${statusColor}15`), borderRadius: 10 }}>{o.status}</span>
                 </label>
               );
             })}
@@ -256,11 +257,11 @@ export default function NewCallPage() {
         );
         return (
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: `${PRIORITY_COLORS[data.priority] || "#374151"}12`, border: `2px solid ${PRIORITY_COLORS[data.priority] || "#374151"}40`, borderRadius: 10, marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", background: bgColor(`${PRIORITY_COLORS[data.priority] || "#374151"}12`), border: `2px solid ${edgeColor(`${PRIORITY_COLORS[data.priority] || "#374151"}40`)}`, borderRadius: 10, marginBottom: 20 }}>
               <span style={{ fontSize: 28 }}>🚨</span>
               <div>
-                <div style={{ fontWeight: 900, fontSize: 20, color: "#0f2942" }}>{data.type}</div>
-                <div style={{ fontSize: 13, color: PRIORITY_COLORS[data.priority] || "#374151", fontWeight: 700 }}>{data.priority} Priority · {dispStatus}</div>
+                <div style={{ fontWeight: 900, fontSize: 20, color: "var(--d-heading, #0f2942)" }}>{data.type}</div>
+                <div style={{ fontSize: 13, color: fgColor(PRIORITY_COLORS[data.priority] || "#374151"), fontWeight: 700 }}>{data.priority} Priority · {dispStatus}</div>
               </div>
             </div>
             <div className="grid-2" style={{ gap: 12, marginBottom: 12 }}>
@@ -289,7 +290,7 @@ export default function NewCallPage() {
                 }
               </div>
             </div>
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, padding: "10px 14px", fontSize: 13 }}>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, padding: "10px 14px", fontSize: 13 }}>
               ✓ Ready to dispatch. The call will be created with status <strong>{dispStatus}</strong> and appear in the Call Queue.
             </div>
           </div>
@@ -309,7 +310,7 @@ export default function NewCallPage() {
         </button>
         <div style={{ width: 1, height: 20, background: "var(--border)" }} />
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 900, margin: 0, color: "#0f2942" }}>🚨 New Call — Quick Dispatch</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 900, margin: 0, color: "var(--d-heading, #0f2942)" }}>🚨 New Call — Quick Dispatch</h1>
           <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>Step {step} of 5 · {STEPS[step - 1]}</div>
         </div>
       </div>
@@ -324,13 +325,13 @@ export default function NewCallPage() {
               const current = n === step;
               return (
                 <div key={i} title={label} onClick={() => done ? setStep(n) : undefined}
-                  style={{ flex: 1, height: 7, borderRadius: 4, background: current ? "#0f2942" : done ? "#16a34a" : "#e2e8f0", cursor: done ? "pointer" : "default", transition: "background .2s" }} />
+                  style={{ flex: 1, height: 7, borderRadius: 4, background: current ? "var(--d-navy-fill, #0f2942)" : done ? "var(--d-success-fill, #16a34a)" : "var(--d-neutral-bg, #e2e8f0)", cursor: done ? "pointer" : "default", transition: "background .2s" }} />
               );
             })}
           </div>
           <div style={{ display: "flex" }}>
             {STEPS.map((label, i) => (
-              <div key={i} style={{ flex: 1, fontSize: 10, textAlign: "center", color: i + 1 === step ? "#0f2942" : i + 1 < step ? "#16a34a" : "var(--text-muted)", fontWeight: i + 1 === step ? 800 : 400 }}>
+              <div key={i} style={{ flex: 1, fontSize: 10, textAlign: "center", color: i + 1 === step ? "var(--d-heading, #0f2942)" : i + 1 < step ? "var(--d-success-fg, #16a34a)" : "var(--text-muted)", fontWeight: i + 1 === step ? 800 : 400 }}>
                 {label}
               </div>
             ))}
@@ -339,7 +340,7 @@ export default function NewCallPage() {
 
         {/* Step content */}
         <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: "28px 28px" }}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, margin: "0 0 20px", color: "#0f2942" }}>{STEPS[step - 1]}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 800, margin: "0 0 20px", color: "var(--d-heading, #0f2942)" }}>{STEPS[step - 1]}</h2>
           {renderStep()}
         </div>
 
@@ -359,7 +360,7 @@ export default function NewCallPage() {
           ) : (
             <button
               className="btn btn-primary"
-              style={{ background: "#dc2626", borderColor: "#dc2626", minWidth: 180, fontSize: 15, fontWeight: 800, padding: "10px 20px" }}
+              style={{ background: "var(--d-danger-fill, #dc2626)", borderColor: "var(--d-danger-edge, #dc2626)", minWidth: 180, fontSize: 15, fontWeight: 800, padding: "10px 20px" }}
               onClick={handleDispatch}
               disabled={saving || !data.address}
             >

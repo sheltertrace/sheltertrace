@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/app/providers";
 import { useClinic } from "@/components/clinic/ClinicShell";
@@ -100,11 +101,11 @@ export default function AppointmentsPage() {
         <td style={{ fontWeight: 600 }}><a href={`/clinic-portal/animals/${a.animal_id || "search"}`} style={{ color: "var(--teal)", textDecoration: "none" }}>{a.animal_name || "—"}</a></td>
         <td style={{ fontSize: 12 }}>{clientName(a.client_id)}</td>
         <td style={{ fontSize: 12 }}>{a.appointment_type}</td>
-        <td><span className="badge" style={{ background: sc.bg, color: sc.color, fontSize: 10 }}>{a.status}</span></td>
+        <td><span className="badge" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), fontSize: 10 }}>{a.status}</span></td>
         <td>
           <div style={{ display: "flex", gap: 4 }}>
             <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(a)}>Edit</button>
-            {a.status !== "Completed" && a.status !== "Cancelled" && <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#15803d" }} onClick={() => markComplete(a)}>✓ Done</button>}
+            {a.status !== "Completed" && a.status !== "Cancelled" && <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-success-fg, #15803d)" }} onClick={() => markComplete(a)}>✓ Done</button>}
           </div>
         </td>
       </tr>
@@ -169,10 +170,10 @@ export default function AppointmentsPage() {
               const da = appts.filter((a) => a.appointment_date === ds);
               const isT = ds === todayStr;
               return (
-                <div key={day} style={{ minHeight: 56, border: `1px solid ${isT ? "var(--teal)" : "var(--border)"}`, borderRadius: 3, padding: 3, background: isT ? "#f0fdfa" : "#fff", cursor: "pointer" }}
+                <div key={day} style={{ minHeight: 56, border: `1px solid ${isT ? "var(--teal)" : "var(--border)"}`, borderRadius: 3, padding: 3, background: isT ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", cursor: "pointer" }}
                   onClick={() => { setForm({ appointment_date: ds, status: "Scheduled", appointment_type: "Wellness Exam", clinic_account_id: user!.platform_customer_id, client_id: selectedClientId || undefined }); setEditing(null); setShowForm(true); }}>
                   <div style={{ fontSize: 10, fontWeight: isT ? 800 : 400, color: isT ? "var(--teal)" : "var(--text-muted)" }}>{day}</div>
-                  {da.slice(0, 2).map((a) => { const sc = STATUS_COLORS[a.status] || STATUS_COLORS.Scheduled; return <div key={a.id} style={{ fontSize: 9, background: sc.bg, color: sc.color, borderRadius: 2, padding: "1px 3px", marginTop: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }} onClick={(e) => { e.stopPropagation(); openEdit(a); }}>{a.animal_name}</div>; })}
+                  {da.slice(0, 2).map((a) => { const sc = STATUS_COLORS[a.status] || STATUS_COLORS.Scheduled; return <div key={a.id} style={{ fontSize: 9, background: bgColor(sc.bg), color: fgColor(sc.color), borderRadius: 2, padding: "1px 3px", marginTop: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }} onClick={(e) => { e.stopPropagation(); openEdit(a); }}>{a.animal_name}</div>; })}
                   {da.length > 2 && <div style={{ fontSize: 9, color: "var(--text-muted)" }}>+{da.length - 2}</div>}
                 </div>
               );

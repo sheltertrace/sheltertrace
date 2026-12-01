@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Link from "next/link";
@@ -566,7 +567,7 @@ export default function GdaMatrixPage() {
       </button>
 
       {error && (
-        <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "10px 14px", color: "#dc2626", fontSize: 12, marginBottom: 16 }}>
+        <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "10px 14px", color: "var(--d-danger-fg, #dc2626)", fontSize: 12, marginBottom: 16 }}>
           ⚠️ {error}
         </div>
       )}
@@ -575,7 +576,7 @@ export default function GdaMatrixPage() {
       {matrix && (
         <div className="card">
           {/* Header */}
-          <div style={{ background: "#0f2942", color: "#fff", padding: "10px 16px", margin: "-16px -16px 16px", borderRadius: "7px 7px 0 0" }}>
+          <div style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff", padding: "10px 16px", margin: "-16px -16px 16px", borderRadius: "7px 7px 0 0" }}>
             <div style={{ fontWeight: 800, fontSize: 15 }}>MORGAN COUNTY ANIMAL SERVICES</div>
             <div style={{ fontSize: 12, color: "#93c5fd", marginTop: 2 }}>GDA Shelter Animals Count — Basic Animal Data Matrix</div>
             <div style={{ display: "flex", gap: 24, marginTop: 6, fontSize: 11, color: "#bfdbfe" }}>
@@ -599,7 +600,7 @@ export default function GdaMatrixPage() {
 
           {/* Diagnostic: animal IDs behind Beginning/Ending counts */}
           {showReconciliation && (
-            <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: 14, marginBottom: 16 }}>
+            <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8, padding: 14, marginBottom: 16 }}>
               <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: 10 }}>
                 Reconciliation — animals contributing to each count
               </div>
@@ -608,14 +609,14 @@ export default function GdaMatrixPage() {
                   <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>
                     Beginning Count ({fmtDate(matrix.startDate)}) — {matrix.beginningAnimals.length} animals
                   </div>
-                  <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, background: "#fff" }}>
+                  <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, background: "var(--d-surface, #fff)" }}>
                     {matrix.beginningAnimals.length === 0
                       ? <div style={{ padding: 10, fontSize: 12, color: "var(--text-muted)" }}>None</div>
                       : matrix.beginningAnimals
                           .slice()
                           .sort((a, b) => a.id.localeCompare(b.id))
                           .map(a => (
-                            <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 10px", fontSize: 11, borderBottom: "1px solid #f1f5f9" }}>
+                            <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 10px", fontSize: 11, borderBottom: "1px solid var(--d-border-light, #f1f5f9)" }}>
                               <span style={{ fontFamily: "monospace" }}>{a.id}</span>
                               <span>{a.name}</span>
                               <span style={{ color: "var(--text-muted)" }}>{a.species}</span>
@@ -630,14 +631,14 @@ export default function GdaMatrixPage() {
                   <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>
                     Ending Count ({fmtDate(matrix.endDate)}) — {matrix.endingAnimals.length} animals
                   </div>
-                  <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, background: "#fff" }}>
+                  <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, background: "var(--d-surface, #fff)" }}>
                     {matrix.endingAnimals.length === 0
                       ? <div style={{ padding: 10, fontSize: 12, color: "var(--text-muted)" }}>None</div>
                       : matrix.endingAnimals
                           .slice()
                           .sort((a, b) => a.id.localeCompare(b.id))
                           .map(a => (
-                            <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 10px", fontSize: 11, borderBottom: "1px solid #f1f5f9" }}>
+                            <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 10px", fontSize: 11, borderBottom: "1px solid var(--d-border-light, #f1f5f9)" }}>
                               <span style={{ fontFamily: "monospace" }}>{a.id}</span>
                               <span>{a.name}</span>
                               <span style={{ color: "var(--text-muted)" }}>{a.species}</span>
@@ -659,13 +660,13 @@ export default function GdaMatrixPage() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
-                <tr style={{ background: "#0f2942", color: "#fff" }}>
-                  <th style={{ padding: "6px 10px", textAlign: "left", border: "1px solid #1e3a5f", width: 40 }}>Line</th>
-                  <th style={{ padding: "6px 10px", textAlign: "left", border: "1px solid #1e3a5f" }}>Heading</th>
+                <tr style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>
+                  <th style={{ padding: "6px 10px", textAlign: "left", border: "1px solid var(--d-heading, #1e3a5f)", width: 40 }}>Line</th>
+                  <th style={{ padding: "6px 10px", textAlign: "left", border: "1px solid var(--d-heading, #1e3a5f)" }}>Heading</th>
                   {["Dog","Puppy","Cat","Kitten","Wildlife","Other"].map(h => (
-                    <th key={h} style={{ padding: "6px 10px", textAlign: "right", border: "1px solid #1e3a5f", width: 70 }}>{h}</th>
+                    <th key={h} style={{ padding: "6px 10px", textAlign: "right", border: "1px solid var(--d-heading, #1e3a5f)", width: 70 }}>{h}</th>
                   ))}
-                  <th style={{ padding: "6px 10px", textAlign: "right", border: "1px solid #1e3a5f", width: 70, fontWeight: 800 }}>Total</th>
+                  <th style={{ padding: "6px 10px", textAlign: "right", border: "1px solid var(--d-heading, #1e3a5f)", width: 70, fontWeight: 800 }}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -673,7 +674,7 @@ export default function GdaMatrixPage() {
                   if (row.isSection) {
                     return (
                       <tr key={i}>
-                        <td colSpan={9} style={{ padding: "6px 10px", background: "#e5e7eb", fontWeight: 800, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.5px", border: "1px solid #d1d5db", color: "#374151" }}>
+                        <td colSpan={9} style={{ padding: "6px 10px", background: "var(--d-neutral-bg, #e5e7eb)", fontWeight: 800, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.5px", border: "1px solid var(--d-border, #d1d5db)", color: "var(--d-text-secondary, #374151)" }}>
                           {row.heading}
                         </td>
                       </tr>
@@ -685,7 +686,7 @@ export default function GdaMatrixPage() {
                     const border = row.verifyPass ? "#86efac" : "#fca5a5";
                     return (
                       <tr key={i}>
-                        <td colSpan={9} style={{ padding: "8px 10px", background: bg, color, fontWeight: 700, fontSize: 12, border: `1px solid ${border}` }}>
+                        <td colSpan={9} style={{ padding: "8px 10px", background: bgColor(bg), color: fgColor(color), fontWeight: 700, fontSize: 12, border: `1px solid ${edgeColor(border)}` }}>
                           {row.heading}
                         </td>
                       </tr>
@@ -698,17 +699,17 @@ export default function GdaMatrixPage() {
                   const bg = isTotal ? "#1e293b" : isSub ? "#f1f5f9" : i % 2 === 0 ? "#fff" : "#f8fafc";
                   const color = isTotal ? "#fff" : "#0f172a";
                   const fw = isTotal || isSub ? "700" : "400";
-                  const cellStyle: React.CSSProperties = { padding: "6px 10px", textAlign: "right", border: "1px solid #e2e8f0", fontWeight: fw as "700" | "400", color };
+                  const cellStyle: React.CSSProperties = { padding: "6px 10px", textAlign: "right", border: "1px solid var(--d-border, #e2e8f0)", fontWeight: fw as "700" | "400", color: fgColor(color) };
                   return (
-                    <tr key={i} style={{ background: bg }}>
-                      <td style={{ ...cellStyle, textAlign: "left", color: isTotal ? "#93c5fd" : "#64748b", fontSize: 11, fontWeight: 700 }}>{row.line}</td>
+                    <tr key={i} style={{ background: bgColor(bg) }}>
+                      <td style={{ ...cellStyle, textAlign: "left", color: isTotal ? "#93c5fd" : "var(--d-text-muted, #64748b)", fontSize: 11, fontWeight: 700 }}>{row.line}</td>
                       <td style={{ ...cellStyle, textAlign: "left" }}>{row.heading}</td>
                       {COLS.map(col => (
-                        <td key={col} style={{ ...cellStyle, color: c[col] > 0 ? color : "#94a3b8" }}>
+                        <td key={col} style={{ ...cellStyle, color: c[col] > 0 ? fgColor(color) : "var(--d-text-muted, #94a3b8)" }}>
                           {c[col] || "0"}
                         </td>
                       ))}
-                      <td style={{ ...cellStyle, fontWeight: "700", borderLeft: "2px solid #94a3b8" }}>{tot}</td>
+                      <td style={{ ...cellStyle, fontWeight: "700", borderLeft: "2px solid var(--d-border, #94a3b8)" }}>{tot}</td>
                     </tr>
                   );
                 })}

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useCallback, useEffect } from "react";
 import type { Animal, Person } from "@/lib/types";
 import { lookupMicrochip, findAnimalByChipOrTag } from "@/lib/data";
@@ -263,7 +264,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
       {/* Progress */}
       <div style={{ display: "flex", gap: 4, marginBottom: 20 }}>
         {STEPS.map((s, i) => (
-          <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i + 1 <= step ? "var(--teal)" : "#e2e8f0", transition: "background 0.3s" }} />
+          <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i + 1 <= step ? "var(--teal-fill)" : "var(--d-neutral-bg, #e2e8f0)", transition: "background 0.3s" }} />
         ))}
       </div>
 
@@ -330,7 +331,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
                 {photoPreview ? (
                   <img src={photoPreview} alt="" style={{ width: 100, height: 100, borderRadius: 12, objectFit: "cover", border: "2px solid var(--border)" }} />
                 ) : (
-                  <div style={{ width: 100, height: 100, borderRadius: 12, background: "#f1f5f9", border: "2px dashed var(--border)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer" }}>
+                  <div style={{ width: 100, height: 100, borderRadius: 12, background: "var(--d-surface-alt, #f1f5f9)", border: "2px dashed var(--border)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer" }}>
                     <span style={{ fontSize: 28 }}>{species === "Dog" ? "🐕" : species === "Cat" ? "🐈" : "🐾"}</span>
                     <span style={{ fontSize: 9, color: "var(--text-muted)" }}>Upload Photo</span>
                   </div>
@@ -463,8 +464,8 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
           <div>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--teal)", marginBottom: 16 }}>Identification</h3>
             {returningMatch && onDetectedReturningAnimal && (
-              <div style={{ marginBottom: 16, padding: "12px 14px", borderRadius: 8, background: "#fef3c7", border: "1px solid #fbbf24" }}>
-                <div style={{ fontWeight: 800, color: "#92400e", marginBottom: 4 }}>
+              <div style={{ marginBottom: 16, padding: "12px 14px", borderRadius: 8, background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)" }}>
+                <div style={{ fontWeight: 800, color: "var(--d-orange-fg, #92400e)", marginBottom: 4 }}>
                   ⚠ This {microchip.trim() ? "microchip" : "rabies tag"} matches {returningMatch.name}, last with us {returningMatch.intake_date}. Is this the same animal?
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
@@ -483,14 +484,14 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
                 {microchip.length >= 6 && <MicrochipBadge chip={microchip} />}
                 {chipSearching && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 4 }}>Searching registry…</div>}
                 {chipMatch && (
-                  <div style={{ marginTop: 6, padding: "10px 12px", borderRadius: 8, background: "#fef3c7", border: "1px solid #fbbf24", fontSize: 12 }}>
-                    <div style={{ fontWeight: 800, color: "#92400e", marginBottom: 4 }}>⚠ Microchip already registered in MCAS</div>
-                    <div style={{ color: "#78350f" }}>
+                  <div style={{ marginTop: 6, padding: "10px 12px", borderRadius: 8, background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", fontSize: 12 }}>
+                    <div style={{ fontWeight: 800, color: "var(--d-orange-fg, #92400e)", marginBottom: 4 }}>⚠ Microchip already registered in MCAS</div>
+                    <div style={{ color: "var(--d-orange-fg, #78350f)" }}>
                       Owner: <strong>{chipMatch.owner_name ?? "Unknown"}</strong>
                       {chipMatch.owner_phone && <> · {chipMatch.owner_phone}</>}
                     </div>
-                    {chipMatch.animal_name && <div style={{ color: "#78350f" }}>Animal: {chipMatch.animal_name} ({chipMatch.species})</div>}
-                    <div style={{ color: "#92400e", marginTop: 4, fontWeight: 600 }}>This may be a stray that can be returned to its owner.</div>
+                    {chipMatch.animal_name && <div style={{ color: "var(--d-orange-fg, #78350f)" }}>Animal: {chipMatch.animal_name} ({chipMatch.species})</div>}
+                    <div style={{ color: "var(--d-orange-fg, #92400e)", marginTop: 4, fontWeight: 600 }}>This may be a stray that can be returned to its owner.</div>
                   </div>
                 )}
               </F>
@@ -562,11 +563,11 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
             <div style={{ display: "flex", gap: 16, marginBottom: 14 }}>
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
                 <input type="checkbox" checked={isCrueltyCase} onChange={(e) => setIsCrueltyCase(e.target.checked)} />
-                <span style={{ color: "#dc2626" }}>⚠️ Cruelty Case</span>
+                <span style={{ color: "var(--d-danger-fg, #dc2626)" }}>⚠️ Cruelty Case</span>
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
                 <input type="checkbox" checked={isDangerous} onChange={(e) => setIsDangerous(e.target.checked)} />
-                <span style={{ color: "#dc2626" }}>🚨 Dangerous Animal</span>
+                <span style={{ color: "var(--d-danger-fg, #dc2626)" }}>🚨 Dangerous Animal</span>
               </label>
             </div>
             <div className="form-group">
@@ -578,9 +579,9 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
                     onClick={() => toggleFlag(flag.id)}
                     className="flag-chip"
                     style={{
-                      borderColor: behaviorFlags[flag.id] ? flag.color : "#e2e8f0",
-                      background: behaviorFlags[flag.id] ? `${flag.color}20` : "#fff",
-                      color: behaviorFlags[flag.id] ? flag.color : "var(--text-secondary)",
+                      borderColor: behaviorFlags[flag.id] ? edgeColor(flag.color) : "var(--d-border, #e2e8f0)",
+                      background: behaviorFlags[flag.id] ? bgColor(`${flag.color}20`) : "var(--d-surface, #fff)",
+                      color: behaviorFlags[flag.id] ? fgColor(flag.color) : "var(--text-secondary)",
                     }}
                   >
                     {flag.icon} {flag.label}
@@ -643,9 +644,9 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
             </div>
 
             {broughtBy && (
-              <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#15803d" }}>✓ {broughtBy.first_name} {broughtBy.last_name} — {broughtBy.role}</span>
-                <button onClick={() => { setBroughtBy(null); setPSearch(""); }} className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }}>Remove</button>
+              <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "var(--d-success-fg, #15803d)" }}>✓ {broughtBy.first_name} {broughtBy.last_name} — {broughtBy.role}</span>
+                <button onClick={() => { setBroughtBy(null); setPSearch(""); }} className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }}>Remove</button>
               </div>
             )}
 
@@ -658,7 +659,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
                 }}
               >+ Create New Contact</button>
             ) : (
-              <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: 14 }}>
+              <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8, padding: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
                   <span style={{ fontWeight: 700, fontSize: 13 }}>New Contact</span>
                   <ScanLicenseButton
@@ -722,7 +723,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
             {intakeType === "Surrender" && (
               <div style={{ marginTop: 20, borderTop: "2px solid var(--border)", paddingTop: 16 }}>
                 <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>Statement of Surrender</div>
-                <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 14px", background: "#f9fafb", fontSize: 12, lineHeight: 1.7, color: "#1f2937", marginBottom: 12 }}>
+                <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 14px", background: "var(--d-surface-alt, #f9fafb)", fontSize: 12, lineHeight: 1.7, color: "var(--d-text, #1f2937)", marginBottom: 12 }}>
                   {STATEMENT_OF_SURRENDER_TEXT}
                 </div>
                 <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, cursor: "pointer", marginBottom: 14 }}>
@@ -779,7 +780,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
             </div>
 
             {/* Summary */}
-            <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 10, padding: 16 }}>
+            <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 10, padding: 16 }}>
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Intake Summary</div>
               <div className="grid-2" style={{ gap: 8, fontSize: 13 }}>
                 <div><span style={{ color: "var(--text-secondary)" }}>Name:</span> {name || "Unknown"}</div>
@@ -798,19 +799,19 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
                 <div><span style={{ color: "var(--text-secondary)" }}>Body Condition Score:</span> {bodyConditionScore || "—"}</div>
               </div>
               {intakeType === "Surrender" && (
-                <div style={{ marginTop: 8, fontSize: 12, color: statementAcknowledged && surrenderSignature ? "#15803d" : "#b45309" }}>
+                <div style={{ marginTop: 8, fontSize: 12, color: statementAcknowledged && surrenderSignature ? "var(--d-success-fg, #15803d)" : "var(--d-orange-fg, #b45309)" }}>
                   {statementAcknowledged && surrenderSignature ? "✓ Statement of Surrender signed" : "⚠ Statement of Surrender not yet signed"}
                 </div>
               )}
               {intakeType === "Stray" && (
-                <div style={{ marginTop: 8, fontSize: 12, color: finderSignature ? "#15803d" : "#b45309" }}>
+                <div style={{ marginTop: 8, fontSize: 12, color: finderSignature ? "var(--d-success-fg, #15803d)" : "var(--d-orange-fg, #b45309)" }}>
                   {finderSignature ? "✓ Finder signature on file" : "⚠ Finder signature not yet captured"}
                 </div>
               )}
               {(isCrueltyCase || isDangerous) && (
                 <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-                  {isCrueltyCase && <span style={{ background: "#fee2e2", color: "#dc2626", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>⚠️ CRUELTY CASE</span>}
-                  {isDangerous && <span style={{ background: "#fee2e2", color: "#dc2626", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>🚨 DANGEROUS</span>}
+                  {isCrueltyCase && <span className="pill" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>⚠️ CRUELTY CASE</span>}
+                  {isDangerous && <span className="pill" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>🚨 DANGEROUS</span>}
                 </div>
               )}
             </div>

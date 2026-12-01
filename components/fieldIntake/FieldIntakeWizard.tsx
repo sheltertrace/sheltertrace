@@ -560,7 +560,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
             )}
 
             {onClose ? (
-              <button onClick={onClose} style={{ display: "block", width: "100%", marginTop: 24, padding: "16px 0", borderRadius: 12, background: "#16a34a", border: "none", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+              <button onClick={onClose} style={{ display: "block", width: "100%", marginTop: 24, padding: "16px 0", borderRadius: 12, background: "#15803d", border: "none", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
                 ✓ Done
               </button>
             ) : (
@@ -592,7 +592,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: isOnline ? "#22c55e" : "#ef4444", display: "inline-block" }} />
-          <span style={{ color: isOnline ? "#22c55e" : "#ef4444" }}>{isOnline ? "Online" : "Offline"}</span>
+          <span style={{ color: isOnline ? "#22c55e" : "#f87171" }}>{isOnline ? "Online" : "Offline"}</span>
         </div>
       </div>
       {loadError && (
@@ -883,7 +883,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              style={{ width: "100%", marginTop: 20, padding: "18px 0", borderRadius: 12, border: "none", background: submitting ? "#334155" : "#16a34a", color: "#fff", fontSize: 17, fontWeight: 800, minHeight: 56 }}
+              style={{ width: "100%", marginTop: 20, padding: "18px 0", borderRadius: 12, border: "none", background: submitting ? "#334155" : "#15803d", color: "#fff", fontSize: 17, fontWeight: 800, minHeight: 56 }}
             >
               {submitting ? "Submitting…" : isOnline ? "✓ Submit Intake" : "✓ Submit Intake (will sync when online)"}
             </button>
@@ -894,7 +894,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
       {/* Sticky bottom nav */}
       {currentStepId !== "review" && (
         <div style={{ position: onClose ? "sticky" : "fixed", bottom: 0, left: 0, right: 0, background: "#071e33", borderTop: "1px solid #1a3a5c", padding: "12px 16px", display: "flex", gap: 10, zIndex: 50 }}>
-          <button onClick={goBack} disabled={stepIdx === 0} style={{ flex: 1, padding: "16px 0", borderRadius: 12, border: "1px solid #334155", background: "#1a3a5c", color: stepIdx === 0 ? "#475569" : "#e2e8f0", fontWeight: 700, fontSize: 15, minHeight: 52 }}>
+          <button onClick={goBack} disabled={stepIdx === 0} style={{ flex: 1, padding: "16px 0", borderRadius: 12, border: "1px solid #334155", background: "#1a3a5c", color: stepIdx === 0 ? "#a9b5c5" : "#e2e8f0", fontWeight: 700, fontSize: 15, minHeight: 52 }}>
             ← Back
           </button>
           <button onClick={goNext} style={{ flex: 2, padding: "16px 0", borderRadius: 12, border: "none", background: "#1a8a8a", color: "#fff", fontWeight: 800, fontSize: 15, minHeight: 52 }}>

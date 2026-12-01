@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { fetchApplication, approveApplication, updateApplication, fetchLicensesByApplication } from "@/lib/cityLicenseData";
@@ -11,7 +12,7 @@ import { signStaffFileUrl } from "@/lib/staffStorage";
 function F({ label, value }: { label: string; value?: string | null }) {
   return (
     <div style={{ marginBottom: 8 }}>
-      <div style={{ fontSize: 9, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
+      <div style={{ fontSize: 9, fontWeight: 700, color: "var(--d-text-muted, #64748b)", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 600 }}>{value || "—"}</div>
     </div>
   );
@@ -79,7 +80,7 @@ export default function ApplicationDetailPage() {
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 16 }}>
         <button className="btn btn-secondary btn-sm" onClick={() => router.push("/city-portal/applications")}>← Back</button>
         <h1 style={{ fontSize: 18, fontWeight: 800, flex: 1 }}>{app.application_number}</h1>
-        <span className="badge" style={{ background: statusBg[app.status] || "#f1f5f9", color: statusColor[app.status] || "#64748b", fontSize: 12, padding: "4px 12px" }}>{app.status}</span>
+        <span className="badge" style={{ background: bgColor(statusBg[app.status] || "#f1f5f9"), color: fgColor(statusColor[app.status] || "#64748b"), fontSize: 12, padding: "4px 12px" }}>{app.status}</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 16 }}>
@@ -100,7 +101,7 @@ export default function ApplicationDetailPage() {
           {animals.map((a, i) => (
             <div key={i} className="card" style={{ padding: 18, marginBottom: 12 }}>
               <div style={{ fontWeight: 700, fontSize: 13, color: "var(--teal)", marginBottom: 12 }}>
-                🐕 Dog #{i + 1}: {a.name} — <span style={{ color: a.sterilized ? "#15803d" : "#dc2626" }}>${a.sterilized ? LICENSE_FEE_STERILIZED : LICENSE_FEE_UNSTERILIZED}.00</span>
+                🐕 Dog #{i + 1}: {a.name} — <span style={{ color: a.sterilized ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)" }}>${a.sterilized ? LICENSE_FEE_STERILIZED : LICENSE_FEE_UNSTERILIZED}.00</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 0 }}>
                 <F label="Breed" value={a.breed} />
@@ -138,7 +139,7 @@ export default function ApplicationDetailPage() {
 
           {licenses.length > 0 && (
             <div className="card" style={{ padding: 14, marginTop: 14 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#15803d", marginBottom: 8 }}>✅ Issued Licenses</div>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-success-fg, #15803d)", marginBottom: 8 }}>✅ Issued Licenses</div>
               {licenses.map((l) => (
                 <div key={l.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--border-light)", fontSize: 13 }}>
                   <div><strong>{l.license_number}</strong> (Tag #{l.tag_number}) — {l.animal_name}</div>
@@ -160,7 +161,7 @@ export default function ApplicationDetailPage() {
             <div style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>Fee Summary</div>
               {animals.map((a, i) => <div key={i} style={{ fontSize: 12 }}>{a.name}: ${a.sterilized ? LICENSE_FEE_STERILIZED : LICENSE_FEE_UNSTERILIZED}</div>)}
-              {app.late_fee && <div style={{ fontSize: 12, color: "#dc2626" }}>Late fee: ${animals.length * 5}</div>}
+              {app.late_fee && <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)" }}>Late fee: ${animals.length * 5}</div>}
               <div style={{ fontSize: 14, fontWeight: 700, borderTop: "1px solid var(--border)", marginTop: 4, paddingTop: 4 }}>Total: ${fee}.00</div>
             </div>
             <div className="form-group">
@@ -168,7 +169,7 @@ export default function ApplicationDetailPage() {
               <textarea className="form-textarea" rows={3} value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} />
               <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                 <button className="btn btn-secondary btn-sm" onClick={handleSaveNotes}>Save Notes</button>
-                {notesSaved && <span style={{ fontSize: 12, color: "#15803d" }}>✓ Saved</span>}
+                {notesSaved && <span style={{ fontSize: 12, color: "var(--d-success-fg, #15803d)" }}>✓ Saved</span>}
               </div>
             </div>
           </div>
@@ -178,10 +179,10 @@ export default function ApplicationDetailPage() {
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>Actions</div>
               {!showDeny ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <button className="btn btn-primary" onClick={handleApprove} disabled={approving} style={{ background: "#15803d", borderColor: "#15803d" }}>
+                  <button className="btn btn-primary" onClick={handleApprove} disabled={approving} style={{ background: "var(--d-success-fill, #15803d)", borderColor: "var(--d-success-edge, #15803d)" }}>
                     {approving ? "Issuing…" : "✅ Approve & Issue License"}
                   </button>
-                  <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setShowDeny(true)}>✗ Deny Application</button>
+                  <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setShowDeny(true)}>✗ Deny Application</button>
                 </div>
               ) : (
                 <div>
@@ -190,7 +191,7 @@ export default function ApplicationDetailPage() {
                     <textarea className="form-textarea" rows={3} value={denyReason} onChange={(e) => setDenyReason(e.target.value)} placeholder="Explain why this application is being denied…" />
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", borderColor: "#dc2626" }} onClick={handleDeny} disabled={!denyReason.trim()}>Deny</button>
+                    <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", borderColor: "var(--d-danger-edge, #dc2626)" }} onClick={handleDeny} disabled={!denyReason.trim()}>Deny</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => setShowDeny(false)}>Cancel</button>
                   </div>
                 </div>
@@ -199,8 +200,8 @@ export default function ApplicationDetailPage() {
           )}
 
           {app.status === "Denied" && (
-            <div className="card" style={{ padding: 14, background: "#fef2f2", border: "1px solid #fca5a5" }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#dc2626", marginBottom: 6 }}>Application Denied</div>
+            <div className="card" style={{ padding: 14, background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)" }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 6 }}>Application Denied</div>
               <div style={{ fontSize: 13 }}>{app.denial_reason || "No reason provided"}</div>
             </div>
           )}

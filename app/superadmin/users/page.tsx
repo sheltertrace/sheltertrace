@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { hasRole, STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/app/providers";
@@ -219,22 +220,22 @@ export default function SuperAdminUsersPage() {
                 const custName = u.platform_customer_id ? customerMap.get(u.platform_customer_id) || "—" : "—";
                 const isActive = u.active !== false;
                 return (
-                  <tr key={u.id} style={{ opacity: isActive ? 1 : 0.55 }}>
+                  <tr key={u.id} style={{ opacity: isActive ? 1 : "var(--d-fade, 0.55)" }}>
                     <td style={{ fontWeight: 600 }}>
                       {name || "—"}
-                      {u.is_super_admin && <span style={{ marginLeft: 6, fontSize: 10, background: "#f59e0b", color: "#fff", padding: "1px 5px", borderRadius: 4, fontWeight: 800 }}>SUPER</span>}
+                      {u.is_super_admin && <span style={{ marginLeft: 6, fontSize: 10, background: "var(--d-warning-fill, #f59e0b)", color: "#fff", padding: "1px 5px", borderRadius: 4, fontWeight: 800 }}>SUPER</span>}
                     </td>
                     <td style={{ fontFamily: "monospace", fontSize: 12 }}>@{u.username}</td>
                     <td style={{ fontSize: 12 }}>{u.email || "—"}</td>
                     <td style={{ fontSize: 12 }}>{u.role}</td>
-                    <td>{(() => { const t = u.account_type || "shelter"; const tc = CUSTOMER_TYPE_COLORS[t] || { bg: "#e0f2fe", color: "#0369a1" }; return <span className="badge" style={{ background: tc.bg, color: tc.color, textTransform: "capitalize", fontSize: 10 }}>{t}</span>; })()}</td>
+                    <td>{(() => { const t = u.account_type || "shelter"; const tc = CUSTOMER_TYPE_COLORS[t] || { bg: "#e0f2fe", color: "#0369a1" }; return <span className="badge" style={{ background: bgColor(tc.bg), color: fgColor(tc.color), textTransform: "capitalize", fontSize: 10 }}>{t}</span>; })()}</td>
                     <td style={{ fontSize: 12 }}>{custName}</td>
-                    <td><span className="badge" style={{ background: isActive ? "#dcfce7" : "#fee2e2", color: isActive ? "#15803d" : "#dc2626", fontSize: 10 }}>{isActive ? "Active" : "Inactive"}</span></td>
+                    <td><span className="badge" style={{ background: isActive ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)", color: isActive ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontSize: 10 }}>{isActive ? "Active" : "Inactive"}</span></td>
                     <td>
                       <div style={{ display: "flex", gap: 4 }}>
                         <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(u)}>Edit</button>
                         <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => handleResetPassword(u.id)}>🔑</button>
-                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: isActive ? "#dc2626" : "#15803d" }} onClick={() => handleToggleActive(u)}>
+                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: isActive ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #15803d)" }} onClick={() => handleToggleActive(u)}>
                           {isActive ? "Disable" : "Enable"}
                         </button>
                       </div>
@@ -263,13 +264,13 @@ export default function SuperAdminUsersPage() {
                 <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16 }}>
                   Temporary password for <strong>@{form.username}</strong>:
                 </div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#f8fafc", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
-                  <code style={{ fontSize: 20, fontWeight: 800, letterSpacing: 1, color: "#0f172a" }}>{tempPassword}</code>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--d-surface-alt, #f8fafc)", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
+                  <code style={{ fontSize: 20, fontWeight: 800, letterSpacing: 1, color: "var(--d-text, #0f172a)" }}>{tempPassword}</code>
                   <button className="btn btn-secondary btn-sm" onClick={() => copyPw(tempPassword)} style={{ fontSize: 12 }}>
                     {copied ? "✓ Copied" : "📋 Copy"}
                   </button>
                 </div>
-                <div style={{ fontSize: 12, color: "#dc2626", fontWeight: 600, marginTop: 8 }}>
+                <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, marginTop: 8 }}>
                   Copy this now — it will not be shown again.
                 </div>
                 <div style={{ marginTop: 20 }}>
@@ -335,13 +336,13 @@ export default function SuperAdminUsersPage() {
           <div className="modal" style={{ maxWidth: 420, textAlign: "center", padding: 24 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: 36, marginBottom: 10 }}>🔑</div>
             <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Password Reset</div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#f8fafc", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--d-surface-alt, #f8fafc)", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
               <code style={{ fontSize: 20, fontWeight: 800, letterSpacing: 1 }}>{showResetPw}</code>
               <button className="btn btn-secondary btn-sm" onClick={() => copyPw(showResetPw)} style={{ fontSize: 12 }}>
                 {copied ? "✓ Copied" : "📋 Copy"}
               </button>
             </div>
-            <div style={{ fontSize: 12, color: "#dc2626", fontWeight: 600, marginTop: 6, marginBottom: 16 }}>
+            <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, marginTop: 6, marginBottom: 16 }}>
               Copy this now — it will not be shown again.
             </div>
             <button className="btn btn-primary" onClick={() => setShowResetPw(null)}>Done</button>

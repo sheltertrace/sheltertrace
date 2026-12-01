@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor } from "@/lib/tone";
 
 // Must be loaded via dynamic(() => import(...), { ssr: false }) — Leaflet requires browser globals.
 import { useEffect, useRef } from "react";
@@ -120,7 +121,7 @@ export default function OfficerMap({ officers, callPins = [], todayRoutes = {}, 
   ];
 
   return (
-    <div style={{ height, borderRadius: 12, overflow: "hidden", border: "1px solid #d1d5db", boxShadow: "0 2px 10px rgba(0,0,0,0.08)" }}>
+    <div style={{ height, borderRadius: 12, overflow: "hidden", border: "1px solid var(--d-border, #d1d5db)", boxShadow: "0 2px 10px rgba(0,0,0,0.08)" }}>
       <MapContainer
         center={MCAS_CENTER}
         zoom={12}
@@ -145,20 +146,20 @@ export default function OfficerMap({ officers, callPins = [], todayRoutes = {}, 
               <div style={{ fontFamily: "-apple-system, sans-serif", minWidth: 180 }}>
                 <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
                   {o.first_name} {o.last_name}
-                  {o.badge ? <span style={{ color: "#64748b", fontWeight: 400, fontSize: 12 }}> · Badge {o.badge}</span> : null}
+                  {o.badge ? <span style={{ color: "var(--d-text-muted, #64748b)", fontWeight: 400, fontSize: 12 }}> · Badge {o.badge}</span> : null}
                 </div>
-                <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700, background: (STATUS_COLORS[o.current_field_status] ?? STATUS_COLORS["Off Duty"]).fill, color: "#fff", marginBottom: 6 }}>
+                <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700, background: bgColor((STATUS_COLORS[o.current_field_status] ?? STATUS_COLORS["Off Duty"]).fill), color: "#fff", marginBottom: 6 }}>
                   {o.current_field_status}
                 </div>
-                <div style={{ fontSize: 12, color: "#64748b" }}>
+                <div style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)" }}>
                   Updated: {elapsed(o.last_status_update)}
                 </div>
                 {o.tracking_active && (
-                  <div style={{ fontSize: 11, color: "#16a34a", marginTop: 4, fontWeight: 600 }}>
+                  <div style={{ fontSize: 11, color: "var(--d-success-fg, #16a34a)", marginTop: 4, fontWeight: 600 }}>
                     ● GPS Active
                   </div>
                 )}
-                <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 4 }}>
+                <div style={{ fontSize: 10, color: "var(--d-text-muted, #94a3b8)", marginTop: 4 }}>
                   {o.last_location_lat?.toFixed(5)}, {o.last_location_lng?.toFixed(5)}
                 </div>
               </div>
@@ -171,7 +172,7 @@ export default function OfficerMap({ officers, callPins = [], todayRoutes = {}, 
           <Marker key={`call-${i}`} position={[pin.lat, pin.lng]} icon={makeCallIcon()}>
             <Popup>
               <div style={{ fontFamily: "-apple-system, sans-serif", fontSize: 13 }}>
-                <div style={{ fontWeight: 700, color: "#dc2626", marginBottom: 2 }}>📞 Active Call</div>
+                <div style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", marginBottom: 2 }}>📞 Active Call</div>
                 <div>{pin.label}</div>
               </div>
             </Popup>

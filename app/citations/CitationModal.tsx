@@ -16,7 +16,7 @@ const ORDINANCE_ARTICLES = Array.from(new Set(getCitableOrdinances().map((o) => 
 function F({ label, req, children }: { label: string; req?: boolean; children: React.ReactNode }) {
   return (
     <div className="form-group">
-      <label className="form-label">{label}{req && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}</label>
+      <label className="form-label">{label}{req && <span style={{ color: "var(--d-danger-fg, #dc2626)", marginLeft: 2 }}>*</span>}</label>
       {children}
     </div>
   );
@@ -188,7 +188,7 @@ export default function CitationModal({ onSave, onClose }: Props) {
         <div className="modal-body">
           {/* Digital banner */}
           {citType === "Digital" && (
-            <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 6, padding: "8px 14px", marginBottom: 12, fontSize: 12, color: "#1d4ed8" }}>
+            <div style={{ background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 6, padding: "8px 14px", marginBottom: 12, fontSize: 12, color: "var(--d-info-fg, #1d4ed8)" }}>
               📧 Digital citation — violator email is required. Citation will be sent to violator upon issuance. Signature pads enabled.
             </div>
           )}
@@ -236,9 +236,9 @@ export default function CitationModal({ onSave, onClose }: Props) {
                 value={violatorEmail}
                 onChange={(e) => { setViolatorEmail(e.target.value); if (e.target.value) setEmailError(false); }}
                 placeholder={citType === "Digital" ? "Required for digital citation" : "Optional"}
-                style={emailError ? { borderColor: "#dc2626" } : undefined}
+                style={emailError ? { borderColor: "var(--d-danger-edge, #dc2626)" } : undefined}
               />
-              {emailError && <div style={{ color: "#dc2626", fontSize: 11, marginTop: 3 }}>Email is required for digital citations</div>}
+              {emailError && <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 11, marginTop: 3 }}>Email is required for digital citations</div>}
             </F>
             <F label="Phone"><input className="form-input" value={violatorPhone} onChange={(e) => setViolatorPhone(e.target.value)} /></F>
             <F label="Driver's License"><input className="form-input" value={violatorDl} onChange={(e) => setViolatorDl(e.target.value)} /></F>
@@ -286,7 +286,7 @@ export default function CitationModal({ onSave, onClose }: Props) {
                   <input className="form-input" type="number" min={1} value={v.count} style={{ fontSize: 12 }} title="Quantity — how many times this violation occurred" onChange={(e) => updateViolation(i, "count", parseInt(e.target.value) || 1)} />
                 </div>
                 {violations.length > 1
-                  ? <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", padding: 4 }} onClick={() => setViolations((p) => p.filter((_, j) => j !== i))}>✕</button>
+                  ? <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", padding: 4 }} onClick={() => setViolations((p) => p.filter((_, j) => j !== i))}>✕</button>
                   : <div />}
               </div>
               <input className="form-input" style={{ fontSize: 12 }} value={v.description} onChange={(e) => updateViolation(i, "description", e.target.value)} placeholder="Violation description (auto-filled, editable)" />
@@ -353,12 +353,12 @@ export default function CitationModal({ onSave, onClose }: Props) {
           )}
 
           {issuedCitation && (
-            <div style={{ marginTop: 12, padding: "14px 16px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8 }}>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#15803d", marginBottom: 10 }}>
+            <div style={{ marginTop: 12, padding: "14px 16px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8 }}>
+              <div style={{ fontWeight: 800, fontSize: 14, color: "var(--d-success-fg, #15803d)", marginBottom: 10 }}>
                 ✓ Citation #{issuedCitation.citation_number} issued successfully
               </div>
               {sentTo && (
-                <div style={{ fontSize: 12, color: "#15803d", marginBottom: 10 }}>
+                <div style={{ fontSize: 12, color: "var(--d-success-fg, #15803d)", marginBottom: 10 }}>
                   Digital citation recorded for <strong>{sentTo}</strong>
                 </div>
               )}
@@ -470,11 +470,11 @@ export default function CitationModal({ onSave, onClose }: Props) {
               </div>
 
               {emailResult && (
-                <div style={{ fontSize: 12, color: emailResult.ok ? "#15803d" : "#b91c1c", padding: "6px 10px", background: emailResult.ok ? "#dcfce7" : "#fef2f2", borderRadius: 5, marginBottom: 6 }}>
+                <div style={{ fontSize: 12, color: emailResult.ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #b91c1c)", padding: "6px 10px", background: emailResult.ok ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fef2f2)", borderRadius: 5, marginBottom: 6 }}>
                   {emailResult.ok ? "✓" : "⚠"} {emailResult.msg}
                 </div>
               )}
-              <div style={{ fontSize: 11, color: "#6b7280" }}>
+              <div style={{ fontSize: 11, color: "var(--d-text-muted, #6b7280)" }}>
                 Court notification opens your email client with a pre-filled message to {issuedCitation.court_type || "Magistrate"} Court
               </div>
             </div>

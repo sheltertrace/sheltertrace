@@ -167,7 +167,7 @@ export default function RabiesQuarantineForm({ onSave, onClose, prefill }: Props
             </ol>
           </div>
 
-          <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12, fontWeight: 700, lineHeight: 1.6 }}>
+          <div style={{ background: "var(--d-warning-bg, #fff7ed)", border: "1px solid var(--d-orange-edge, #fed7aa)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12, fontWeight: 700, lineHeight: 1.6 }}>
             I fully understand the requirements of the home rabies quarantine and agree to comply with the requirements as stipulated above. I also understand that ${AGENCY_NAME} may do periodic checks at my home, with or without prior notification, to ensure that I am in compliance with the requirements. I acknowledge that ${AGENCY_NAME} will impound my animal(s) for any non-compliance and my animal(s) will complete the rabies quarantine at the ${AGENCY_NAME}.
           </div>
 
@@ -175,7 +175,7 @@ export default function RabiesQuarantineForm({ onSave, onClose, prefill }: Props
           <div className="form-group" style={{ marginBottom: 14 }}>
             <label className="form-label">Linked Animal (optional — will be set to Quarantine status)</label>
             {selectedAnimal ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6 }}>
                 <span style={{ fontWeight: 700 }}>{selectedAnimal.name}</span>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{selectedAnimal.species} · {selectedAnimal.id}</span>
                 <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setSelectedAnimal(null)}>✕</button>

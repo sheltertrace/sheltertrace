@@ -74,18 +74,18 @@ export default function ClinicClientsPage() {
           const expiring = expDays !== null && expDays >= 0 && expDays <= 30;
           const expired = expDays !== null && expDays < 0;
           return (
-            <div key={c.id} className="card" style={{ padding: 16, opacity: c.active ? 1 : 0.5 }}>
+            <div key={c.id} className="card" style={{ padding: 16, opacity: c.active ? 1 : "var(--d-fade, 0.5)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 16 }}>{c.county_name}</div>
                   {c.agency_name && <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{c.agency_name}</div>}
                 </div>
                 <div style={{ display: "flex", gap: 4 }}>
-                  <span className="badge" style={{ background: c.active ? "#dcfce7" : "#fee2e2", color: c.active ? "#15803d" : "#dc2626", fontSize: 10 }}>
+                  <span className="badge" style={{ background: c.active ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)", color: c.active ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontSize: 10 }}>
                     {c.active ? "Active" : "Inactive"}
                   </span>
-                  {expiring && <span className="badge" style={{ background: "#fef3c7", color: "#b45309", fontSize: 10 }}>Expires soon</span>}
-                  {expired && <span className="badge" style={{ background: "#fee2e2", color: "#dc2626", fontSize: 10 }}>Expired</span>}
+                  {expiring && <span className="badge" style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #b45309)", fontSize: 10 }}>Expires soon</span>}
+                  {expired && <span className="badge" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", fontSize: 10 }}>Expired</span>}
                 </div>
               </div>
               {c.contact_person && <div style={{ fontSize: 12, marginBottom: 2 }}>👤 {c.contact_person}</div>}
@@ -96,7 +96,7 @@ export default function ClinicClientsPage() {
                 <Link href={`/clinic-portal/clients/${c.id}`} className="btn btn-primary btn-sm">View →</Link>
                 <button className="btn btn-secondary btn-sm" onClick={() => openEdit(c)}>Edit</button>
                 <button className="btn btn-secondary btn-sm" onClick={() => { setSelectedClientId(c.id); }}>Select</button>
-                <button className="btn btn-ghost btn-sm" style={{ color: c.active ? "#dc2626" : "#15803d" }} onClick={() => handleToggle(c)}>
+                <button className="btn btn-ghost btn-sm" style={{ color: c.active ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #15803d)" }} onClick={() => handleToggle(c)}>
                   {c.active ? "Deactivate" : "Reactivate"}
                 </button>
               </div>
@@ -116,7 +116,7 @@ export default function ClinicClientsPage() {
             </div>
             <div className="modal-body">
               {formError && (
-                <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 13, color: "#dc2626", marginBottom: 14 }}>
+                <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 14 }}>
                   ⚠️ {formError}
                 </div>
               )}

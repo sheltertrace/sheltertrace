@@ -130,25 +130,25 @@ export default function ClinicTeamPage() {
             const name = `${e.first_name || e.firstName || ""} ${e.last_name || e.lastName || ""}`.trim();
             const isMe = e.id === user?.id;
             return (
-              <div key={e.id} className="card" style={{ padding: 16, opacity: e.active === false ? 0.5 : 1 }}>
+              <div key={e.id} className="card" style={{ padding: 16, opacity: e.active === false ? "var(--d-fade, 0.5)" : 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{name || "—"}{isMe && <span style={{ marginLeft: 6, fontSize: 10, color: "var(--teal)", fontWeight: 600 }}>(you)</span>}</div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{e.username}</div>
                   </div>
-                  <span className="badge" style={{ background: e.active !== false ? "#dcfce7" : "#fee2e2", color: e.active !== false ? "#15803d" : "#dc2626", fontSize: 10, alignSelf: "flex-start" }}>
+                  <span className="badge" style={{ background: e.active !== false ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)", color: e.active !== false ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontSize: 10, alignSelf: "flex-start" }}>
                     {e.active !== false ? "Active" : "Inactive"}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
-                  <span className="badge" style={{ background: "#ede9fe", color: "#6d28d9", fontSize: 10 }}>{e.role}</span>
+                  <span className="badge" style={{ background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #6d28d9)", fontSize: 10 }}>{e.role}</span>
                 </div>
                 {e.email && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{e.email}</div>}
                 <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                   <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(e)}>Edit</button>
                   <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => handleResetPw(e.id)}>🔑 Reset</button>
                   {!isMe && (
-                    <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: e.active !== false ? "#dc2626" : "#15803d" }} onClick={() => handleToggle(e)}>
+                    <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: e.active !== false ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #15803d)" }} onClick={() => handleToggle(e)}>
                       {e.active !== false ? "Disable" : "Enable"}
                     </button>
                   )}
@@ -172,11 +172,11 @@ export default function ClinicTeamPage() {
                 <div style={{ fontSize: 48, marginBottom: 12 }}>🔑</div>
                 <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>Employee created successfully</div>
                 <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16 }}>Temporary password for <strong>@{form.username}</strong>:</div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#f8fafc", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--d-surface-alt, #f8fafc)", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
                   <code style={{ fontSize: 20, fontWeight: 800, letterSpacing: 1 }}>{tempPassword}</code>
                   <button className="btn btn-secondary btn-sm" onClick={() => copyPw(tempPassword)}>{copied ? "✓ Copied" : "📋 Copy"}</button>
                 </div>
-                <div style={{ fontSize: 12, color: "#dc2626", fontWeight: 600, marginTop: 8 }}>Copy this now — it will not be shown again.</div>
+                <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, marginTop: 8 }}>Copy this now — it will not be shown again.</div>
                 <div style={{ marginTop: 20 }}><button className="btn btn-primary" onClick={() => { setShowModal(false); setTempPassword(null); }}>Done</button></div>
               </div>
             ) : (
@@ -218,11 +218,11 @@ export default function ClinicTeamPage() {
           <div className="modal" style={{ maxWidth: 420, textAlign: "center", padding: 24 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: 36, marginBottom: 10 }}>🔑</div>
             <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Password Reset</div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#f8fafc", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--d-surface-alt, #f8fafc)", border: "2px solid var(--border)", borderRadius: 8, padding: "12px 20px", marginBottom: 8 }}>
               <code style={{ fontSize: 20, fontWeight: 800, letterSpacing: 1 }}>{resetPw}</code>
               <button className="btn btn-secondary btn-sm" onClick={() => copyPw(resetPw)}>{copied ? "✓ Copied" : "📋 Copy"}</button>
             </div>
-            <div style={{ fontSize: 12, color: "#dc2626", fontWeight: 600, marginTop: 6, marginBottom: 16 }}>Copy this now — it will not be shown again.</div>
+            <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, marginTop: 6, marginBottom: 16 }}>Copy this now — it will not be shown again.</div>
             <button className="btn btn-primary" onClick={() => setResetPw(null)}>Done</button>
           </div>
         </div>

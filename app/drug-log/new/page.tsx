@@ -45,7 +45,7 @@ function SimpleSigPad({ label, value, onChange, required }: SimpleSigPadProps) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 28 }}>
-      <div style={{ fontWeight: 800, fontSize: 15, color: "#0f2942", borderBottom: "2px solid #0f2942", paddingBottom: 8, marginBottom: 16, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+      <div style={{ fontWeight: 800, fontSize: 15, color: "var(--d-heading, #0f2942)", borderBottom: "2px solid var(--d-heading, #0f2942)", paddingBottom: 8, marginBottom: 16, textTransform: "uppercase", letterSpacing: "0.04em" }}>
         {title}
       </div>
       {children}
@@ -59,13 +59,13 @@ function AnimalSuggestion({ animal, onSelect }: { animal: Animal; onSelect: (a: 
   return (
     <div
       onClick={() => onSelect(animal)}
-      style={{ padding: "8px 12px", cursor: "pointer", borderBottom: "1px solid var(--border,#e2e8f0)", fontSize: 13 }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = "#f0f9ff")}
+      style={{ padding: "8px 12px", cursor: "pointer", borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))", fontSize: 13 }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--d-info-bg, #f0f9ff)")}
       onMouseLeave={(e) => (e.currentTarget.style.background = "")}
     >
       <strong>{animal.name}</strong>
       <span style={{ color: "var(--text-muted)", marginLeft: 8 }}>{animal.species} · {animal.breed} · {animal.sex}</span>
-      <span style={{ color: "#94a3b8", marginLeft: 8, fontSize: 11 }}>ID: {animal.id.slice(0, 8)}</span>
+      <span style={{ color: "var(--d-text-muted, #94a3b8)", marginLeft: 8, fontSize: 11 }}>ID: {animal.id.slice(0, 8)}</span>
     </div>
   );
 }
@@ -321,7 +321,7 @@ export default function NewDrugLogPage() {
       <AppShell title="New Drug Log Entry">
         <div style={{ padding: 40, textAlign: "center" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🚫</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#dc2626", marginBottom: 8 }}>Access Denied</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", marginBottom: 8 }}>Access Denied</div>
           <div style={{ color: "var(--text-muted)" }}>You do not have permission to create controlled substance records.</div>
         </div>
       </AppShell>
@@ -333,7 +333,7 @@ export default function NewDrugLogPage() {
       <AppShell title="New Drug Log Entry">
         <div style={{ maxWidth: 560, margin: "40px auto", textAlign: "center" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#16a34a", marginBottom: 8 }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "var(--d-success-fg, #16a34a)", marginBottom: 8 }}>
             Log entry {saved.log_number} saved and locked
           </div>
           <div style={{ color: "var(--text-muted)", marginBottom: 24 }}>
@@ -369,7 +369,7 @@ export default function NewDrugLogPage() {
                 style={{ width: "100%", maxWidth: 400 }}
               />
               {showSuggestions && filteredAnimals.length > 0 && (
-                <div style={{ position: "absolute", top: "100%", left: 0, width: "100%", maxWidth: 400, background: "var(--card-bg,#fff)", border: "1px solid var(--border,#e2e8f0)", borderRadius: 6, zIndex: 100, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", maxHeight: 240, overflowY: "auto" }}>
+                <div style={{ position: "absolute", top: "100%", left: 0, width: "100%", maxWidth: 400, background: "var(--card-bg,#fff)", border: "1px solid var(--border,var(--d-border, #e2e8f0))", borderRadius: 6, zIndex: 100, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", maxHeight: 240, overflowY: "auto" }}>
                   {filteredAnimals.map((a) => (
                     <AnimalSuggestion key={a.id} animal={a} onSelect={selectAnimal} />
                   ))}
@@ -471,8 +471,8 @@ export default function NewDrugLogPage() {
               Pre-sedation drug used
             </label>
             {usePreSedation && (
-              <div style={{ marginTop: 12, padding: "16px", background: "#f0f9ff", borderRadius: 8, border: "1px solid #bae6fd" }}>
-                <div style={{ fontWeight: 700, fontSize: 13, color: "#0369a1", marginBottom: 12 }}>Pre-Sedation Drug Details</div>
+              <div style={{ marginTop: 12, padding: "16px", background: "var(--d-info-bg, #f0f9ff)", borderRadius: 8, border: "1px solid var(--d-info-edge, #bae6fd)" }}>
+                <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-info-fg, #0369a1)", marginBottom: 12 }}>Pre-Sedation Drug Details</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
                   <label style={{ gridColumn: "1/-1" }}>
                     <div className="form-label">Pre-Sedation Drug (from inventory)</div>
@@ -551,7 +551,7 @@ export default function NewDrugLogPage() {
                     <input className="form-control" readOnly
                       value={preSedInvId && preSedAdministered ? preSedRunning.toFixed(2) : ""}
                       style={{ background: "var(--bg-subtle,#f8fafc)", cursor: "default",
-                               color: preSedRunning < 0 ? "#dc2626" : undefined }} />
+                               color: preSedRunning < 0 ? "var(--d-danger-fg, #dc2626)" : undefined }} />
                   </div>
                 </div>
               </div>
@@ -583,7 +583,7 @@ export default function NewDrugLogPage() {
                 className="form-control"
                 value={selectedDrugId && dosageAdministered ? runningBalance.toFixed(2) : ""}
                 readOnly
-                style={{ background: "var(--bg-subtle,#f8fafc)", cursor: "default", color: runningBalance < 0 ? "#dc2626" : undefined }}
+                style={{ background: "var(--bg-subtle,#f8fafc)", cursor: "default", color: runningBalance < 0 ? "var(--d-danger-fg, #dc2626)" : undefined }}
               />
             </div>
           </div>
@@ -643,8 +643,8 @@ export default function NewDrugLogPage() {
         <Section title="Section 4 — Signatures (Both Required)">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
             {/* Administering Staff */}
-            <div style={{ border: "1px solid var(--border,#e2e8f0)", borderRadius: 8, padding: 16, background: "var(--bg-subtle,#f8fafc)" }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
+            <div style={{ border: "1px solid var(--border,var(--d-border, #e2e8f0))", borderRadius: 8, padding: 16, background: "var(--bg-subtle,#f8fafc)" }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
                 Administering Staff
               </div>
               <label style={{ display: "block", marginBottom: 10 }}>
@@ -661,8 +661,8 @@ export default function NewDrugLogPage() {
             </div>
 
             {/* Witness */}
-            <div style={{ border: "1px solid var(--border,#e2e8f0)", borderRadius: 8, padding: 16, background: "var(--bg-subtle,#f8fafc)" }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
+            <div style={{ border: "1px solid var(--border,var(--d-border, #e2e8f0))", borderRadius: 8, padding: 16, background: "var(--bg-subtle,#f8fafc)" }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
                 Witness
               </div>
               <label style={{ display: "block", marginBottom: 10 }}>
@@ -673,7 +673,7 @@ export default function NewDrugLogPage() {
                 </select>
               </label>
               {witnessName && witnessName === administeredByName && (
-                <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 6, padding: "8px 12px", color: "#dc2626", fontSize: 12, marginBottom: 10 }}>
+                <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "8px 12px", color: "var(--d-danger-fg, #dc2626)", fontSize: 12, marginBottom: 10 }}>
                   Witness must be a different person than the administering staff.
                 </div>
               )}
@@ -690,7 +690,7 @@ export default function NewDrugLogPage() {
               This is a Correction Entry
             </label>
             {isCorrection && (
-              <div style={{ marginTop: 12, padding: 16, background: "#fef9c3", border: "1px solid #fbbf24", borderRadius: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div style={{ marginTop: 12, padding: 16, background: "var(--d-warning-bg, #fef9c3)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                 <label>
                   <div className="form-label">Corrects Log # (Original Log ID)</div>
                   <input className="form-control" value={correctsLogId} onChange={(e) => setCorrectsLogId(e.target.value)} placeholder="e.g. EL-2026-0001" />
@@ -705,7 +705,7 @@ export default function NewDrugLogPage() {
         </Section>
 
         {err && (
-          <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 6, padding: "12px 16px", color: "#dc2626", marginBottom: 20, fontSize: 14 }}>
+          <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "12px 16px", color: "var(--d-danger-fg, #dc2626)", marginBottom: 20, fontSize: 14 }}>
             {err}
           </div>
         )}

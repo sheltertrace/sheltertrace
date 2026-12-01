@@ -1,4 +1,5 @@
 "use client";
+import { edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -33,11 +34,11 @@ function SimpleSigPad({ label, value, onChange, disabled }: SimpleSigPadProps) {
   const [ts, setTs] = useState<string | null>(null);
   if (disabled && value) {
     return (
-      <div style={{ border: "1px solid #86efac", borderRadius: 8, padding: 14, background: "#f0fdf4" }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#15803d", marginBottom: 8, textTransform: "uppercase" }}>
+      <div style={{ border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: 14, background: "var(--d-success-bg, #f0fdf4)" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-success-fg, #15803d)", marginBottom: 8, textTransform: "uppercase" }}>
           ✓ {label}
         </div>
-        <img src={value} alt="Signature" style={{ display: "block", maxWidth: "100%", height: 80, objectFit: "contain", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 4, padding: 4 }} />
+        <img src={value} alt="Signature" style={{ display: "block", maxWidth: "100%", height: 80, objectFit: "contain", background: "var(--d-surface, #fff)", border: "1px solid var(--d-border, #e2e8f0)", borderRadius: 4, padding: 4 }} />
       </div>
     );
   }
@@ -194,7 +195,7 @@ function BottleModal({ onClose, onSave }: BottleModalProps) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: "var(--card-bg,#fff)", borderRadius: 12, width: "100%", maxWidth: 700, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 8px 40px rgba(0,0,0,0.25)" }}>
-        <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid var(--border,#e2e8f0)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 18 }}>Receive New Bottle</div>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
         </div>
@@ -285,7 +286,7 @@ function BottleModal({ onClose, onSave }: BottleModalProps) {
             </div>
           </div>
 
-          {err && <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 6, padding: "10px 14px", color: "#dc2626", marginTop: 14, fontSize: 13 }}>{err}</div>}
+          {err && <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "10px 14px", color: "var(--d-danger-fg, #dc2626)", marginTop: 14, fontSize: 13 }}>{err}</div>}
 
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 }}>
             <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
@@ -392,7 +393,7 @@ function ReconcileModal({ inventory, logs, onClose, onSave }: ReconcileModalProp
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: "var(--card-bg,#fff)", borderRadius: 12, width: "100%", maxWidth: 800, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 8px 40px rgba(0,0,0,0.25)" }}>
-        <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid var(--border,#e2e8f0)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 18 }}>New Monthly Reconciliation</div>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
         </div>
@@ -430,7 +431,7 @@ function ReconcileModal({ inventory, logs, onClose, onSave }: ReconcileModalProp
             const flagged = discrepancy > 0.5;
 
             return (
-              <div key={bottle.id} style={{ border: `1px solid ${flagged ? "#fca5a5" : "var(--border,#e2e8f0)"}`, borderRadius: 8, padding: 14, marginBottom: 12, background: flagged ? "#fef2f2" : "var(--bg-subtle,#f8fafc)" }}>
+              <div key={bottle.id} style={{ border: `1px solid ${flagged ? "var(--d-danger-edge, #fca5a5)" : "var(--border,#e2e8f0)"}`, borderRadius: 8, padding: 14, marginBottom: 12, background: flagged ? "var(--d-danger-bg, #fef2f2)" : "var(--bg-subtle,#f8fafc)" }}>
                 <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 10 }}>
                   {bottle.drug_name} — Lot #{bottle.lot_number || "N/A"}
                 </div>
@@ -460,9 +461,9 @@ function ReconcileModal({ inventory, logs, onClose, onSave }: ReconcileModalProp
                   </div>
                   <div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 3 }}>Discrepancy (mL)</div>
-                    <div style={{ fontWeight: 700, color: flagged ? "#dc2626" : "#16a34a" }}>
+                    <div style={{ fontWeight: 700, color: flagged ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #16a34a)" }}>
                       {discrepancy.toFixed(2)}
-                      {flagged && <span style={{ marginLeft: 6, fontSize: 10, background: "#dc2626", color: "#fff", padding: "2px 6px", borderRadius: 4 }}>REQUIRES INVESTIGATION</span>}
+                      {flagged && <span style={{ marginLeft: 6, fontSize: 10, background: "var(--d-danger-fill, #dc2626)", color: "#fff", padding: "2px 6px", borderRadius: 4 }}>REQUIRES INVESTIGATION</span>}
                     </div>
                   </div>
                 </div>
@@ -497,7 +498,7 @@ function ReconcileModal({ inventory, logs, onClose, onSave }: ReconcileModalProp
             </div>
           </div>
 
-          {err && <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 6, padding: "10px 14px", color: "#dc2626", marginTop: 14, fontSize: 13 }}>{err}</div>}
+          {err && <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "10px 14px", color: "var(--d-danger-fg, #dc2626)", marginTop: 14, fontSize: 13 }}>{err}</div>}
 
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 }}>
             <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
@@ -584,7 +585,7 @@ export default function DrugLogPage() {
       <AppShell title="Drug Log — Controlled Substances">
         <div style={{ padding: 40, textAlign: "center" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🚫</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#dc2626", marginBottom: 8 }}>Access Denied</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", marginBottom: 8 }}>Access Denied</div>
           <div style={{ color: "var(--text-muted)" }}>You do not have permission to view controlled substance records.</div>
         </div>
       </AppShell>
@@ -684,7 +685,7 @@ export default function DrugLogPage() {
   return (
     <AppShell title="Drug Log — Controlled Substances">
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid var(--border,#e2e8f0)", paddingBottom: 0 }}>
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid var(--border,var(--d-border, #e2e8f0))", paddingBottom: 0 }}>
         {(["overview","log","inventory","reconciliation","reports"] as const).map((t) => (
           <button
             key={t}
@@ -692,8 +693,8 @@ export default function DrugLogPage() {
             style={{
               background: "none", border: "none", cursor: "pointer",
               padding: "10px 18px", fontWeight: tab === t ? 700 : 400,
-              color: tab === t ? "#0f2942" : "var(--text-muted)",
-              borderBottom: tab === t ? "3px solid #0f2942" : "3px solid transparent",
+              color: tab === t ? "var(--d-heading, #0f2942)" : "var(--text-muted)",
+              borderBottom: tab === t ? "3px solid var(--d-heading, #0f2942)" : "3px solid transparent",
               fontSize: 14, marginBottom: -2, textTransform: "capitalize",
             }}
           >
@@ -714,8 +715,8 @@ export default function DrugLogPage() {
               { label: "This Month", value: thisMonthLogs.length, color: "#1a8a8a" },
               { label: "Alerts", value: expiring.length + lowInventory.length + (reconcileNeeded ? 1 : 0) + (missingSigs.length > 0 ? 1 : 0), color: "#dc2626" },
             ].map((c) => (
-              <div key={c.label} style={{ background: "var(--card-bg,#fff)", borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", borderLeft: `4px solid ${c.color}` }}>
-                <div style={{ fontSize: 28, fontWeight: 800, color: c.color }}>{c.value}</div>
+              <div key={c.label} style={{ background: "var(--card-bg,#fff)", borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", borderLeft: `4px solid ${edgeColor(c.color)}` }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: fgColor(c.color) }}>{c.value}</div>
                 <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>{c.label}</div>
               </div>
             ))}
@@ -726,7 +727,7 @@ export default function DrugLogPage() {
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>Alerts</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {expiring.map((b) => (
-                  <div key={b.id} style={{ background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
+                  <div key={b.id} style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: 18 }}>⚠️</span>
                     <div>
                       <strong>{b.drug_name}</strong> (Lot #{b.lot_number}) expires {b.expiration_date} — within 30 days.
@@ -734,7 +735,7 @@ export default function DrugLogPage() {
                   </div>
                 ))}
                 {lowInventory.map((b) => (
-                  <div key={b.id} style={{ background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
+                  <div key={b.id} style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: 18 }}>⚠️</span>
                     <div>
                       <strong>{b.drug_name}</strong> (Lot #{b.lot_number}) has only {b.quantity_remaining_ml} mL remaining (low inventory).
@@ -742,13 +743,13 @@ export default function DrugLogPage() {
                   </div>
                 ))}
                 {reconcileNeeded && (
-                  <div style={{ background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
+                  <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: 18 }}>⚠️</span>
                     <div>Monthly reconciliation for {lastMonthDate.toLocaleString("default", { month: "long", year: "numeric" })} has not been completed.</div>
                   </div>
                 )}
                 {missingSigs.length > 0 && (
-                  <div style={{ background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
+                  <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: 18 }}>⚠️</span>
                     <div>{missingSigs.length} log {missingSigs.length === 1 ? "entry" : "entries"} missing required signatures.</div>
                   </div>
@@ -762,7 +763,7 @@ export default function DrugLogPage() {
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: "#0f2942", color: "#fff" }}>
+                  <tr style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>
                     {["Log #","Date","Animal","Species","Drug","By","Witness"].map((h) => (
                       <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 600, fontSize: 12 }}>{h}</th>
                     ))}
@@ -770,7 +771,7 @@ export default function DrugLogPage() {
                 </thead>
                 <tbody>
                   {recentFive.map((l) => (
-                    <tr key={l.id} style={{ borderBottom: "1px solid var(--border,#e2e8f0)" }}>
+                    <tr key={l.id} style={{ borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))" }}>
                       <td style={{ padding: "8px 12px", fontWeight: 700 }}>{l.log_number}</td>
                       <td style={{ padding: "8px 12px" }}>{l.log_date}</td>
                       <td style={{ padding: "8px 12px" }}>{l.animal_name}</td>
@@ -814,14 +815,14 @@ export default function DrugLogPage() {
             </button>
           </div>
 
-          <div style={{ background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 6, padding: "10px 14px", fontSize: 13, marginBottom: 14 }}>
+          <div style={{ background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 6, padding: "10px 14px", fontSize: 13, marginBottom: 14 }}>
             ⚠ Controlled substance records are immutable. To correct an entry, create a new entry with &ldquo;Is Correction&rdquo; checked.
           </div>
 
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
-                <tr style={{ background: "#0f2942", color: "#fff" }}>
+                <tr style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>
                   {["Log #","Date","Time","Animal","Species","Wt","Drug","Bottle #","Drawn","Admin","Wasted","Balance","Pre-Sed","By","Witness","Print"].map((h) => (
                     <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontWeight: 600, fontSize: 11, whiteSpace: "nowrap" }}>{h}</th>
                   ))}
@@ -829,7 +830,7 @@ export default function DrugLogPage() {
               </thead>
               <tbody>
                 {logs.map((l) => (
-                  <tr key={l.id} style={{ borderBottom: "1px solid var(--border,#e2e8f0)", background: l.is_correction ? "#fef9c3" : undefined }}>
+                  <tr key={l.id} style={{ borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))", background: l.is_correction ? "var(--d-warning-bg, #fef9c3)" : undefined }}>
                     <td style={{ padding: "7px 10px", fontWeight: 700, whiteSpace: "nowrap" }}>{l.log_number}</td>
                     <td style={{ padding: "7px 10px", whiteSpace: "nowrap" }}>{l.log_date}</td>
                     <td style={{ padding: "7px 10px" }}>{l.log_time}</td>
@@ -837,7 +838,7 @@ export default function DrugLogPage() {
                     <td style={{ padding: "7px 10px" }}>{l.species}</td>
                     <td style={{ padding: "7px 10px" }}>{l.weight}</td>
                     <td style={{ padding: "7px 10px", whiteSpace: "nowrap" }}>{l.drug_name}</td>
-                    <td style={{ padding: "7px 10px", fontWeight: 600, color: "#0369a1" }}>{l.bottle_id || "—"}</td>
+                    <td style={{ padding: "7px 10px", fontWeight: 600, color: "var(--d-info-fg, #0369a1)" }}>{l.bottle_id || "—"}</td>
                     <td style={{ padding: "7px 10px" }}>{l.dosage_drawn_ml}</td>
                     <td style={{ padding: "7px 10px" }}>{l.dosage_administered_ml}</td>
                     <td style={{ padding: "7px 10px" }}>{l.dosage_wasted_ml}</td>
@@ -881,7 +882,7 @@ export default function DrugLogPage() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#0f2942", color: "#fff" }}>
+                <tr style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>
                   {["Drug Name","Bottle #","NDC","Lot #","Received","Size (mL)","Remaining (mL)","Expires","Status",""].map((h) => (
                     <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 600, fontSize: 12 }}>{h}</th>
                   ))}
@@ -891,9 +892,9 @@ export default function DrugLogPage() {
                 {inventory.map((b) => {
                   const isExpiring = b.expiration_date && b.expiration_date <= in30Str && b.expiration_date >= todayStr && b.bottle_status === "Active";
                   return (
-                    <tr key={b.id} style={{ borderBottom: "1px solid var(--border,#e2e8f0)", background: isExpiring ? "#fffbeb" : undefined }}>
+                    <tr key={b.id} style={{ borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))", background: isExpiring ? "var(--d-warning-bg, #fffbeb)" : undefined }}>
                       <td style={{ padding: "8px 12px", fontWeight: 600 }}>{b.drug_name}</td>
-                      <td style={{ padding: "8px 12px", fontWeight: 700, color: "#0369a1" }}>{b.bottle_number || "—"}</td>
+                      <td style={{ padding: "8px 12px", fontWeight: 700, color: "var(--d-info-fg, #0369a1)" }}>{b.bottle_number || "—"}</td>
                       <td style={{ padding: "8px 12px" }}>{b.ndc_number}</td>
                       <td style={{ padding: "8px 12px" }}>{b.lot_number}</td>
                       <td style={{ padding: "8px 12px" }}>{b.date_received}</td>
@@ -937,7 +938,7 @@ export default function DrugLogPage() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#0f2942", color: "#fff" }}>
+                <tr style={{ background: "var(--d-navy-fill, #0f2942)", color: "#fff" }}>
                   {["Period","Drug","Lot #","Expected (mL)","Actual (mL)","Discrepancy (mL)","Status","By","Witness"].map((h) => (
                     <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 600, fontSize: 12 }}>{h}</th>
                   ))}
@@ -945,19 +946,19 @@ export default function DrugLogPage() {
               </thead>
               <tbody>
                 {reconciliations.map((r) => (
-                  <tr key={r.id} style={{ borderBottom: "1px solid var(--border,#e2e8f0)" }}>
+                  <tr key={r.id} style={{ borderBottom: "1px solid var(--border,var(--d-border, #e2e8f0))" }}>
                     <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{r.period_start} – {r.period_end}</td>
                     <td style={{ padding: "8px 12px" }}>{r.drug_name}</td>
                     <td style={{ padding: "8px 12px" }}>{r.lot_number}</td>
                     <td style={{ padding: "8px 12px" }}>{r.expected_remaining_ml}</td>
                     <td style={{ padding: "8px 12px" }}>{r.actual_remaining_ml}</td>
-                    <td style={{ padding: "8px 12px", color: r.discrepancy_flag ? "#dc2626" : "#16a34a", fontWeight: 700 }}>
+                    <td style={{ padding: "8px 12px", color: r.discrepancy_flag ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>
                       {r.discrepancy_ml}
                     </td>
                     <td style={{ padding: "8px 12px" }}>
                       {r.discrepancy_flag
-                        ? <span style={{ background: "#fef2f2", color: "#dc2626", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>Discrepancy</span>
-                        : <span style={{ background: "#dcfce7", color: "#15803d", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>OK</span>
+                        ? <span className="pill" style={{ background: "var(--d-danger-bg, #fef2f2)", color: "var(--d-danger-fg, #dc2626)", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>Discrepancy</span>
+                        : <span className="pill" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>OK</span>
                       }
                     </td>
                     <td style={{ padding: "8px 12px" }}>{r.performed_by}</td>
@@ -983,7 +984,7 @@ export default function DrugLogPage() {
               { label: "Monthly Summary", desc: "Print monthly stats: totals by species and drug", action: reportMonthlySummary },
               { label: "DEA Biennial Inventory", desc: "Print DEA-formatted schedule II substance inventory", action: reportDEA },
             ].map((r) => (
-              <div key={r.label} style={{ background: "var(--card-bg,#fff)", borderRadius: 10, padding: "20px 24px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", cursor: "pointer", border: "1px solid var(--border,#e2e8f0)" }}
+              <div key={r.label} style={{ background: "var(--card-bg,#fff)", borderRadius: 10, padding: "20px 24px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", cursor: "pointer", border: "1px solid var(--border,var(--d-border, #e2e8f0))" }}
                 onClick={r.action}>
                 <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>{r.label}</div>
                 <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 14 }}>{r.desc}</div>

@@ -182,7 +182,7 @@ export default function CitationsPage() {
   return (
     <>
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#16a34a", color: "#fff", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 16px rgba(0,0,0,.18)", zIndex: 9999 }}>
+        <div style={{ position: "fixed", bottom: 24, right: 24, background: "var(--d-success-fill, #16a34a)", color: "#fff", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 16px rgba(0,0,0,.18)", zIndex: 9999 }}>
           ✓ {toast}
         </div>
       )}
@@ -236,12 +236,12 @@ export default function CitationsPage() {
                       <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-start" }}>
                         <CitationStatusBadge status={c.status || "Issued"} />
                         {c.court_notified && (
-                          <span className="badge" style={{ background: "#eff6ff", color: "#1d4ed8", fontSize: 10 }} title={c.court_notified_at ? `Notified ${new Date(c.court_notified_at).toLocaleString()}` : undefined}>
+                          <span className="badge" style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", fontSize: 10 }} title={c.court_notified_at ? `Notified ${new Date(c.court_notified_at).toLocaleString()}` : undefined}>
                             ✉ Court Notified
                           </span>
                         )}
                         {c.email_sent && (
-                          <span className="badge" style={{ background: "#f0fdf4", color: "#15803d", fontSize: 10 }} title={c.email_sent_at ? `Emailed ${new Date(c.email_sent_at).toLocaleString()}` : undefined}>
+                          <span className="badge" style={{ background: "var(--d-success-bg, #f0fdf4)", color: "var(--d-success-fg, #15803d)", fontSize: 10 }} title={c.email_sent_at ? `Emailed ${new Date(c.email_sent_at).toLocaleString()}` : undefined}>
                             ✉ Violator Emailed
                           </span>
                         )}
@@ -255,7 +255,7 @@ export default function CitationsPage() {
                           <button
                             className="btn btn-ghost btn-sm"
                             title={c.court_notified ? "Re-send court notification" : "Notify court"}
-                            style={{ color: c.court_notified ? "#6b7280" : "#1d4ed8" }}
+                            style={{ color: c.court_notified ? "var(--d-text-muted, #6b7280)" : "var(--d-info-fg, #1d4ed8)" }}
                             onClick={() => handleNotifyCourt(c)}
                             disabled={notifying === c.id}
                           >
@@ -396,7 +396,7 @@ export default function CitationsPage() {
             </div>
             {/* Email result feedback */}
             {emailResult?.id === viewCitation.id && (
-              <div style={{ padding: "10px 20px", background: emailResult.ok ? "#f0fdf4" : "#fef2f2", borderTop: "1px solid var(--border-light)", fontSize: 13, color: emailResult.ok ? "#15803d" : "#b91c1c", display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ padding: "10px 20px", background: emailResult.ok ? "var(--d-success-bg, #f0fdf4)" : "var(--d-danger-bg, #fef2f2)", borderTop: "1px solid var(--border-light)", fontSize: 13, color: emailResult.ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #b91c1c)", display: "flex", alignItems: "center", gap: 8 }}>
                 {emailResult.ok ? "✓" : "⚠"} {emailResult.msg}
                 {!emailResult.ok && <button className="btn btn-secondary btn-sm" style={{ marginLeft: 8 }} onClick={() => printCitation(viewCitation)}>🖨 Print Instead</button>}
               </div>

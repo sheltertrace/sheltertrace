@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
@@ -59,7 +60,7 @@ function VisitCard({
       boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
     }}>
       {/* Status bar */}
-      <div style={{ height: 4, background: style.border }} />
+      <div style={{ height: 4, background: bgColor(style.border) }} />
 
       <div style={{ padding: "14px 18px" }}>
         {/* Top row */}
@@ -78,7 +79,7 @@ function VisitCard({
           </div>
           <span style={{
             padding: "4px 12px", borderRadius: 20, fontSize: 12, fontWeight: 700,
-            background: style.bg, color: style.color, border: `1px solid ${style.border}`,
+            background: bgColor(style.bg), color: fgColor(style.color), border: `1px solid ${edgeColor(style.border)}`,
             whiteSpace: "nowrap", flexShrink: 0,
           }}>
             {queueStatus}
@@ -100,7 +101,7 @@ function VisitCard({
             {services.map((s) => (
               <span key={s.id} style={{
                 padding: "2px 9px", borderRadius: 20, fontSize: 11, fontWeight: 600,
-                background: "#f0fdfa", color: "#0d9488", border: "1px solid #99f6e4",
+                background: "var(--d-teal-bg, #f0fdfa)", color: "var(--d-teal-fg, #0d9488)", border: "1px solid var(--d-teal-edge, #99f6e4)",
               }}>
                 {s.description || s.type}
               </span>
@@ -120,7 +121,7 @@ function VisitCard({
           {queueStatus === "Waiting" && (
             <button
               className="btn btn-sm"
-              style={{ background: "#2563eb", borderColor: "#2563eb", color: "#fff" }}
+              style={{ background: "var(--d-info-fill, #2563eb)", borderColor: "var(--d-info-edge, #2563eb)", color: "#fff" }}
               onClick={() => onUpdateStatus(visit, "In Progress")}
             >
               ▶ Start Visit
@@ -130,7 +131,7 @@ function VisitCard({
             <>
               <button
                 className="btn btn-sm"
-                style={{ background: "#0d9488", borderColor: "#0d9488", color: "#fff" }}
+                style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)", color: "#fff" }}
                 onClick={() => onCheckout(visit)}
               >
                 🧾 Complete &amp; Checkout
@@ -287,7 +288,7 @@ export default function ClinicPage() {
         <button
           className="btn btn-primary btn-sm"
           onClick={() => setShowWizard(true)}
-          style={{ background: "#0d9488", borderColor: "#0d9488" }}
+          style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)" }}
         >
           + New Check-In
         </button>
@@ -345,16 +346,16 @@ export default function ClinicPage() {
                 key={s}
                 onClick={() => setFilterStatus((prev) => prev === s ? "All" : s)}
                 style={{
-                  background: filterStatus === s ? st.bg : "var(--bg-alt)",
-                  border: `2px solid ${filterStatus === s ? st.border : "var(--border)"}`,
+                  background: filterStatus === s ? bgColor(st.bg) : "var(--bg-alt)",
+                  border: `2px solid ${edgeColor(filterStatus === s ? st.border : "var(--border)")}`,
                   borderRadius: 10, padding: "12px 20px", cursor: "pointer", minWidth: 120,
                   textAlign: "center", transition: "all 0.15s",
                 }}
               >
-                <div style={{ fontSize: 26, fontWeight: 800, color: filterStatus === s ? st.color : "var(--text)" }}>
+                <div style={{ fontSize: 26, fontWeight: 800, color: filterStatus === s ? fgColor(st.color) : "var(--text)" }}>
                   {counts[s]}
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: filterStatus === s ? st.color : "var(--text-secondary)" }}>{s}</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: filterStatus === s ? fgColor(st.color) : "var(--text-secondary)" }}>{s}</div>
               </div>
             );
           })}
@@ -383,7 +384,7 @@ export default function ClinicPage() {
               <button
                 className="btn btn-primary"
                 onClick={() => setShowWizard(true)}
-                style={{ background: "#0d9488", borderColor: "#0d9488" }}
+                style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)" }}
               >
                 + New Check-In
               </button>
@@ -402,7 +403,7 @@ export default function ClinicPage() {
               const st = QUEUE_STYLES[s];
               return (
                 <div key={s}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: st.color, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: fgColor(st.color), textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
                     {s} ({group.length})
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { createForm, fetchPeople } from "@/lib/data";
 import { today } from "@/lib/utils";
@@ -177,7 +178,7 @@ export default function VolunteerConfidentialityForm({ onSave, onClose, prefill 
 
   const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 3, display: "block" };
   const fieldStyle: React.CSSProperties = { width: "100%", padding: "6px 9px", border: "1px solid var(--border)", borderRadius: 5, fontSize: 13, background: "var(--surface)" };
-  const sectionHead: React.CSSProperties = { background: MCAS_BLUE, color: "#fff", padding: "5px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, borderRadius: 4, margin: "18px 0 10px" };
+  const sectionHead: React.CSSProperties = { background: bgColor(MCAS_BLUE), color: "#fff", padding: "5px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, borderRadius: 4, margin: "18px 0 10px" };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -193,8 +194,8 @@ export default function VolunteerConfidentialityForm({ onSave, onClose, prefill 
         <div className="modal-body" style={{ overflowY: "auto" }}>
 
           {/* Person search */}
-          <div style={{ marginBottom: 16, padding: "12px 14px", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 7 }}>
-            <label style={{ ...labelStyle, color: "#0369a1" }}>Link to Person Record</label>
+          <div style={{ marginBottom: 16, padding: "12px 14px", background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 7 }}>
+            <label style={{ ...labelStyle, color: "var(--d-info-fg, #0369a1)" }}>Link to Person Record</label>
             {selectedPerson ? (
               <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
                 <span style={{ flex: 1 }}>✓ <strong>{selectedPerson.first_name} {selectedPerson.last_name}</strong> · {selectedPerson.pid}</span>
@@ -204,12 +205,12 @@ export default function VolunteerConfidentialityForm({ onSave, onClose, prefill 
               <div style={{ position: "relative" }}>
                 <input className="form-input" placeholder="Search by name or PID…" value={personQuery} onChange={(e) => setPersonQuery(e.target.value)} />
                 {personResults.length > 0 && (
-                  <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1px solid var(--border)", borderRadius: "0 0 6px 6px", zIndex: 200, boxShadow: "0 4px 12px rgba(0,0,0,.1)", maxHeight: 200, overflowY: "auto" }}>
+                  <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: "0 0 6px 6px", zIndex: 200, boxShadow: "0 4px 12px rgba(0,0,0,.1)", maxHeight: 200, overflowY: "auto" }}>
                     {personResults.map((p) => (
                       <div key={p.id} onClick={() => selectPerson(p)}
                         style={{ padding: "8px 12px", cursor: "pointer", fontSize: 13, borderBottom: "1px solid var(--border-light)" }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}>
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--d-surface-alt, #f8fafc)")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "var(--d-surface, #fff)")}>
                         <strong>{p.first_name} {p.last_name}</strong>
                         <span style={{ color: "var(--text-muted)", marginLeft: 8, fontSize: 11 }}>{p.pid}</span>
                       </div>
@@ -230,7 +231,7 @@ export default function VolunteerConfidentialityForm({ onSave, onClose, prefill 
 
           {/* Agreement text */}
           <div style={sectionHead}>Confidentiality Agreement</div>
-          <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 6, padding: "14px 16px", fontSize: 12, lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 16, maxHeight: 380, overflowY: "auto", color: "var(--text-secondary)" }}>
+          <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 6, padding: "14px 16px", fontSize: 12, lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 16, maxHeight: 380, overflowY: "auto", color: "var(--text-secondary)" }}>
             {CONFIDENTIALITY_TEXT}
           </div>
 
@@ -254,7 +255,7 @@ export default function VolunteerConfidentialityForm({ onSave, onClose, prefill 
                 <DateInput style={fieldStyle} value={sigDate} onChange={(e) => setSigDate(e.target.value)} />
               </div>
             </div>
-            <div style={{ padding: "12px 14px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 7, fontSize: 12, color: "#15803d" }}>
+            <div style={{ padding: "12px 14px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 7, fontSize: 12, color: "var(--d-success-fg, #15803d)" }}>
               <strong>Instructions for Volunteer:</strong>
               <ol style={{ margin: "8px 0 0 16px", padding: 0, lineHeight: 1.8 }}>
                 <li>Read the full agreement above carefully.</li>

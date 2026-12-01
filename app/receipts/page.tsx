@@ -196,7 +196,7 @@ export default function ReceiptsPage() {
                   </select>
                   <input className="form-input" type="number" min={1} value={line.qty} onChange={(e) => updateLine(i, "qty", parseInt(e.target.value) || 1)} />
                   <input className="form-input" type="number" min={0} step={0.01} value={line.price || ""} onChange={(e) => updateLine(i, "price", parseFloat(e.target.value) || 0)} placeholder="$0.00" />
-                  {lineItems.length > 1 && <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", padding: 4 }} onClick={() => handleRemoveLine(i)}>✕</button>}
+                  {lineItems.length > 1 && <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", padding: 4 }} onClick={() => handleRemoveLine(i)}>✕</button>}
                 </div>
               ))}
               <button className="btn btn-secondary btn-sm" onClick={handleAddLine}>+ Add Line</button>
@@ -247,7 +247,7 @@ export default function ReceiptsPage() {
                   {!showNewPerson ? (
                     <button className="btn btn-secondary btn-sm" onClick={() => setShowNewPerson(true)}>+ New Contact</button>
                   ) : (
-                    <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: 12 }}>
+                    <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8, padding: 12 }}>
                       <div className="grid-2">
                         <div className="form-group"><label className="form-label">First Name *</label><input className="form-input" value={npFirst} onChange={(e) => setNpFirst(e.target.value)} /></div>
                         <div className="form-group"><label className="form-label">Middle Name</label><input className="form-input" value={npMid} onChange={(e) => setNpMid(e.target.value)} /></div>
@@ -295,17 +295,17 @@ export default function ReceiptsPage() {
                         key={r.id}
                         style={{
                           cursor: "pointer",
-                          background: isHighlighted ? "#fef9c3" : undefined,
-                          outline: isHighlighted ? "2px solid #eab308" : undefined,
+                          background: isHighlighted ? "var(--d-warning-bg, #fef9c3)" : undefined,
+                          outline: isHighlighted ? "2px solid var(--d-warning-edge, #eab308)" : undefined,
                           transition: "background 0.5s",
                         }}
                         onClick={() => printReceipt(r)}
                       >
                         <td style={{ fontFamily: "monospace", fontSize: 11 }}>{r.id}</td>
                         <td style={{ fontSize: 12 }}>{formatDate(r.date)}</td>
-                        <td><span className="badge" style={{ background: "#f1f5f9", color: "#475569" }}>{r.category}</span></td>
+                        <td><span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" }}>{r.category}</span></td>
                         <td style={{ fontSize: 12 }}>{r.line_items.length} item{r.line_items.length !== 1 ? "s" : ""}</td>
-                        <td style={{ fontWeight: 700, color: "#16a34a" }}>{currencyFmt(r.total)}</td>
+                        <td style={{ fontWeight: 700, color: "var(--d-success-fg, #16a34a)" }}>{currencyFmt(r.total)}</td>
                         <td style={{ fontSize: 12 }}>{r.payment_method}</td>
                         <td style={{ fontSize: 12 }}>{r.anonymous ? "Anonymous" : r.person_name || "—"}</td>
                         <td onClick={(e) => e.stopPropagation()}><button className="btn btn-ghost btn-sm" onClick={() => printReceipt(r)}>🖨</button></td>
@@ -328,7 +328,7 @@ export default function ReceiptsPage() {
             {Object.entries(reportData.byCat).map(([cat, amt]) => (
               <div key={cat} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <span style={{ fontWeight: 600 }}>{cat}</span>
-                <span style={{ color: "#16a34a", fontWeight: 700 }}>{currencyFmt(amt)}</span>
+                <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>{currencyFmt(amt)}</span>
               </div>
             ))}
             <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", fontWeight: 800, fontSize: 15 }}>
@@ -341,7 +341,7 @@ export default function ReceiptsPage() {
             {Object.entries(reportData.byMethod).map(([method, amt]) => (
               <div key={method} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <span style={{ fontWeight: 600 }}>{method}</span>
-                <span style={{ color: "#16a34a", fontWeight: 700 }}>{currencyFmt(amt)}</span>
+                <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>{currencyFmt(amt)}</span>
               </div>
             ))}
           </div>

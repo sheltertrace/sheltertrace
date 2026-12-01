@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/app/providers";
@@ -125,7 +126,7 @@ export default function ClinicAnimalDetailPage() {
   if (loading) return <div style={{ padding: 40, color: "var(--text-muted)" }}>Loading…</div>;
   if (loadError) return (
     <div style={{ padding: 40, textAlign: "center" }}>
-      <div style={{ fontSize: 16, color: "#dc2626", marginBottom: 12 }}>⚠️ {loadError}</div>
+      <div style={{ fontSize: 16, color: "var(--d-danger-fg, #dc2626)", marginBottom: 12 }}>⚠️ {loadError}</div>
       <button className="btn btn-secondary" onClick={() => router.back()}>← Go Back</button>
     </div>
   );
@@ -143,7 +144,7 @@ export default function ClinicAnimalDetailPage() {
             {animal.photo_url ? (
               <img src={animal.photo_url} alt="" style={{ width: 60, height: 60, borderRadius: 10, objectFit: "cover" }} />
             ) : (
-              <div style={{ width: 60, height: 60, borderRadius: 10, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>{speciesIcon}</div>
+              <div style={{ width: 60, height: 60, borderRadius: 10, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>{speciesIcon}</div>
             )}
             <div>
               <div style={{ fontSize: 22, fontWeight: 900 }}>{animal.name || "—"}</div>
@@ -152,9 +153,9 @@ export default function ClinicAnimalDetailPage() {
                 {animal.age && ` · ${displayAge(animal.age)}`}
               </div>
               <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
-                {clientName && <span className="badge" style={{ background: "#eff6ff", color: "#1d4ed8", fontSize: 10 }}>🏛️ {clientName}</span>}
-                {animal.microchip && <span className="badge" style={{ background: "#f3f4f6", color: "#374151", fontSize: 10 }}>🔬 {animal.microchip}</span>}
-                {isShelterAnimal && <span className="badge" style={{ background: "#dcfce7", color: "#15803d", fontSize: 10 }}>SHELTER</span>}
+                {clientName && <span className="badge" style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", fontSize: 10 }}>🏛️ {clientName}</span>}
+                {animal.microchip && <span className="badge" style={{ background: "var(--d-surface-alt, #f3f4f6)", color: "var(--d-text-secondary, #374151)", fontSize: 10 }}>🔬 {animal.microchip}</span>}
+                {isShelterAnimal && <span className="badge" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontSize: 10 }}>SHELTER</span>}
               </div>
             </div>
           </div>
@@ -187,7 +188,7 @@ export default function ClinicAnimalDetailPage() {
             ))}
           </div>
           {(animal as ClinicAnimal).notes && (
-            <div style={{ marginTop: 12, padding: "8px 12px", background: "#f8fafc", borderRadius: 6, fontSize: 13 }}>
+            <div style={{ marginTop: 12, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6, fontSize: 13 }}>
               <strong>Notes:</strong> {(animal as ClinicAnimal).notes}
             </div>
           )}
@@ -215,11 +216,11 @@ export default function ClinicAnimalDetailPage() {
                     return (
                       <tr key={i}>
                         <td style={{ fontSize: 12 }}>{m.date}</td>
-                        <td><span className="badge" style={{ background: TEST_TYPES.has(m.type || "") ? "#f3e8ff" : "#e0f2fe", color: TEST_TYPES.has(m.type || "") ? "#7c3aed" : "#0369a1", fontSize: 10 }}>{m.type}</span></td>
+                        <td><span className="badge" style={{ background: TEST_TYPES.has(m.type || "") ? "var(--d-purple-bg, #f3e8ff)" : "var(--d-info-bg, #e0f2fe)", color: TEST_TYPES.has(m.type || "") ? "var(--d-purple-fg, #7c3aed)" : "var(--d-info-fg, #0369a1)", fontSize: 10 }}>{m.type}</span></td>
                         <td style={{ fontSize: 12 }}>{m.description || "—"}</td>
-                        <td>{rc ? <span className="badge" style={{ background: rc.bg, color: rc.color, fontSize: 10, fontWeight: 700 }}>{testR}</span> : "—"}</td>
+                        <td>{rc ? <span className="badge" style={{ background: bgColor(rc.bg), color: fgColor(rc.color), fontSize: 10, fontWeight: 700 }}>{testR}</span> : "—"}</td>
                         <td style={{ fontSize: 11 }}>{byField || "—"}</td>
-                        <td><span className="badge" style={{ background: isS ? "#dbeafe" : "#dcfce7", color: isS ? "#1d4ed8" : "#15803d", fontSize: 9 }}>{isS ? "MCAS" : "Clinic"}</span></td>
+                        <td><span className="badge" style={{ background: isS ? "var(--d-info-bg, #dbeafe)" : "var(--d-success-bg, #dcfce7)", color: isS ? "var(--d-info-fg, #1d4ed8)" : "var(--d-success-fg, #15803d)", fontSize: 9 }}>{isS ? "MCAS" : "Clinic"}</span></td>
                       </tr>
                     );
                   })}
@@ -301,7 +302,7 @@ export default function ClinicAnimalDetailPage() {
                 <F label="Next Due"><DateInput className="form-input" value={medForm.next_due || ""} onChange={(e) => setMedForm((f) => ({ ...f, next_due: e.target.value }))} /></F>
                 <F label="Administered By"><input className="form-input" value={medForm.administered_by || ""} onChange={(e) => setMedForm((f) => ({ ...f, administered_by: e.target.value }))} /></F>
               </div>
-              {isShelterAnimal && <div style={{ background: "#dbeafe", border: "1px solid #93c5fd", borderRadius: 6, padding: "8px 12px", marginTop: 8, fontSize: 12, color: "#1d4ed8" }}>This record will be saved to the MCAS shelter system and visible to MCAS staff.</div>}
+              {isShelterAnimal && <div style={{ background: "var(--d-info-bg, #dbeafe)", border: "1px solid var(--d-info-edge, #93c5fd)", borderRadius: 6, padding: "8px 12px", marginTop: 8, fontSize: 12, color: "var(--d-info-fg, #1d4ed8)" }}>This record will be saved to the MCAS shelter system and visible to MCAS staff.</div>}
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowMedForm(false)}>Cancel</button>

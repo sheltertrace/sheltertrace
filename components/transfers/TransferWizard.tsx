@@ -412,7 +412,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
           {completedTransfer && group && (
             <div style={{ textAlign: "center", padding: "20px 0" }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#16a34a", marginBottom: 6 }}>Transfer Recorded Successfully</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "var(--d-success-fg, #16a34a)", marginBottom: 6 }}>Transfer Recorded Successfully</div>
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 4 }}>
                 Receipt Number: <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: 15, color: "var(--text)" }}>{completedTransfer.transfer_number}</span>
               </div>
@@ -433,7 +433,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
           {!completedTransfer && (
             <>
               {errMsg && (
-                <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "#dc2626" }}>
+                <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "var(--d-danger-fg, #dc2626)" }}>
                   ⚠️ {errMsg}
                 </div>
               )}
@@ -455,7 +455,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
                   {group && (
                     <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: 14 }}>
                       {warn && (
-                        <div style={{ background: warn === "EXPIRED" ? "#fee2e2" : "#fef3c7", border: `1px solid ${warn === "EXPIRED" ? "#fca5a5" : "#fde68a"}`, borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 12, fontWeight: 700, color: warn === "EXPIRED" ? "#dc2626" : "#92400e" }}>
+                        <div style={{ background: warn === "EXPIRED" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-warning-bg, #fef3c7)", border: `1px solid ${warn === "EXPIRED" ? "var(--d-danger-edge, #fca5a5)" : "var(--d-warning-edge, #fde68a)"}`, borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 12, fontWeight: 700, color: warn === "EXPIRED" ? "var(--d-danger-fg, #dc2626)" : "var(--d-orange-fg, #92400e)" }}>
                           ⚠️ License {warn === "EXPIRED" ? "EXPIRED" : `expiring soon (${warn})`} — verify before transferring animals.
                         </div>
                       )}
@@ -522,7 +522,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
                             </td>
                             <td style={{ fontSize: 12 }}>{a.species}</td>
                             <td style={{ fontSize: 12 }}>{a.breed}</td>
-                            <td><span className="badge" style={{ background: "#f1f5f9", color: "#475569", fontSize: 11 }}>{a.status}</span></td>
+                            <td><span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", fontSize: 11 }}>{a.status}</span></td>
                             <td style={{ fontSize: 12 }}>{a.kennel || "—"}</td>
                           </tr>
                         ))}
@@ -568,7 +568,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
                       <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>{group.contact_person} · {group.phone}</div>
                       <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{[group.city, group.state].filter(Boolean).join(", ")}</div>
                       <div style={{ fontSize: 12, marginTop: 6 }}>License: <strong>{group.license_number || "—"}</strong></div>
-                      {warn && <div style={{ fontSize: 11, color: warn === "EXPIRED" ? "#dc2626" : "#f59e0b", fontWeight: 700, marginTop: 4 }}>⚠ License {warn}</div>}
+                      {warn && <div style={{ fontSize: 11, color: warn === "EXPIRED" ? "var(--d-danger-fg, #dc2626)" : "var(--d-warning-fg, #f59e0b)", fontWeight: 700, marginTop: 4 }}>⚠ License {warn}</div>}
                     </div>
                     <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: 14 }}>
                       <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: "var(--teal)" }}>Transfer Info</div>
@@ -581,7 +581,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
                   </div>
 
                   <div style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden" }}>
-                    <div style={{ background: "#1e3a5f", color: "#fff", padding: "7px 14px", fontSize: 12, fontWeight: 700 }}>
+                    <div style={{ background: "var(--d-navy-fill, #1e3a5f)", color: "#fff", padding: "7px 14px", fontSize: 12, fontWeight: 700 }}>
                       Animals ({selectedAnimals.length})
                     </div>
                     <table className="data-table" style={{ margin: 0 }}>
@@ -601,7 +601,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
                     </table>
                   </div>
 
-                  <div style={{ marginTop: 14, padding: "10px 14px", background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 7, fontSize: 12, color: "#92400e" }}>
+                  <div style={{ marginTop: 14, padding: "10px 14px", background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 7, fontSize: 12, color: "var(--d-orange-fg, #92400e)" }}>
                     ⚠️ Confirming will mark all {selectedAnimals.length} animal{selectedAnimals.length !== 1 ? "s" : ""} as <strong>Transferred</strong> and record this transfer. This cannot be undone.
                   </div>
                 </div>

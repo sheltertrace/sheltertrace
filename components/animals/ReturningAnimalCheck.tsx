@@ -64,7 +64,7 @@ export default function ReturningAnimalCheck({ onSelectNew, onSelectReturning, o
                 {animal.photo_url ? (
                   <img src={animal.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 44, height: 44, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>
                     {animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾"}
                   </div>
                 )}

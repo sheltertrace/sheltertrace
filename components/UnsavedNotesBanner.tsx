@@ -33,10 +33,10 @@ export default function UnsavedNotesBanner({ role }: { role?: string }) {
   };
 
   return (
-    <div role="alert" style={{ position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 10000, maxWidth: 560, maxHeight: "50vh", overflow: "auto", margin: "0 auto", background: "#fef2f2", border: "2px solid #dc2626", borderRadius: 10, padding: "12px 16px", color: "#7f1d1d", fontSize: 13 }}>
+    <div role="alert" style={{ position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 10000, maxWidth: 560, maxHeight: "50vh", overflow: "auto", margin: "0 auto", background: "var(--d-danger-bg, #fef2f2)", border: "2px solid var(--d-danger-edge, #dc2626)", borderRadius: 10, padding: "12px 16px", color: "var(--d-danger-fg, #7f1d1d)", fontSize: 13 }}>
       <strong>{items.length === 1 ? "1 record was NOT saved" : `${items.length} records were NOT saved`}</strong>
       {items.map((u) => (
-        <div key={unsavedId(u)} style={{ borderTop: "1px solid #fca5a5", marginTop: 8, paddingTop: 8 }}>
+        <div key={unsavedId(u)} style={{ borderTop: "1px solid var(--d-danger-edge, #fca5a5)", marginTop: 8, paddingTop: 8 }}>
           {"note" in u ? (
             <>
               <div style={{ fontWeight: 700 }}>{u.note.person_id ? `Person ${u.note.person_id}` : `Animal ${u.note.animal_id}`}{u.note.popup ? " (popup alert)" : ""}</div>

@@ -298,7 +298,7 @@ export default function RedemptionWizard({ animal, onComplete, onClose }: Props)
               key={i}
               style={{
                 flex: 1, padding: "10px 4px", textAlign: "center", fontSize: 11, fontWeight: 600,
-                color: step === i + 1 ? "var(--teal)" : step > i + 1 ? "#22c55e" : "var(--text-muted)",
+                color: step === i + 1 ? "var(--teal)" : step > i + 1 ? "var(--d-success-fg, #22c55e)" : "var(--text-muted)",
                 borderBottom: step === i + 1 ? "2px solid var(--teal)" : "2px solid transparent",
                 cursor: step > i + 1 ? "pointer" : "default",
               }}
@@ -312,7 +312,7 @@ export default function RedemptionWizard({ animal, onComplete, onClose }: Props)
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "18px 20px" }}>
           {errMsg && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#dc2626", marginBottom: 14 }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 14 }}>
               ⚠️ {errMsg}
             </div>
           )}
@@ -492,7 +492,7 @@ export default function RedemptionWizard({ animal, onComplete, onClose }: Props)
           {/* ── Step 4: Review ── */}
           {step === 4 && selectedPerson && (
             <div>
-              <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12 }}>
+              <div style={{ background: "var(--d-warning-bg, #fef9c3)", border: "1px solid var(--d-warning-edge, #fde047)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12 }}>
                 ⚠️ Completing this redemption will mark <strong>{animal.name}</strong> as <strong>Redeemed</strong> and cannot be undone without manually editing the animal record.
               </div>
 
@@ -530,12 +530,12 @@ export default function RedemptionWizard({ animal, onComplete, onClose }: Props)
               <div className="card" style={{ padding: 12, marginTop: 12 }}>
                 <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6, color: "var(--text-secondary)" }}>CONDITIONS ({conditionsChecked.filter(Boolean).length}/{CONDITIONS.length})</div>
                 {CONDITIONS.map((c, i) => (
-                  <div key={i} style={{ fontSize: 12, color: conditionsChecked[i] ? "#16a34a" : "#dc2626", marginBottom: 2 }}>
+                  <div key={i} style={{ fontSize: 12, color: conditionsChecked[i] ? "var(--d-success-fg, #16a34a)" : "var(--d-danger-fg, #dc2626)", marginBottom: 2 }}>
                     {conditionsChecked[i] ? "✓" : "✗"} {c}
                   </div>
                 ))}
                 {conditionsNotes && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 6 }}>Notes: {conditionsNotes}</div>}
-                {citationIssued && <div style={{ fontSize: 12, marginTop: 6, color: "#f59e0b" }}>⚠️ Citation issued{citationNumber ? `: #${citationNumber}` : ""}</div>}
+                {citationIssued && <div style={{ fontSize: 12, marginTop: 6, color: "var(--d-warning-fg, #f59e0b)" }}>⚠️ Citation issued{citationNumber ? `: #${citationNumber}` : ""}</div>}
               </div>
 
               <div style={{ marginTop: 14 }}>

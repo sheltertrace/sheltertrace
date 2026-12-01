@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { fetchForms, createForm } from "@/lib/data";
@@ -102,11 +103,11 @@ export default function VolunteerFormsPage() {
       {/* Form templates */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 28 }}>
         {FORM_TEMPLATES.map((t) => (
-          <div key={t.type} style={{ background: t.bg, border: `1px solid ${t.border}`, borderRadius: 10, padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div key={t.type} style={{ background: bgColor(t.bg), border: `1px solid ${edgeColor(t.border)}`, borderRadius: 10, padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
               <div style={{ fontSize: 28, lineHeight: 1 }}>{t.icon}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 14, color: t.color }}>{t.label}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, color: fgColor(t.color) }}>{t.label}</div>
                 <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.5 }}>{t.description}</div>
               </div>
             </div>
@@ -114,7 +115,7 @@ export default function VolunteerFormsPage() {
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{countByType(t.type)} filed</span>
               <button
                 className="btn btn-primary btn-sm"
-                style={{ background: t.color, borderColor: t.color }}
+                style={{ background: bgColor(t.color), borderColor: edgeColor(t.color) }}
                 onClick={() => setActiveForm(t.type)}
               >
                 + Fill Out Form
@@ -176,9 +177,9 @@ export default function VolunteerFormsPage() {
                     <td>
                       <span style={{
                         display: "inline-flex", alignItems: "center", gap: 5,
-                        background: template?.bg || "#f1f5f9",
-                        color: template?.color || "var(--text)",
-                        border: `1px solid ${template?.border || "var(--border)"}`,
+                        background: bgColor(template?.bg || "#f1f5f9"),
+                        color: fgColor(template?.color || "var(--text)"),
+                        border: `1px solid ${edgeColor(template?.border || "var(--border)")}`,
                         borderRadius: 12, padding: "2px 9px", fontSize: 11, fontWeight: 600,
                       }}>
                         {template?.icon} {TYPE_LABELS[f.form_type as VolFormType] || f.form_type}

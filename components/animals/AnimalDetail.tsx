@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { Animal, MedicalRecord, Person, DispatchCall, ShelterForm, FormPreFill, Transfer, RescueGroup, DepartureReceipt, AdoptionRecord, Citation } from "@/lib/types";
@@ -790,15 +791,15 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
   return (
     <div className="animal-detail">
       {notesLoadError && (
-        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "2px solid var(--d-danger-edge, #dc2626)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "var(--d-danger-fg, #7f1d1d)" }}>
           Notes could not be loaded, so safety alerts may be missing. Reload before handling this animal. ({notesLoadError})
         </div>
       )}
       {/* Popup alert modal for flagged notes */}
       {popupNotes.length > 0 && !popupDismissed && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div style={{ background: "#fff", borderRadius: 12, maxWidth: 560, width: "100%", maxHeight: "90vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
-            <div style={{ background: "#dc2626", color: "#fff", padding: "14px 20px", borderRadius: "12px 12px 0 0", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ background: "var(--d-surface, #fff)", borderRadius: 12, maxWidth: 560, width: "100%", maxHeight: "90vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
+            <div style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", padding: "14px 20px", borderRadius: "12px 12px 0 0", display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 22 }}>⚠️</span>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 800 }}>Alert — Important Note{popupNotes.length > 1 ? "s" : ""}</div>
@@ -807,20 +808,20 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             </div>
             <div style={{ padding: "16px 20px" }}>
               {popupNotes.map((n, i) => (
-                <div key={n.id} style={{ padding: "12px 14px", background: i % 2 === 0 ? "#fef2f2" : "#fffbeb", border: "1px solid #fca5a5", borderRadius: 8, marginBottom: i < popupNotes.length - 1 ? 10 : 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", lineHeight: 1.5, marginBottom: 6 }}>{n.text}</div>
-                  <div style={{ fontSize: 11, color: "#64748b" }}>
-                    <span className="badge" style={{ background: "#f1f5f9", color: "#475569", marginRight: 6 }}>{n.type}</span>
+                <div key={n.id} style={{ padding: "12px 14px", background: i % 2 === 0 ? "var(--d-danger-bg, #fef2f2)" : "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, marginBottom: i < popupNotes.length - 1 ? 10 : 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "var(--d-text, #0f172a)", lineHeight: 1.5, marginBottom: 6 }}>{n.text}</div>
+                  <div style={{ fontSize: 11, color: "var(--d-text-muted, #64748b)" }}>
+                    <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", marginRight: 6 }}>{n.type}</span>
                     {n.date} {n.time}
                   </div>
                 </div>
               ))}
             </div>
-            <div style={{ padding: "12px 20px 16px", borderTop: "1px solid #e5e7eb", textAlign: "center" }}>
+            <div style={{ padding: "12px 20px 16px", borderTop: "1px solid var(--d-border, #e5e7eb)", textAlign: "center" }}>
               <button
                 className="btn btn-primary"
                 onClick={() => setPopupDismissed(true)}
-                style={{ background: "#dc2626", borderColor: "#dc2626", padding: "10px 32px", fontSize: 14, fontWeight: 700 }}
+                style={{ background: "var(--d-danger-fill, #dc2626)", borderColor: "var(--d-danger-edge, #dc2626)", padding: "10px 32px", fontSize: 14, fontWeight: 700 }}
               >
                 Acknowledge &amp; Continue
               </button>
@@ -831,7 +832,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
       {/* Hold banner */}
       {animal.status === "Hold" && animal.hold_type && (
-        <div style={{ background: "#eff6ff", border: "1px solid #93c5fd", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "#1d4ed8", display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #93c5fd)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "var(--d-info-fg, #1d4ed8)", display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 18 }}>🔒</span>
           <div style={{ flex: 1 }}>
             <strong>{animal.hold_type}</strong>
@@ -845,13 +846,13 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       )}
 
       {saveError && (
-        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>{saveError}</div>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "2px solid var(--d-danger-edge, #dc2626)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "var(--d-danger-fg, #7f1d1d)" }}>{saveError}</div>
       )}
       <DeathRecordPanel animal={animal} onCorrected={(u) => { setAnimal(u); onUpdate(u); }} />
 
       {/* Historical record banner */}
       {isImported(animal) && (
-        <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "#92400e", display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, color: "var(--d-orange-fg, #92400e)", display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 18 }}>📦</span>
           <div>
             <strong>Historical Record</strong> — This animal was imported from ShelterBuddy. It is excluded from the active kennel view and dashboard counts but is fully accessible here for history and reporting.
@@ -868,21 +869,21 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             <h1 style={{ fontSize: 24, fontWeight: 800 }}>{animal.name}</h1>
             <StatusBadge status={animal.status} />
             {intakeHistory.length > 0 && (
-              <span style={{ background: "#fef3c7", color: "#92400e", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
+              <span className="pill" style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
                 {isInCareStatus(animal.status) ? `Return #${intakeHistory[0].intake_number} — Current` : `${intakeHistory.length} previous intake${intakeHistory.length !== 1 ? "s" : ""}`}
               </span>
             )}
-            {animal.sub_status && <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{animal.sub_status}</span>}
-            {animal.is_dangerous && <span style={{ background: "#fee2e2", color: "#dc2626", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>🚨 DANGEROUS</span>}
-            {animal.is_cruelty_case && <span style={{ background: "#fee2e2", color: "#dc2626", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>⚠️ CRUELTY CASE</span>}
+            {animal.sub_status && <span className="pill" style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{animal.sub_status}</span>}
+            {animal.is_dangerous && <span className="pill" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>🚨 DANGEROUS</span>}
+            {animal.is_cruelty_case && <span className="pill" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>⚠️ CRUELTY CASE</span>}
           </div>
           <div style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 2 }}>
             {animal.id} · {animal.species} · {animal.breed} · {daysInCare} days in care
           </div>
           {animal.status === "Transferred" && animal.transferred_to && (
-            <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 7, padding: "5px 12px", fontSize: 12 }}>
+            <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, background: "var(--d-purple-bg, #ede9fe)", border: "1px solid var(--d-purple-edge, #c4b5fd)", borderRadius: 7, padding: "5px 12px", fontSize: 12 }}>
               🚌 Transferred to <strong>{animal.transferred_to}</strong>
-              {animal.transfer_date && <span style={{ color: "#7c3aed" }}>on {animal.transfer_date}</span>}
+              {animal.transfer_date && <span style={{ color: "var(--d-purple-fg, #7c3aed)" }}>on {animal.transfer_date}</span>}
             </div>
           )}
         </div>
@@ -903,7 +904,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       {Object.keys(flags).filter((k) => flags[k]).length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
           {BEHAVIOR_FLAGS.filter((f) => flags[f.id]).map((f) => (
-            <span key={f.id} className="flag-chip" style={{ borderColor: f.color, background: `${f.color}20`, color: f.color }}>
+            <span key={f.id} className="flag-chip" style={{ borderColor: edgeColor(f.color), background: bgColor(`${f.color}20`), color: fgColor(f.color) }}>
               {f.icon} {f.label}
             </span>
           ))}
@@ -923,7 +924,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               {animal.photo_url ? (
                 <img src={animal.photo_url} alt={animal.name} style={{ width: "100%", aspectRatio: "1/1", borderRadius: 12, objectFit: "cover", border: "2px solid var(--border)" }} />
               ) : (
-                <div style={{ width: "100%", aspectRatio: "1/1", borderRadius: 12, background: "#f1f5f9", border: "2px dashed var(--border)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 14, color: "var(--text-muted)" }}>
+                <div style={{ width: "100%", aspectRatio: "1/1", borderRadius: 12, background: "var(--d-surface-alt, #f1f5f9)", border: "2px dashed var(--border)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 14, color: "var(--text-muted)" }}>
                   <span style={{ fontSize: 48 }}>{animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾"}</span>
                   <span style={{ fontSize: 11 }}>Drop photo here</span>
                 </div>
@@ -991,13 +992,13 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             )}
             {animal.status !== "Died in Care" && <button className="btn btn-secondary btn-sm" onClick={() => setShowKennelMove(true)}>📍 Move Kennel</button>}
             {!["Adopted", "Euthanized", "Died in Care", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
-              <button className="btn btn-sm" style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a" }} onClick={() => setShowAdoptionModal(true)}>🏡 Process Adoption</button>
+              <button className="btn btn-sm" style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)" }} onClick={() => setShowAdoptionModal(true)}>🏡 Process Adoption</button>
             )}
             {!["Adopted", "Euthanized", "Died in Care", "Foster", "Transferred", "Redeemed"].includes(animal.status) && (
-              <button className="btn btn-sm" style={{ background: "#0891b2", color: "#fff", borderColor: "#0891b2" }} onClick={() => setShowRedemptionWizard(true)}>🔑 Redeem to Owner</button>
+              <button className="btn btn-sm" style={{ background: "var(--d-info-fill, #0891b2)", color: "#fff", borderColor: "var(--d-info-edge, #0891b2)" }} onClick={() => setShowRedemptionWizard(true)}>🔑 Redeem to Owner</button>
             )}
             {animal.status === "Adopted" && (
-              <button className="btn btn-sm" style={{ background: "#f59e0b", color: "#fff", borderColor: "#f59e0b" }} onClick={() => setShowReturnModal(true)}>↩ Return Animal</button>
+              <button className="btn btn-sm" style={{ background: "var(--d-warning-fill, #f59e0b)", color: "#fff", borderColor: "var(--d-warning-edge, #f59e0b)" }} onClick={() => setShowReturnModal(true)}>↩ Return Animal</button>
             )}
             {!isDeceased(animal) && (
               <button className="btn btn-danger btn-sm" onClick={() => setShowEuthForm(true)}>☠ Euthanize</button>
@@ -1151,11 +1152,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     const detail = outcomeDetail(h.previous_outcome, h.previous_outcome_date);
                     return (
                       <div key={h.id}>
-                        <div style={{ border: "1px solid var(--border)", borderTop: "3px solid #b45309", borderRadius: 8, padding: "12px 16px", marginBottom: 8 }}>
+                        <div style={{ border: "1px solid var(--border)", borderTop: "3px solid var(--d-orange-edge, #b45309)", borderRadius: 8, padding: "12px 16px", marginBottom: 8 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                             <span style={{ fontWeight: 800, fontSize: 13 }}>INTAKE #{h.intake_number} — {formatDate(h.intake_date)}</span>
                             {(h.return_reason === "Cruelty Seizure" || h.return_reason === "Post-Adoption Return") && (
-                              <span style={{ background: "#fee2e2", color: "#dc2626", padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>⚠ FLAGGED</span>
+                              <span className="pill" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>⚠ FLAGGED</span>
                             )}
                           </div>
                           <div style={{ fontSize: 12, color: "var(--text-secondary)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
@@ -1176,7 +1177,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                           )}
                         </div>
                         {h.previous_outcome && (
-                          <div style={{ background: "#f8fafc", border: "1px solid var(--border-light)", borderRadius: 8, padding: "8px 16px", marginBottom: 8, fontSize: 12 }}>
+                          <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border-light)", borderRadius: 8, padding: "8px 16px", marginBottom: 8, fontSize: 12 }}>
                             <strong>OUTCOME:</strong> {h.previous_outcome}{h.previous_outcome_date ? ` — ${formatDate(h.previous_outcome_date)}` : ""}
                             {detail && <div style={{ color: "var(--text-secondary)", marginTop: 2 }}>{detail}</div>}
                           </div>
@@ -1186,7 +1187,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   })}
 
                   {/* Synthetic Intake #1 — the animal's original intake, which predates the animal_intake_history table */}
-                  <div style={{ border: "1px solid var(--border)", borderTop: "3px solid #64748b", borderRadius: 8, padding: "12px 16px" }}>
+                  <div style={{ border: "1px solid var(--border)", borderTop: "3px solid var(--d-border, #64748b)", borderRadius: 8, padding: "12px 16px" }}>
                     <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6 }}>INTAKE #1 — {formatDate(animal.intake_date)}</div>
                     <div style={{ fontSize: 12, color: "var(--text-secondary)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
                       {animal.intake_method && <div>Method: {animal.intake_method}</div>}
@@ -1227,9 +1228,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 {chipLookupResult !== null && (
                   <div style={{
                     marginTop: 6, padding: "8px 10px", borderRadius: 7, fontSize: 12,
-                    background: chipLookupResult.foundInRegistry ? "#fef3c7" : chipLookupResult.animalName ? "#f0fdf4" : "#f1f5f9",
-                    border: `1px solid ${chipLookupResult.foundInRegistry ? "#fbbf24" : chipLookupResult.animalName ? "#86efac" : "#e2e8f0"}`,
-                    color: chipLookupResult.foundInRegistry ? "#92400e" : "#374151",
+                    background: chipLookupResult.foundInRegistry ? "var(--d-warning-bg, #fef3c7)" : chipLookupResult.animalName ? "var(--d-success-bg, #f0fdf4)" : "var(--d-surface-alt, #f1f5f9)",
+                    border: `1px solid ${chipLookupResult.foundInRegistry ? "var(--d-warning-edge, #fbbf24)" : chipLookupResult.animalName ? "var(--d-success-edge, #86efac)" : "var(--d-border, #e2e8f0)"}`,
+                    color: chipLookupResult.foundInRegistry ? "var(--d-orange-fg, #92400e)" : "var(--d-text-secondary, #374151)",
                   }}>
                     {chipLookupResult.foundInRegistry ? (
                       <>
@@ -1283,9 +1284,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   onClick={() => toggleFlag(flag.id)}
                   className="flag-chip"
                   style={{
-                    borderColor: flags[flag.id] ? flag.color : "#e2e8f0",
-                    background: flags[flag.id] ? `${flag.color}20` : "#fff",
-                    color: flags[flag.id] ? flag.color : "var(--text-muted)",
+                    borderColor: flags[flag.id] ? edgeColor(flag.color) : "var(--d-border, #e2e8f0)",
+                    background: flags[flag.id] ? bgColor(`${flag.color}20`) : "var(--d-surface, #fff)",
+                    color: flags[flag.id] ? fgColor(flag.color) : "var(--text-muted)",
                   }}
                 >
                   {flag.icon} {flag.label}
@@ -1300,9 +1301,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               <button className="btn btn-primary btn-sm" onClick={() => setShowAddMed(!showAddMed)}>+ Add Medical Record</button>
             </div>
             {showAddMed && (
-              <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: 14, marginBottom: 12 }}>
+              <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 8, padding: 14, marginBottom: 12 }}>
                 {medSaved && (
-                  <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, padding: "8px 12px", marginBottom: 10, fontSize: 13, color: "#15803d", fontWeight: 600 }}>
+                  <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, padding: "8px 12px", marginBottom: 10, fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>
                     ✓ Medical record added
                   </div>
                 )}
@@ -1335,7 +1336,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                         placeholder="Search medication library…"
                       />
                       {medMedName.trim() && (
-                        <div style={{ fontSize: 11, color: "#0369a1", marginTop: 3 }}>
+                        <div style={{ fontSize: 11, color: "var(--d-info-fg, #0369a1)", marginTop: 3 }}>
                           Saves as record name (overrides category above)
                         </div>
                       )}
@@ -1363,8 +1364,8 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 </div>
                 {/* Diagnostic test result fields */}
                 {isDiagnosticTest(medType) && (
-                  <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 7, padding: "10px 12px", marginBottom: 10 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#15803d", marginBottom: 8, letterSpacing: 0.5 }}>🔬 Test Result</div>
+                  <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 7, padding: "10px 12px", marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--d-success-fg, #15803d)", marginBottom: 8, letterSpacing: 0.5 }}>🔬 Test Result</div>
                     <div className="grid-2">
                       <div className="form-group">
                         <label className="form-label">Result</label>
@@ -1379,8 +1380,8 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     </div>
                   </div>
                 )}
-                <div style={{ borderTop: "1px solid #bae6fd", margin: "8px 0 10px", paddingTop: 10 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#0369a1", marginBottom: 8, letterSpacing: 0.5 }}>Additional Details</div>
+                <div style={{ borderTop: "1px solid var(--d-info-edge, #bae6fd)", margin: "8px 0 10px", paddingTop: 10 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--d-info-fg, #0369a1)", marginBottom: 8, letterSpacing: 0.5 }}>Additional Details</div>
                   <div className="grid-2">
                     <div className="form-group">
                       <label className="form-label">Lot Number</label>
@@ -1420,23 +1421,23 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 </div>
                 {/* IDEXX ordering toggle — shown for diagnostic tests when IDEXX is configured */}
                 {isDiagnosticTest(medType) && (idexxEnabled || IS_DEMO) && (
-                  <div style={{ background: "#eff6ff", border: "1px solid #93c5fd", borderRadius: 7, padding: "10px 12px", marginBottom: 10 }}>
+                  <div style={{ background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #93c5fd)", borderRadius: 7, padding: "10px 12px", marginBottom: 10 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: medIdexxOrder ? 8 : 0 }}>
-                      <div style={{ background: "#1a3a6b", color: "#fff", borderRadius: 5, padding: "2px 8px", fontSize: 11, fontWeight: 800 }}>IDEXX</div>
+                      <div style={{ background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", borderRadius: 5, padding: "2px 8px", fontSize: 11, fontWeight: 800 }}>IDEXX</div>
                       <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>Order via IDEXX VetConnect PLUS</span>
-                      {IS_DEMO && <span style={{ fontSize: 10, color: "#b45309", background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 4, padding: "1px 6px", fontWeight: 700 }}>DEMO</span>}
+                      {IS_DEMO && <span style={{ fontSize: 10, color: "var(--d-orange-fg, #b45309)", background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 4, padding: "1px 6px", fontWeight: 700 }}>DEMO</span>}
                       <button
                         type="button"
                         onClick={() => setMedIdexxOrder((v) => !v)}
-                        style={{ padding: "4px 14px", borderRadius: 20, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12, background: medIdexxOrder ? "#1a3a6b" : "#e2e8f0", color: medIdexxOrder ? "#fff" : "#64748b", transition: "all 0.15s" }}
+                        style={{ padding: "4px 14px", borderRadius: 20, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12, background: medIdexxOrder ? "var(--d-navy-fill, #1a3a6b)" : "var(--d-neutral-bg, #e2e8f0)", color: medIdexxOrder ? "#fff" : "var(--d-text-muted, #64748b)", transition: "all 0.15s" }}
                       >
                         {medIdexxOrder ? "ON" : "OFF"}
                       </button>
                     </div>
                     {medIdexxOrder && (
-                      <div style={{ fontSize: 12, color: "#1e40af" }}>
+                      <div style={{ fontSize: 12, color: "var(--d-info-fg, #1e40af)" }}>
                         {getIdexxTestCode(medType) ? (
-                          <span>Test code: <code style={{ background: "#dbeafe", padding: "1px 5px", borderRadius: 3 }}>{getIdexxTestCode(medType)}</code> — will be sent to IDEXX on save{IS_DEMO ? " (simulated)" : ""}</span>
+                          <span>Test code: <code style={{ background: "var(--d-info-bg, #dbeafe)", padding: "1px 5px", borderRadius: 3 }}>{getIdexxTestCode(medType)}</code> — will be sent to IDEXX on save{IS_DEMO ? " (simulated)" : ""}</span>
                         ) : (
                           <div>
                             <div style={{ marginBottom: 4 }}>No automatic code for this test type — enter manually:</div>
@@ -1449,18 +1450,18 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                             />
                           </div>
                         )}
-                        {IS_DEMO && <div style={{ marginTop: 4, color: "#92400e", fontSize: 11 }}>Demo: result will auto-populate after ~30 seconds to simulate the workflow.</div>}
+                        {IS_DEMO && <div style={{ marginTop: 4, color: "var(--d-orange-fg, #92400e)", fontSize: 11 }}>Demo: result will auto-populate after ~30 seconds to simulate the workflow.</div>}
                       </div>
                     )}
                   </div>
                 )}
                 {medErr && (
-                  <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "#dc2626", lineHeight: 1.5 }}>
+                  <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "var(--d-danger-fg, #dc2626)", lineHeight: 1.5 }}>
                     ⚠️ {medErr}
                   </div>
                 )}
                 {idexxOrderErr && (
-                  <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 7, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "#c2410c", lineHeight: 1.5 }}>
+                  <div style={{ background: "var(--d-warning-bg, #fff7ed)", border: "1px solid var(--d-orange-edge, #fed7aa)", borderRadius: 7, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "var(--d-orange-fg, #c2410c)", lineHeight: 1.5 }}>
                     ⚠️ {idexxOrderErr}
                   </div>
                 )}
@@ -1469,7 +1470,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     {medSaving ? "Saving…" : medSaved ? "✓ Saved" : idexxOrdering ? "Ordering…" : "Save Record"}
                   </button>
                   <button className="btn btn-ghost btn-sm" onClick={() => { setShowAddMed(false); setMedErr(""); setIdexxOrderErr(""); }}>Cancel</button>
-                  {idexxOrdering && <span style={{ fontSize: 12, color: "#1a3a6b", fontWeight: 600 }}>Sending to IDEXX…</span>}
+                  {idexxOrdering && <span style={{ fontSize: 12, color: "var(--d-heading, #1a3a6b)", fontWeight: 600 }}>Sending to IDEXX…</span>}
                 </div>
               </div>
             )}
@@ -1478,14 +1479,14 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               const scheduled = animalMed.filter((m) => !m.status || m.status === "Scheduled" || m.status === "Pending");
               if (!scheduled.length) return null;
               return (
-                <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 12 }}>
                   <span style={{ fontSize: 18 }}>🕐</span>
-                  <div style={{ flex: 1, fontSize: 13, color: "#92400e", fontWeight: 600 }}>
+                  <div style={{ flex: 1, fontSize: 13, color: "var(--d-orange-fg, #92400e)", fontWeight: 600 }}>
                     {scheduled.length} vaccine{scheduled.length !== 1 ? "s" : ""} scheduled but not yet confirmed as given
                   </div>
                   <button
                     className="btn btn-sm"
-                    style={{ background: "#d97706", color: "#fff", borderColor: "#d97706" }}
+                    style={{ background: "var(--d-orange-fill, #d97706)", color: "#fff", borderColor: "var(--d-orange-edge, #d97706)" }}
                     onClick={handleBatchConfirmAll}
                     disabled={batchConfirming}
                   >
@@ -1497,7 +1498,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
             {/* Vaccine confirm card */}
             {confirmVaccine && (
-              <div style={{ background: confirmVaccine.action === "administered" ? "#f0fdf4" : confirmVaccine.action === "declined" ? "#fee2e2" : "#f1f5f9", border: `1px solid ${confirmVaccine.action === "administered" ? "#86efac" : confirmVaccine.action === "declined" ? "#fca5a5" : "#cbd5e1"}`, borderRadius: 8, padding: "14px 16px", marginBottom: 12 }}>
+              <div style={{ background: confirmVaccine.action === "administered" ? "var(--d-success-bg, #f0fdf4)" : confirmVaccine.action === "declined" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-surface-alt, #f1f5f9)", border: `1px solid ${confirmVaccine.action === "administered" ? "var(--d-success-edge, #86efac)" : confirmVaccine.action === "declined" ? "var(--d-danger-edge, #fca5a5)" : "var(--d-border, #cbd5e1)"}`, borderRadius: 8, padding: "14px 16px", marginBottom: 12 }}>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>
                   {confirmVaccine.action === "administered" ? "✅ Confirm Vaccine Given" : confirmVaccine.action === "declined" ? "❌ Decline Vaccine" : "— Skip Vaccine"}
                   {" — "}<span style={{ fontWeight: 400 }}>{confirmVaccine.record.description}</span>
@@ -1540,7 +1541,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     className="btn btn-sm"
-                    style={{ background: confirmVaccine.action === "administered" ? "#16a34a" : confirmVaccine.action === "declined" ? "#dc2626" : "#64748b", color: "#fff" }}
+                    style={{ background: confirmVaccine.action === "administered" ? "var(--d-success-fill, #16a34a)" : confirmVaccine.action === "declined" ? "var(--d-danger-fill, #dc2626)" : "var(--d-neutral-fill, #64748b)", color: "#fff" }}
                     onClick={handleConfirmVaccine}
                     disabled={confirmSaving}
                   >
@@ -1565,11 +1566,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     // Status icon — only for non-diagnostic records
                     const statusIcon = isDiag ? null : (() => {
                       const s = m.status;
-                      if (s === "Administered" || s === "Completed") return <span title="Administered" style={{ color: "#16a34a", fontSize: 14 }}>✅</span>;
-                      if (!s || s === "Scheduled" || s === "Pending") return <span title="Scheduled — not yet confirmed as given" style={{ color: "#d97706", fontSize: 14 }}>🕐</span>;
-                      if (s === "Declined") return <span title="Declined" style={{ color: "#dc2626", fontSize: 14 }}>❌</span>;
-                      if (s === "Skipped") return <span title="Skipped" style={{ color: "#94a3b8", fontSize: 13 }}>—</span>;
-                      if (s === "Overdue") return <span title="Overdue" style={{ color: "#dc2626", fontSize: 14 }}>⚠️</span>;
+                      if (s === "Administered" || s === "Completed") return <span title="Administered" style={{ color: "var(--d-success-fg, #16a34a)", fontSize: 14 }}>✅</span>;
+                      if (!s || s === "Scheduled" || s === "Pending") return <span title="Scheduled — not yet confirmed as given" style={{ color: "var(--d-orange-fg, #d97706)", fontSize: 14 }}>🕐</span>;
+                      if (s === "Declined") return <span title="Declined" style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 14 }}>❌</span>;
+                      if (s === "Skipped") return <span title="Skipped" style={{ color: "var(--d-text-muted, #94a3b8)", fontSize: 13 }}>—</span>;
+                      if (s === "Overdue") return <span title="Overdue" style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 14 }}>⚠️</span>;
                       return null;
                     })();
 
@@ -1584,7 +1585,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                       };
                       const c = cfg[r] || cfg.Pending;
                       return (
-                        <span style={{ background: c.bg, color: c.color, border: `1px solid ${c.border}`, borderRadius: 10, padding: "2px 8px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
+                        <span style={{ background: bgColor(c.bg), color: fgColor(c.color), border: `1px solid ${edgeColor(c.border)}`, borderRadius: 10, padding: "2px 8px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
                           {r === "Positive" ? "🔴 " : r === "Negative" ? "🟢 " : r === "Inconclusive" ? "🟡 " : "⬜ "}{r}
                         </span>
                       );
@@ -1595,19 +1596,19 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                       : (isScheduled ? "#fffbeb" : undefined);
 
                     return (
-                      <tr key={m.id} style={{ background: rowBg }}>
+                      <tr key={m.id} style={{ background: bgColor(rowBg) }}>
                         <td style={{ textAlign: "center", paddingRight: 4 }}>
                           {isDiag ? <span title="Diagnostic Test" style={{ fontSize: 14 }}>🔬</span> : statusIcon}
                         </td>
-                        <td><span className="badge" style={{ background: isDiag ? "#f3e8ff" : "#e0f2fe", color: isDiag ? "#7c3aed" : "#0369a1" }}>{m.type}</span></td>
+                        <td><span className="badge" style={{ background: isDiag ? "var(--d-purple-bg, #f3e8ff)" : "var(--d-info-bg, #e0f2fe)", color: isDiag ? "var(--d-purple-fg, #7c3aed)" : "var(--d-info-fg, #0369a1)" }}>{m.type}</span></td>
                         <td style={{ fontWeight: isScheduled ? 700 : 600 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <span>{m.description}</span>
                             {m.idexx_order_id && (
-                              <span style={{ background: "#1a3a6b", color: "#fff", borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 800, letterSpacing: 0.3 }}>IDEXX</span>
+                              <span style={{ background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", borderRadius: 4, padding: "1px 6px", fontSize: 10, fontWeight: 800, letterSpacing: 0.3 }}>IDEXX</span>
                             )}
                             {m.idexx_status === "Pending" && (
-                              <span style={{ background: "#fef3c7", color: "#92400e", border: "1px solid #fde68a", borderRadius: 8, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
+                              <span style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
                                 ⏳ Awaiting Results
                               </span>
                             )}
@@ -1615,13 +1616,13 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                               <button
                                 type="button"
                                 onClick={() => setExpandedIdexx(expandedIdexx === m.id ? null : m.id)}
-                                style={{ background: "#eff6ff", color: "#1d4ed8", border: "1px solid #93c5fd", borderRadius: 8, padding: "1px 7px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
+                                style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", border: "1px solid var(--d-info-edge, #93c5fd)", borderRadius: 8, padding: "1px 7px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
                               >
                                 {expandedIdexx === m.id ? "▲ Hide Report" : "▼ View Report"}
                               </button>
                             )}
                             {IS_DEMO && m.idexx_status === "Resulted" && (
-                              <span style={{ background: "#fef3c7", color: "#92400e", borderRadius: 4, padding: "1px 6px", fontSize: 9, fontWeight: 700 }}>DEMO</span>
+                              <span className="pill" style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", borderRadius: 4, padding: "1px 6px", fontSize: 9, fontWeight: 700 }}>DEMO</span>
                             )}
                           </div>
                           {isDiag && <div style={{ marginTop: 3 }}>{testResultBadge}</div>}
@@ -1631,7 +1632,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                             </div>
                           )}
                           {isDiag && m.tested_by && <div style={{ fontSize: 10, color: "var(--text-muted)" }}>Tested by {m.tested_by}</div>}
-                          {isScheduled && <div style={{ fontSize: 10, color: "#d97706", fontWeight: 600 }}>Not yet confirmed as given</div>}
+                          {isScheduled && <div style={{ fontSize: 10, color: "var(--d-orange-fg, #d97706)", fontWeight: 600 }}>Not yet confirmed as given</div>}
                           {m.updated_by && !isScheduled
                             ? <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 400 }}>Edited by {m.updated_by}{m.updated_at ? ` · ${formatDate(m.updated_at.slice(0, 10))}` : ""}</div>
                             : m.updated_at && !isScheduled
@@ -1640,11 +1641,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                           }
                           {/* Expandable IDEXX result panel */}
                           {expandedIdexx === m.id && m.idexx_result_data && (
-                            <div style={{ marginTop: 8, background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 6, padding: "10px 12px", fontSize: 12 }}>
-                              <div style={{ fontWeight: 700, color: "#0369a1", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
-                                <span style={{ background: "#1a3a6b", color: "#fff", borderRadius: 4, padding: "1px 6px", fontSize: 10 }}>IDEXX</span>
+                            <div style={{ marginTop: 8, background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 6, padding: "10px 12px", fontSize: 12 }}>
+                              <div style={{ fontWeight: 700, color: "var(--d-info-fg, #0369a1)", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                                <span style={{ background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", borderRadius: 4, padding: "1px 6px", fontSize: 10 }}>IDEXX</span>
                                 Full Result Report
-                                {IS_DEMO && <span style={{ background: "#fef3c7", color: "#92400e", borderRadius: 4, padding: "1px 5px", fontSize: 9, fontWeight: 700 }}>DEMO — Simulated IDEXX Result</span>}
+                                {IS_DEMO && <span className="pill" style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", borderRadius: 4, padding: "1px 5px", fontSize: 9, fontWeight: 700 }}>DEMO — Simulated IDEXX Result</span>}
                               </div>
                               {m.idexx_resulted_at && (
                                 <div style={{ color: "var(--text-muted)", marginBottom: 6 }}>
@@ -1654,7 +1655,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                               {Array.isArray((m.idexx_result_data as Record<string, unknown>).panels) && (
                                 <table style={{ width: "100%", fontSize: 11, borderCollapse: "collapse" }}>
                                   <thead>
-                                    <tr style={{ background: "#e0f2fe" }}>
+                                    <tr style={{ background: "var(--d-info-bg, #e0f2fe)" }}>
                                       <th style={{ padding: "4px 8px", textAlign: "left" }}>Panel</th>
                                       <th style={{ padding: "4px 8px", textAlign: "left" }}>Result</th>
                                       <th style={{ padding: "4px 8px", textAlign: "left" }}>Note</th>
@@ -1662,9 +1663,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                                   </thead>
                                   <tbody>
                                     {((m.idexx_result_data as Record<string, unknown>).panels as Array<{ name: string; result: string; note?: string }>).map((p, i) => (
-                                      <tr key={i} style={{ borderTop: "1px solid #bae6fd" }}>
+                                      <tr key={i} style={{ borderTop: "1px solid var(--d-info-edge, #bae6fd)" }}>
                                         <td style={{ padding: "4px 8px" }}>{p.name}</td>
-                                        <td style={{ padding: "4px 8px", fontWeight: 700, color: p.result === "POSITIVE" ? "#dc2626" : p.result === "NEGATIVE" ? "#15803d" : "#b45309" }}>{p.result}</td>
+                                        <td style={{ padding: "4px 8px", fontWeight: 700, color: p.result === "POSITIVE" ? "var(--d-danger-fg, #dc2626)" : p.result === "NEGATIVE" ? "var(--d-success-fg, #15803d)" : "var(--d-orange-fg, #b45309)" }}>{p.result}</td>
                                         <td style={{ padding: "4px 8px", color: "var(--text-muted)" }}>{p.note || "—"}</td>
                                       </tr>
                                     ))}
@@ -1681,7 +1682,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                         </td>
                         <td style={{ fontSize: 12 }}>{formatDate(m.date)}</td>
                         <td style={{ fontSize: 12 }}>{m.vet || (isDiag ? m.tested_by : undefined) || "—"}</td>
-                        <td style={{ fontSize: 12, color: m.next_due && new Date(m.next_due) < new Date() ? "#dc2626" : "var(--text-secondary)" }}>
+                        <td style={{ fontSize: 12, color: m.next_due && new Date(m.next_due) < new Date() ? "var(--d-danger-fg, #dc2626)" : "var(--text-secondary)" }}>
                           {m.next_due ? formatDate(m.next_due) : "—"}
                         </td>
                         <td>
@@ -1690,19 +1691,19 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                               <>
                                 <button
                                   className="btn btn-sm"
-                                  style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a", fontSize: 11, padding: "3px 8px" }}
+                                  style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)", fontSize: 11, padding: "3px 8px" }}
                                   onClick={() => openConfirm(m, "administered")}
                                   title="Confirm vaccine was given"
                                 >✓ Given</button>
                                 <button
                                   className="btn btn-sm"
-                                  style={{ background: "#fee2e2", color: "#dc2626", borderColor: "#fca5a5", fontSize: 11, padding: "3px 7px" }}
+                                  style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", borderColor: "var(--d-danger-edge, #fca5a5)", fontSize: 11, padding: "3px 7px" }}
                                   onClick={() => openConfirm(m, "declined")}
                                   title="Mark as declined"
                                 >✗</button>
                                 <button
                                   className="btn btn-sm"
-                                  style={{ background: "#f1f5f9", color: "#64748b", borderColor: "#cbd5e1", fontSize: 11, padding: "3px 7px" }}
+                                  style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-muted, #64748b)", borderColor: "var(--d-border, #cbd5e1)", fontSize: 11, padding: "3px 7px" }}
                                   onClick={() => openConfirm(m, "skipped")}
                                   title="Mark as skipped"
                                 >—</button>
@@ -1739,26 +1740,26 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 <select className="form-select" value={noteType} onChange={(e) => setNoteType(e.target.value)} style={{ maxWidth: 160, fontSize: 12 }}>
                   {["General", "Medical", "Behavioral", "Intake", "Adoption", "Administrative"].map((t) => <option key={t}>{t}</option>)}
                 </select>
-                <label style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", fontSize: 12, color: notePopup ? "#b45309" : "var(--text-secondary)", fontWeight: notePopup ? 700 : 400, background: notePopup ? "#fef3c7" : "transparent", border: notePopup ? "1px solid #fde68a" : "1px solid transparent", borderRadius: 6, padding: "3px 10px" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", fontSize: 12, color: notePopup ? "var(--d-orange-fg, #b45309)" : "var(--text-secondary)", fontWeight: notePopup ? 700 : 400, background: notePopup ? "var(--d-warning-bg, #fef3c7)" : "transparent", border: notePopup ? "1px solid var(--d-warning-edge, #fde68a)" : "1px solid transparent", borderRadius: 6, padding: "3px 10px" }}>
                   <input type="checkbox" checked={notePopup} onChange={(e) => setNotePopup(e.target.checked)} />
                   ⚠️ Popup alert
                 </label>
                 <button className="btn btn-primary btn-sm" onClick={handleAddNote} disabled={noteSaving || !newNote.trim()}>{noteSaving ? "Saving…" : "Add Note"}</button>
               </div>
-              {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "#dc2626" }}>{noteError}</div>}
+              {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>{noteError}</div>}
             </div>
             {sortedNotes.map((n) => (
-              <div key={n.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)", background: n.popup ? "#fffbeb" : undefined, marginLeft: n.popup ? -8 : 0, marginRight: n.popup ? -8 : 0, paddingLeft: n.popup ? 8 : 0, paddingRight: n.popup ? 8 : 0, borderLeft: n.popup ? "3px solid #f59e0b" : undefined }}>
+              <div key={n.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)", background: n.popup ? "var(--d-warning-bg, #fffbeb)" : undefined, marginLeft: n.popup ? -8 : 0, marginRight: n.popup ? -8 : 0, paddingLeft: n.popup ? 8 : 0, paddingRight: n.popup ? 8 : 0, borderLeft: n.popup ? "3px solid var(--d-warning-edge, #f59e0b)" : undefined }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 6 }}>
                   <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
-                    <span className="badge" style={{ background: "#f1f5f9", color: "#475569" }}>{n.type}</span>
-                    {n.popup && <span style={{ background: "#fee2e2", color: "#dc2626", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 8, border: "1px solid #fca5a5" }}>POPUP ALERT</span>}
+                    <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" }}>{n.type}</span>
+                    {n.popup && <span style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 8, border: "1px solid var(--d-danger-edge, #fca5a5)" }}>POPUP ALERT</span>}
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                     <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{n.date} {n.time}</span>
                     <button
                       className="btn btn-ghost btn-sm"
-                      style={{ fontSize: 10, padding: "1px 6px", color: n.popup ? "#f59e0b" : "var(--text-muted)" }}
+                      style={{ fontSize: 10, padding: "1px 6px", color: n.popup ? "var(--d-warning-fg, #f59e0b)" : "var(--text-muted)" }}
                       onClick={() => handleToggleNotePopup(n.id, !!n.popup)}
                       title={n.popup ? "Remove popup alert" : "Set as popup alert"}
                     >{n.popup ? "🔔" : "🔕"}</button>
@@ -1772,7 +1773,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
 
           {/* Kennel History */}
           {kennelMovesError && (
-            <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, padding: "8px 12px", marginBottom: 10, fontSize: 12, fontWeight: 700, color: "#7f1d1d" }}>
+            <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", borderRadius: 8, padding: "8px 12px", marginBottom: 10, fontSize: 12, fontWeight: 700, color: "var(--d-danger-fg, #7f1d1d)" }}>
               Kennel history could not be loaded. This does not mean there is none. ({kennelMovesError})
             </div>
           )}
@@ -1811,10 +1812,10 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                       </a>
                       <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{lp.person?.phone || "—"}{lp.person?.email ? ` · ${lp.person.email}` : ""}</div>
                     </div>
-                    <span className="badge" style={{ background: "#e0f2fe", color: "#0369a1", fontSize: 11 }}>{lp.role}</span>
+                    <span className="badge" style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)", fontSize: 11 }}>{lp.role}</span>
                     <button
                       className="btn btn-ghost btn-sm"
-                      style={{ fontSize: 11, color: "#dc2626" }}
+                      style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }}
                       onClick={async () => { await unlinkAnimalFromPerson(animal.id, lp.person_id); setLinkedPeople((prev) => prev.filter((x) => x.person_id !== lp.person_id)); }}
                     >
                       Unlink
@@ -1831,7 +1832,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               <button className="btn btn-primary btn-sm" onClick={() => setShowDocUpload(!showDocUpload)}>📎 Attach Document</button>
             </div>
             {showDocUpload && (
-              <div style={{ background: "#faf5ff", border: "1px solid #d8b4fe", borderRadius: 8, padding: 14, marginBottom: 12 }}>
+              <div style={{ background: "var(--d-purple-bg, #faf5ff)", border: "1px solid var(--d-purple-edge, #d8b4fe)", borderRadius: 8, padding: 14, marginBottom: 12 }}>
                 <div className="grid-2">
                   <div className="form-group" style={{ gridColumn: "1 / -1" }}>
                     <label className="form-label">File *</label>
@@ -1846,7 +1847,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--bg-muted)", borderRadius: 8 }}>
                         <span style={{ fontSize: 18 }}>{docFile.type.startsWith("image/") ? "🖼️" : "📄"}</span>
                         <span style={{ fontSize: 12, fontWeight: 600, flex: 1 }}>{docFile.name}</span>
-                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => setDocFile(null)}>✕</button>
+                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setDocFile(null)}>✕</button>
                       </div>
                     )}
                   </div>
@@ -1892,11 +1893,11 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                         </button>
                         {d.file_size && <span style={{ color: "var(--text-muted)", fontSize: 11, marginLeft: 6 }}>({Math.round(d.file_size / 1024)}KB)</span>}
                       </td>
-                      <td><span className="badge" style={{ background: "#ede9fe", color: "#7c3aed" }}>{d.category || "General"}</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #7c3aed)" }}>{d.category || "General"}</span></td>
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{d.notes || "—"}</td>
                       <td style={{ fontSize: 11, color: "var(--text-muted)" }}>{d.created_at ? new Date(d.created_at).toLocaleDateString() : "—"}</td>
                       <td>
-                        <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", fontSize: 11 }} onClick={() => handleDeleteDoc(d)}>🗑</button>
+                        <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 11 }} onClick={() => handleDeleteDoc(d)}>🗑</button>
                       </td>
                     </tr>
                   ))}
@@ -1946,7 +1947,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 <tbody>
                   {animalForms.map((f) => (
                     <tr key={f.id}>
-                      <td><span className="badge" style={{ background: "#f0fdfa", color: "#0f766e" }}>{f.form_type.replace(/_/g, " ")}</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-teal-bg, #f0fdfa)", color: "var(--d-teal-fg, #0f766e)" }}>{f.form_type.replace(/_/g, " ")}</span></td>
                       <td style={{ fontSize: 12, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {(f.form_data as Record<string, unknown>).printed_name as string ||
                           [(f.form_data as Record<string, unknown>).adopter_first, (f.form_data as Record<string, unknown>).adopter_last].filter(Boolean).join(" ") ||
@@ -1986,7 +1987,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                         <tr key={r.id} style={{ cursor: "pointer" }} onClick={() => { setViewingReceipt(r); setViewingReceiptIsFresh(false); }}>
                           <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 700 }}>{r.receipt_number}</td>
                           <td>
-                            <span style={{ fontSize: 11, background: "#ede9fe", color: "#7c3aed", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>
+                            <span className="pill" style={{ fontSize: 11, background: "var(--d-purple-bg, #ede9fe)", color: "var(--d-purple-fg, #7c3aed)", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>
                               {r.departure_type}
                             </span>
                           </td>
@@ -2002,9 +2003,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                                 👁 View
                               </button>
                               {r.departure_type === "Adoption" ? (
-                                <ReprintReceiptButton receipt={r} className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "#7c3aed", borderColor: "#7c3aed" }} />
+                                <ReprintReceiptButton receipt={r} className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "var(--d-purple-fill, #7c3aed)", borderColor: "var(--d-purple-edge, #7c3aed)" }} />
                               ) : (
-                                <button className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "#7c3aed", borderColor: "#7c3aed" }} onClick={() => printDepartureReceipt(r)}>
+                                <button className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "var(--d-purple-fill, #7c3aed)", borderColor: "var(--d-purple-edge, #7c3aed)" }} onClick={() => printDepartureReceipt(r)}>
                                   🖨 Print
                                 </button>
                               )}
@@ -2017,7 +2018,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 )}
                 {adoptionRecords.length > 0 && (
                   <div style={{ marginTop: departureReceipts.length > 0 ? 16 : 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "#7c3aed", marginBottom: 6 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--d-purple-fg, #7c3aed)", marginBottom: 6 }}>
                       Adoption Records
                     </div>
                     <table className="data-table">
@@ -2049,7 +2050,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                                     <button className="btn btn-secondary btn-sm" style={{ fontSize: 12, padding: "4px 10px" }} onClick={() => { setViewingReceipt(linked); setViewingReceiptIsFresh(false); }}>
                                       👁 View
                                     </button>
-                                    <ReprintReceiptButton receipt={linked} className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "#7c3aed", borderColor: "#7c3aed" }} />
+                                    <ReprintReceiptButton receipt={linked} className="btn btn-primary btn-sm" style={{ fontSize: 12, padding: "4px 10px", background: "var(--d-purple-fill, #7c3aed)", borderColor: "var(--d-purple-edge, #7c3aed)" }} />
                                   </div>
                                 ) : (
                                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>No receipt</span>
@@ -2132,7 +2133,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 4 }}>
                         <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: 12, color: "var(--teal)" }}>{link.dispatch_call_id}</span>
                         <span style={{ fontWeight: 700, fontSize: 13 }}>{c?.type || "—"}</span>
-                        <span className="badge" style={{ fontSize: 10, background: "#e0f2fe", color: "#0369a1" }}>{link.role}</span>
+                        <span className="badge" style={{ fontSize: 10, background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)" }}>{link.role}</span>
                         {c?.status && <span className="badge" style={{ fontSize: 10 }}>{c.status}</span>}
                       </div>
                       <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>
@@ -2188,7 +2189,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 <div key={lic.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border-light)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontWeight: 700, fontSize: 14, fontFamily: "monospace" }}>{lic.license_number}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: expired ? "#fee2e2" : expiring ? "#fef3c7" : "#dcfce7", color: expired ? "#b91c1c" : expiring ? "#92400e" : "#15803d" }}>
+                    <span className="pill" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: expired ? "var(--d-danger-bg, #fee2e2)" : expiring ? "var(--d-warning-bg, #fef3c7)" : "var(--d-success-bg, #dcfce7)", color: expired ? "var(--d-danger-fg, #b91c1c)" : expiring ? "var(--d-orange-fg, #92400e)" : "var(--d-success-fg, #15803d)" }}>
                       {expired ? "Expired" : expiring ? "Expiring Soon" : "Active"}
                     </span>
                   </div>
@@ -2213,14 +2214,14 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               <div style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 padding: "14px 16px", borderRadius: 10,
-                background: animal.show_on_website ? "#dcfce7" : "#f1f5f9",
-                border: `1px solid ${animal.show_on_website ? "#86efac" : "#e2e8f0"}`,
+                background: animal.show_on_website ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)",
+                border: `1px solid ${animal.show_on_website ? "var(--d-success-edge, #86efac)" : "var(--d-border, #e2e8f0)"}`,
               }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14, color: animal.show_on_website ? "#166534" : "#374151" }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: animal.show_on_website ? "var(--d-success-fg, #166534)" : "var(--d-text-secondary, #374151)" }}>
                     {animal.show_on_website ? "✅ Showing on Public Website" : "⬜ Hidden from Public Website"}
                   </div>
-                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)", marginTop: 2 }}>
                     {animal.show_on_website
                       ? "Visible at /available-animals — toggle off to hide"
                       : "Toggle on to list this animal for adoption on the public page"}
@@ -2230,14 +2231,14 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   onClick={() => save({ show_on_website: !animal.show_on_website })}
                   style={{
                     width: 52, height: 28, borderRadius: 14, border: "none", cursor: "pointer", flexShrink: 0,
-                    background: animal.show_on_website ? "#16a34a" : "#cbd5e1",
+                    background: animal.show_on_website ? "var(--d-success-fill, #16a34a)" : "var(--d-neutral-bg, #cbd5e1)",
                     position: "relative", transition: "background 0.2s",
                   }}
                   aria-label="Toggle public website visibility"
                 >
                   <span style={{
                     position: "absolute", top: 3, left: animal.show_on_website ? 27 : 3,
-                    width: 22, height: 22, borderRadius: 11, background: "#fff",
+                    width: 22, height: 22, borderRadius: 11, background: "var(--d-surface, #fff)",
                     boxShadow: "0 1px 3px rgba(0,0,0,0.2)", transition: "left 0.2s",
                     display: "block",
                   }} />
@@ -2245,7 +2246,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               </div>
 
               {animal.show_on_website && (
-                <div style={{ padding: "8px 12px", background: "#fef3c7", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12, color: "#92400e" }}>
+                <div style={{ padding: "8px 12px", background: "var(--d-warning-bg, #fef3c7)", borderRadius: 8, border: "1px solid var(--d-warning-edge, #fcd34d)", fontSize: 12, color: "var(--d-orange-fg, #92400e)" }}>
                   ⚡ Automatically hidden when status changes to Adopted, Transferred, Euthanized, or Redeemed
                 </div>
               )}
@@ -2256,7 +2257,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   href={`/available-animals/${animal.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", background: "#0f2942", color: "#fff", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", background: "var(--d-navy-fill, #0f2942)", color: "#fff", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
                 >
                   👁 Preview Public Page
                 </a>
@@ -2301,12 +2302,12 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                           alt=""
                           style={{
                             width: "100%", height: "100%", objectFit: "cover", borderRadius: 8,
-                            border: isFeatured ? "3px solid #1a8a8a" : "2px solid var(--border)",
+                            border: isFeatured ? "3px solid var(--d-teal-edge, #1a8a8a)" : "2px solid var(--border)",
                             display: "block",
                           }}
                         />
                         {isFeatured && (
-                          <span style={{ position: "absolute", bottom: 4, left: 4, background: "#1a8a8a", color: "#fff", fontSize: 9, fontWeight: 800, padding: "2px 5px", borderRadius: 4, letterSpacing: "0.04em" }}>
+                          <span style={{ position: "absolute", bottom: 4, left: 4, background: "var(--d-teal-fill, #1a8a8a)", color: "#fff", fontSize: 9, fontWeight: 800, padding: "2px 5px", borderRadius: 4, letterSpacing: "0.04em" }}>
                             FEATURED
                           </span>
                         )}
@@ -2342,7 +2343,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     cursor: pubPhotoUploading ? "wait" : "pointer",
                     background: "var(--bg-alt)", color: "var(--text-secondary)",
                     fontSize: 11, gap: 4, flexShrink: 0,
-                    opacity: pubPhotoUploading ? 0.6 : 1,
+                    opacity: pubPhotoUploading ? "var(--d-fade, 0.6)" : 1,
                     transition: "opacity 0.15s",
                   }}>
                     <span style={{ fontSize: 22 }}>{pubPhotoUploading ? "⏳" : "📷"}</span>
@@ -2449,7 +2450,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       {animal.status === "Hold" && animal.hold_type && !holdDismissed && (
         <div className="modal-overlay" style={{ zIndex: 9998 }}>
           <div className="modal" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header" style={{ background: { "Adoption Hold": "#0d9488", "Stray Hold": "#2563eb", "Legal Hold": "#dc2626", "Medical Hold": "#f59e0b", "Rescue Hold": "#7c3aed", "Owner Hold": "#ca8a04" }[animal.hold_type] || "#475569", color: "#fff" }}>
+            <div className="modal-header" style={{ background: bgColor({ "Adoption Hold": "#0d9488", "Stray Hold": "#2563eb", "Legal Hold": "#dc2626", "Medical Hold": "#f59e0b", "Rescue Hold": "#7c3aed", "Owner Hold": "#ca8a04" }[animal.hold_type] || "#475569"), color: "#fff" }}>
               <span className="modal-title" style={{ color: "#fff" }}>
                 {{"Adoption Hold":"🤝","Stray Hold":"⏳","Legal Hold":"⚖️","Medical Hold":"🏥","Rescue Hold":"🚐","Owner Hold":"👤"}[animal.hold_type] || "🔒"} {animal.hold_type} — {animal.name}
               </span>
@@ -2460,28 +2461,28 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 <div style={{ fontWeight: 700 }}>{animal.hold_start_date || "—"}{animal.hold_end_date ? ` → ${animal.hold_end_date}` : ""}</div>
                 {animal.hold_end_date && (() => {
                   const days = Math.ceil((new Date(animal.hold_end_date).getTime() - Date.now()) / 86400000);
-                  return <div style={{ fontWeight: 800, fontSize: 14, color: days <= 0 ? "#dc2626" : days <= 3 ? "#f59e0b" : "#15803d", marginTop: 4 }}>{days <= 0 ? `Expired ${Math.abs(days)} day${Math.abs(days) !== 1 ? "s" : ""} ago` : `${days} day${days !== 1 ? "s" : ""} remaining`}</div>;
+                  return <div style={{ fontWeight: 800, fontSize: 14, color: days <= 0 ? "var(--d-danger-fg, #dc2626)" : days <= 3 ? "var(--d-warning-fg, #f59e0b)" : "var(--d-success-fg, #15803d)", marginTop: 4 }}>{days <= 0 ? `Expired ${Math.abs(days)} day${Math.abs(days) !== 1 ? "s" : ""} ago` : `${days} day${days !== 1 ? "s" : ""} remaining`}</div>;
                 })()}
               </div>
-              {animal.hold_reason && <div style={{ marginBottom: 10, fontSize: 13, padding: "8px 12px", background: "#f8fafc", borderRadius: 6 }}>{animal.hold_reason}</div>}
+              {animal.hold_reason && <div style={{ marginBottom: 10, fontSize: 13, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6 }}>{animal.hold_reason}</div>}
               {animal.hold_placed_by && <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>Placed by: {animal.hold_placed_by}</div>}
               {!!(animal.hold_adopter_info && (animal.hold_adopter_info as Record<string,unknown>).first_name) && (
-                <div style={{ background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8, padding: 12, marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#0d9488", marginBottom: 6 }}>🤝 Interested Adopter</div>
+                <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-teal-fg, #0d9488)", marginBottom: 6 }}>🤝 Interested Adopter</div>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>{String((animal.hold_adopter_info as Record<string,unknown>).first_name)} {String((animal.hold_adopter_info as Record<string,unknown>).last_name)}</div>
                   <div style={{ fontSize: 13 }}>📞 {String((animal.hold_adopter_info as Record<string,unknown>).phone)}</div>
                   {!!(animal.hold_adopter_info as Record<string,unknown>).email && <div style={{ fontSize: 13 }}>📧 {String((animal.hold_adopter_info as Record<string,unknown>).email)}</div>}
                 </div>
               )}
               {!!(animal.hold_rescue_info && (animal.hold_rescue_info as Record<string,unknown>).rescue_name) && (
-                <div style={{ background: "#f5f3ff", border: "1px solid #c4b5fd", borderRadius: 8, padding: 12, marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#7c3aed", marginBottom: 6 }}>🚐 Rescue Group</div>
+                <div style={{ background: "var(--d-purple-bg, #f5f3ff)", border: "1px solid var(--d-purple-edge, #c4b5fd)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-purple-fg, #7c3aed)", marginBottom: 6 }}>🚐 Rescue Group</div>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>{String((animal.hold_rescue_info as Record<string,unknown>).rescue_name)}</div>
                 </div>
               )}
               {!!(animal.hold_legal_info && (animal.hold_legal_info as Record<string,unknown>).case_number) && (
-                <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: 12, marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#dc2626", marginBottom: 6 }}>⚖️ Legal Hold</div>
+                <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: 12, marginBottom: 10 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 6 }}>⚖️ Legal Hold</div>
                   <div style={{ fontSize: 13 }}>Case #: <strong>{String((animal.hold_legal_info as Record<string,unknown>).case_number)}</strong></div>
                 </div>
               )}
@@ -2628,7 +2629,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
           onClick={() => setPendingReceipt(null)}>
           <div style={{ background: "var(--surface)", borderRadius: 12, padding: 0, width: 420, boxShadow: "0 12px 40px rgba(0,0,0,.25)", overflow: "hidden" }}
             onClick={(e) => e.stopPropagation()}>
-            <div style={{ background: "#7c3aed", color: "#fff", padding: "14px 20px", display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ background: "var(--d-purple-fill, #7c3aed)", color: "#fff", padding: "14px 20px", display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 20 }}>🧾</span>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>Departure Receipt Generated</div>
@@ -2645,7 +2646,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                   onClick={() => { setViewingReceipt(pendingReceipt); setViewingReceiptIsFresh(true); setPendingReceipt(null); }}>
                   👁 View Receipt
                 </button>
-                <button className="btn btn-primary btn-sm" style={{ background: "#7c3aed", borderColor: "#7c3aed" }}
+                <button className="btn btn-primary btn-sm" style={{ background: "var(--d-purple-fill, #7c3aed)", borderColor: "var(--d-purple-edge, #7c3aed)" }}
                   onClick={() => { printDepartureReceipt(pendingReceipt); setPendingReceipt(null); }}>
                   🖨 Print Now
                 </button>
@@ -2659,8 +2660,8 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       {showEuthForm && (
         <div className="modal-overlay" onClick={() => setShowEuthForm(false)}>
           <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header" style={{ borderLeft: "4px solid #dc2626" }}>
-              <span className="modal-title" style={{ color: "#dc2626" }}>☠ Euthanasia Form</span>
+            <div className="modal-header" style={{ borderLeft: "4px solid var(--d-danger-edge, #dc2626)" }}>
+              <span className="modal-title" style={{ color: "var(--d-danger-fg, #dc2626)" }}>☠ Euthanasia Form</span>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowEuthForm(false)}>✕</button>
             </div>
             <div className="modal-body">
@@ -2681,14 +2682,14 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                     value={euthOtherReason}
                     onChange={(e) => setEuthOtherReason(e.target.value)}
                     placeholder="Required — describe the reason for euthanasia"
-                    style={{ borderColor: !euthOtherReason.trim() ? "#fca5a5" : undefined }}
+                    style={{ borderColor: !euthOtherReason.trim() ? "var(--d-danger-edge, #fca5a5)" : undefined }}
                   />
                 </F>
               )}
               <F label="Notes"><textarea className="form-textarea" value={euthNotes} onChange={(e) => setEuthNotes(e.target.value)} rows={2} /></F>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginTop: 12, padding: "10px 14px", background: "#fee2e2", borderRadius: 8, border: "1px solid #fca5a5" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginTop: 12, padding: "10px 14px", background: "var(--d-danger-bg, #fee2e2)", borderRadius: 8, border: "1px solid var(--d-danger-edge, #fca5a5)" }}>
                 <input type="checkbox" checked={euthApproved} onChange={(e) => setEuthApproved(e.target.checked)} />
-                <span style={{ fontSize: 13, fontWeight: 700, color: "#dc2626" }}>I confirm this euthanasia is authorized and all information is accurate</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>I confirm this euthanasia is authorized and all information is accurate</span>
               </label>
             </div>
             <div className="modal-footer">

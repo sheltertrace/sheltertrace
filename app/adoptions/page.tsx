@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -139,8 +140,8 @@ export default function AdoptionsPage() {
           { label: "Total Adoptions", value: adoptions.length, color: "#0ea5e9", icon: "📊" },
         ].map(({ label, value, color, icon }) => (
           <div key={label} className="stat-card">
-            <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -157,7 +158,7 @@ export default function AdoptionsPage() {
           <div key={key} className={`tab ${tab === key ? "active" : ""}`} onClick={() => setTab(key as typeof tab)} style={{ position: "relative" }}>
             {label}
             {badge != null && badge > 0 && (
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#dc2626", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 5px", marginLeft: 6 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, padding: "0 5px", marginLeft: 6 }}>
                 {badge}
               </span>
             )}
@@ -184,7 +185,7 @@ export default function AdoptionsPage() {
                 return (
                   <tr key={a.id} onClick={() => router.push(`/animals/${a.id}`)}>
                     <td style={{ width: 36, padding: "4px 8px" }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 6, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: 6, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
                         {a.species === "Dog" ? "🐕" : "🐈"}
                       </div>
                     </td>
@@ -200,7 +201,7 @@ export default function AdoptionsPage() {
                       <td onClick={(e) => e.stopPropagation()}>
                         <button
                           className="btn btn-sm"
-                          style={{ background: "#f59e0b", color: "#fff", borderColor: "#f59e0b", fontSize: 11 }}
+                          style={{ background: "var(--d-warning-fill, #f59e0b)", color: "#fff", borderColor: "var(--d-warning-edge, #f59e0b)", fontSize: 11 }}
                           onClick={() => setReturnTarget({ animal: a, adopterName: adoptionRec?.adopter_name || "" })}
                         >↩ Return</button>
                       </td>
@@ -232,7 +233,7 @@ export default function AdoptionsPage() {
                     {isStillAdopted && animalObj && (
                       <button
                         className="btn btn-sm"
-                        style={{ background: "#f59e0b", color: "#fff", borderColor: "#f59e0b", fontSize: 11 }}
+                        style={{ background: "var(--d-warning-fill, #f59e0b)", color: "#fff", borderColor: "var(--d-warning-edge, #f59e0b)", fontSize: 11 }}
                         onClick={() => setReturnTarget({ animal: animalObj, adopterName: r.adopter_name || "" })}
                       >↩ Return</button>
                     )}
@@ -264,8 +265,8 @@ export default function AdoptionsPage() {
 
         return (
           <div>
-            <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 18px", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-              <span style={{ fontSize: 13, color: "#374151" }}>
+            <div style={{ background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 10, padding: "12px 18px", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+              <span style={{ fontSize: 13, color: "var(--d-text-secondary, #374151)" }}>
                 Public application form: <strong style={{ fontFamily: "monospace" }}>/adopt-apply</strong>
               </span>
               <a href="/adopt-apply" target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">View Form →</a>
@@ -302,7 +303,7 @@ export default function AdoptionsPage() {
                       </td>
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{new Date(app.created_at).toLocaleDateString()}</td>
                       <td>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: `${statusColor[app.status] || "#9ca3af"}20`, color: statusColor[app.status] || "#9ca3af", border: `1px solid ${statusColor[app.status] || "#9ca3af"}50` }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: bgColor(`${statusColor[app.status] || "#9ca3af"}20`), color: fgColor(statusColor[app.status] || "#9ca3af"), border: `1px solid ${edgeColor(`${statusColor[app.status] || "#9ca3af"}50`)}` }}>
                           {statusLabel[app.status] || app.status}
                         </span>
                       </td>
@@ -392,8 +393,8 @@ export default function AdoptionsPage() {
 
         const r = (label: string, value?: string | number | boolean | null) => value != null && value !== "" ? (
           <div key={label} style={{ marginBottom: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#6b7280", textTransform: "uppercase" as const, letterSpacing: "0.4px" }}>{label}: </span>
-            <span style={{ fontSize: 13, color: "#111827" }}>{typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--d-text-muted, #6b7280)", textTransform: "uppercase" as const, letterSpacing: "0.4px" }}>{label}: </span>
+            <span style={{ fontSize: 13, color: "var(--d-text, #111827)" }}>{typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}</span>
           </div>
         ) : null;
 
@@ -403,7 +404,7 @@ export default function AdoptionsPage() {
               <div className="modal-header">
                 <span className="modal-title">Adoption Application — {app.adopter_name}</span>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 10, background: `${statusColor[app.status]}20`, color: statusColor[app.status], border: `1px solid ${statusColor[app.status]}50` }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 10, background: bgColor(`${statusColor[app.status]}20`), color: fgColor(statusColor[app.status]), border: `1px solid ${edgeColor(`${statusColor[app.status]}50`)}` }}>
                     {statusLabel[app.status] || app.status}
                   </span>
                   <button className="btn btn-ghost btn-sm" onClick={() => printCompletedAdoptionForm(app)}>🖨 Print</button>
@@ -415,8 +416,8 @@ export default function AdoptionsPage() {
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
                   {/* Animal info */}
-                  <div style={{ background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "12px 14px" }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8 }}>Animal Requested</div>
+                  <div style={{ background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "12px 14px" }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8 }}>Animal Requested</div>
                     {r("Name", app.animal_name)}
                     {r("ID #", app.animal_id_number)}
                     {r("Species", app.species)}
@@ -429,8 +430,8 @@ export default function AdoptionsPage() {
                     {r("Notes", app.animal_notes)}
                   </div>
                   {/* Adopter info */}
-                  <div style={{ background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "12px 14px" }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8 }}>Adopter</div>
+                  <div style={{ background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "12px 14px" }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8 }}>Adopter</div>
                     {r("Name", app.adopter_name)}
                     {r("DOB", app.adopter_dob)}
                     {r("Phone", app.adopter_phone)}
@@ -446,8 +447,8 @@ export default function AdoptionsPage() {
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
                   {/* Household */}
-                  <div style={{ background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "12px 14px" }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8 }}>Household</div>
+                  <div style={{ background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "12px 14px" }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8 }}>Household</div>
                     {r("Adults", app.num_adults)}
                     {r("Children / Ages", app.children_ages)}
                     {r("Pet Allergies", app.pet_allergies != null ? app.pet_allergies : undefined)}
@@ -456,8 +457,8 @@ export default function AdoptionsPage() {
                     {app.surrendered_pet && r("Explanation", app.surrendered_explain)}
                   </div>
                   {/* Pet care */}
-                  <div style={{ background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "12px 14px" }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8 }}>Pet Care Plan</div>
+                  <div style={{ background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "12px 14px" }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8 }}>Pet Care Plan</div>
                     {r("During the day", app.pet_kept_day)}
                     {r("At night", app.pet_sleep)}
                     {r("Hours alone / day", app.hours_alone)}
@@ -469,8 +470,8 @@ export default function AdoptionsPage() {
                 {/* Submitted signature preview */}
                 {app.adopter_signature && (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 6 }}>Adopter Signature on File</div>
-                    <img src={app.adopter_signature} alt="Adopter signature" style={{ border: "1px solid #e5e7eb", borderRadius: 6, maxHeight: 80, background: "#fafafa", padding: 4 }} />
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 6 }}>Adopter Signature on File</div>
+                    <img src={app.adopter_signature} alt="Adopter signature" style={{ border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 6, maxHeight: 80, background: "var(--d-surface-alt, #fafafa)", padding: 4 }} />
                   </div>
                 )}
 
@@ -481,8 +482,8 @@ export default function AdoptionsPage() {
                 </div>
 
                 {/* Office use only */}
-                <div style={{ border: "2px dashed #9ca3af", borderRadius: 8, padding: "14px 16px", background: "#f9fafb" }}>
-                  <div style={{ fontWeight: 800, fontSize: 12, color: "#6b7280", textTransform: "uppercase" as const, letterSpacing: "0.5px", marginBottom: 12 }}>
+                <div style={{ border: "2px dashed var(--d-border, #9ca3af)", borderRadius: 8, padding: "14px 16px", background: "var(--d-surface-alt, #f9fafb)" }}>
+                  <div style={{ fontWeight: 800, fontSize: 12, color: "var(--d-text-muted, #6b7280)", textTransform: "uppercase" as const, letterSpacing: "0.5px", marginBottom: 12 }}>
                     For Office Use Only
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px" }}>
@@ -514,12 +515,12 @@ export default function AdoptionsPage() {
                   💾 Save Office Fields
                 </button>
                 {app.status !== "more_info" && (
-                  <button className="btn btn-sm" style={{ background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }} disabled={appSaving} onClick={() => handleAction("more_info")}>
+                  <button className="btn btn-sm" style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", border: "1px solid var(--d-info-edge, #bfdbfe)" }} disabled={appSaving} onClick={() => handleAction("more_info")}>
                     {appSaving ? "…" : "📋 Request More Info"}
                   </button>
                 )}
                 {app.status !== "denied" && (
-                  <button className="btn btn-sm" style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fca5a5" }} disabled={appSaving} onClick={() => handleAction("denied")}>
+                  <button className="btn btn-sm" style={{ background: "var(--d-danger-bg, #fef2f2)", color: "var(--d-danger-fg, #dc2626)", border: "1px solid var(--d-danger-edge, #fca5a5)" }} disabled={appSaving} onClick={() => handleAction("denied")}>
                     {appSaving ? "…" : "✗ Deny"}
                   </button>
                 )}
@@ -570,7 +571,7 @@ export default function AdoptionsPage() {
                   <h3 style={{ fontWeight: 700, marginBottom: 12 }}>Select Animal</h3>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 8 }}>
                     {available.map((a) => (
-                      <div key={a.id} onClick={() => setSelectedAnimalId(a.id)} style={{ border: `2px solid ${selectedAnimalId === a.id ? "var(--teal)" : "var(--border)"}`, borderRadius: 10, padding: 12, cursor: "pointer", background: selectedAnimalId === a.id ? "#f0fdfa" : "#fff", transition: "all 0.15s" }}>
+                      <div key={a.id} onClick={() => setSelectedAnimalId(a.id)} style={{ border: `2px solid ${selectedAnimalId === a.id ? "var(--teal)" : "var(--border)"}`, borderRadius: 10, padding: 12, cursor: "pointer", background: selectedAnimalId === a.id ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", transition: "all 0.15s" }}>
                         <div style={{ fontSize: 24, marginBottom: 4 }}>{a.species === "Dog" ? "🐕" : "🐈"}</div>
                         <div style={{ fontWeight: 700, fontSize: 14 }}>{a.name}</div>
                         <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{a.breed} · {a.sex}</div>
@@ -586,7 +587,7 @@ export default function AdoptionsPage() {
               {step === 3 && (
                 <div>
                   <h3 style={{ fontWeight: 700, marginBottom: 12 }}>Confirm Adoption</h3>
-                  <div style={{ background: "#f0fdfa", border: "1px solid #86efac", borderRadius: 10, padding: 16, marginBottom: 14 }}>
+                  <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 10, padding: 16, marginBottom: 14 }}>
                     <div className="grid-2" style={{ fontSize: 13 }}>
                       <div><span style={{ color: "var(--text-secondary)" }}>Animal:</span> <strong>{animals.find((a) => a.id === selectedAnimalId)?.name}</strong></div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

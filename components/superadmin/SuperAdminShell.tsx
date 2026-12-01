@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -95,14 +96,14 @@ export default function SuperAdminShell({ children }: { children: React.ReactNod
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      <nav style={{ width: 220, background: sidebarBg, color: "#fff", display: "flex", flexDirection: "column", position: "fixed", top: 0, left: 0, bottom: 0, zIndex: 100, transition: "background 0.2s" }}>
-        <div style={{ padding: "16px", borderBottom: `1px solid ${sidebarBorder}`, display: "flex", alignItems: "center", gap: 10 }}>
+      <nav style={{ width: 220, background: bgColor(sidebarBg), color: "#fff", display: "flex", flexDirection: "column", position: "fixed", top: 0, left: 0, bottom: 0, zIndex: 100, transition: "background 0.2s" }}>
+        <div style={{ padding: "16px", borderBottom: `1px solid ${edgeColor(sidebarBorder)}`, display: "flex", alignItems: "center", gap: 10 }}>
           {logoUrl ? (
             <img src={logoUrl} alt="" style={{ height: 32, borderRadius: 4, flexShrink: 0 }} />
           ) : null}
           <div>
             <div style={{ fontSize: 15, fontWeight: 900, letterSpacing: 0.5 }}>ShelterTrace</div>
-            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Platform Admin</div>
+            <div style={{ fontSize: 10, color: "var(--d-on-fill, rgba(255,255,255,0.5))", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Platform Admin</div>
           </div>
         </div>
 
@@ -112,9 +113,9 @@ export default function SuperAdminShell({ children }: { children: React.ReactNod
             return (
               <Link key={item.href} href={item.href} style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "9px 16px", fontSize: 13,
-                color: active ? "#fff" : "rgba(255,255,255,0.6)", fontWeight: active ? 700 : 400,
+                color: active ? "#fff" : "var(--d-on-fill, rgba(255,255,255,0.6))", fontWeight: active ? 700 : 400,
                 background: active ? "rgba(255,255,255,0.12)" : "transparent", textDecoration: "none",
-                borderLeft: active ? `3px solid ${accentColor}` : "3px solid transparent",
+                borderLeft: active ? `3px solid ${edgeColor(accentColor)}` : "3px solid transparent",
                 transition: "all 0.12s",
               }}>
                 <span style={{ fontSize: 14, width: 18, textAlign: "center" }}>{item.icon}</span>
@@ -124,19 +125,19 @@ export default function SuperAdminShell({ children }: { children: React.ReactNod
           })}
         </div>
 
-        <div style={{ padding: "8px 16px", borderTop: `1px solid ${sidebarBorder}` }}>
-          <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", fontSize: 12, color: "rgba(255,255,255,0.4)", textDecoration: "none" }}>
+        <div style={{ padding: "8px 16px", borderTop: `1px solid ${edgeColor(sidebarBorder)}` }}>
+          <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", fontSize: 12, color: "var(--d-on-fill, rgba(255,255,255,0.4))", textDecoration: "none" }}>
             ← Back to Shelter
           </Link>
         </div>
 
-        <div style={{ padding: "12px 16px", borderTop: `1px solid ${sidebarBorder}`, display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ padding: "12px 16px", borderTop: `1px solid ${edgeColor(sidebarBorder)}`, display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 700 }}>{user.firstName} {user.lastName}</div>
-            <div style={{ fontSize: 10, color: accentColor }}>Super Admin</div>
+            <div style={{ fontSize: 10, color: fgColor(accentColor) }}>Super Admin</div>
           </div>
-          <button onClick={toggleTheme} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 14 }}>{theme === "dark" ? "☀️" : "🌙"}</button>
-          <button onClick={logout} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 15 }}>⏻</button>
+          <button onClick={toggleTheme} style={{ background: "none", border: "none", color: "var(--d-on-fill, rgba(255,255,255,0.4))", cursor: "pointer", fontSize: 14 }}>{theme === "dark" ? "☀️" : "🌙"}</button>
+          <button onClick={logout} style={{ background: "none", border: "none", color: "var(--d-on-fill, rgba(255,255,255,0.4))", cursor: "pointer", fontSize: 15 }}>⏻</button>
         </div>
       </nav>
 

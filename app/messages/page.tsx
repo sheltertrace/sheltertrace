@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor } from "@/lib/tone";
 
 import { FIELD_ROLES, hasRole } from "@/lib/roles";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -62,7 +63,7 @@ function Avatar({ name, size = 34 }: { name: string; size?: number }) {
   const bg = avatarColor(name);
   return (
     <div style={{
-      width: size, height: size, borderRadius: "50%", background: bg,
+      width: size, height: size, borderRadius: "50%", background: bgColor(bg),
       display: "flex", alignItems: "center", justifyContent: "center",
       color: "#fff", fontSize: size * 0.38, fontWeight: 800, flexShrink: 0,
     }}>
@@ -118,9 +119,9 @@ function MessageBubble({
           padding: "8px 12px", borderRadius: 16,
           borderBottomLeftRadius: !isMine ? 4 : 16,
           borderBottomRightRadius: isMine ? 4 : 16,
-          background: deleted ? "#e5e7eb" : isUrgent ? "#fef2f2" : isMine ? "#0f2942" : "var(--surface)",
-          color: deleted ? "#9ca3af" : isUrgent ? "#dc2626" : isMine ? "#fff" : "var(--text)",
-          border: isUrgent ? "1px solid #fca5a5" : isMine ? "none" : "1px solid var(--border)",
+          background: deleted ? "var(--d-neutral-bg, #e5e7eb)" : isUrgent ? "var(--d-danger-bg, #fef2f2)" : isMine ? "var(--d-navy-fill, #0f2942)" : "var(--surface)",
+          color: deleted ? "var(--d-text-muted, #9ca3af)" : isUrgent ? "var(--d-danger-fg, #dc2626)" : isMine ? "#fff" : "var(--text)",
+          border: isUrgent ? "1px solid var(--d-danger-edge, #fca5a5)" : isMine ? "none" : "1px solid var(--border)",
           fontSize: 14, lineHeight: 1.5, wordBreak: "break-word",
         }}>
           {isUrgent && <span style={{ fontSize: 10, fontWeight: 800, marginRight: 6 }}>🚨 URGENT</span>}
@@ -132,7 +133,7 @@ function MessageBubble({
           {hover && !deleted && (
             <div style={{ display: "flex", gap: 4 }}>
               <button onClick={() => onReply(msg)} style={{ fontSize: 11, background: "var(--bg-alt)", border: "1px solid var(--border)", borderRadius: 6, padding: "1px 6px", cursor: "pointer", color: "var(--text-secondary)" }}>↩ Reply</button>
-              {isMine && <button onClick={() => onDelete(msg.id)} style={{ fontSize: 11, background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 6, padding: "1px 6px", cursor: "pointer", color: "#dc2626" }}>Delete</button>}
+              {isMine && <button onClick={() => onDelete(msg.id)} style={{ fontSize: 11, background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "1px 6px", cursor: "pointer", color: "var(--d-danger-fg, #dc2626)" }}>Delete</button>}
             </div>
           )}
         </div>
@@ -200,7 +201,7 @@ function NewConversationModal({
                 <div
                   key={s.id}
                   onClick={() => setSelected((p) => checked ? p.filter((x) => x !== s.id) : [...p, s.id])}
-                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", cursor: "pointer", borderBottom: "1px solid var(--border-light)", background: checked ? "#f0fdfa" : "var(--bg)" }}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", cursor: "pointer", borderBottom: "1px solid var(--border-light)", background: checked ? "var(--d-teal-bg, #f0fdfa)" : "var(--bg)" }}
                 >
                   <input type="checkbox" checked={checked} readOnly style={{ accentColor: "var(--teal)" }} />
                   <Avatar name={s.displayName} size={28} />
@@ -460,7 +461,7 @@ export default function MessagesPage() {
       title="Messages"
       action={
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          {totalUnread > 0 && <span style={{ fontSize: 12, color: "#0d9488", fontWeight: 700 }}>{totalUnread} unread</span>}
+          {totalUnread > 0 && <span style={{ fontSize: 12, color: "var(--d-teal-fg, #0d9488)", fontWeight: 700 }}>{totalUnread} unread</span>}
           <button
             title={muted ? "Sound muted — click to unmute" : "Sound on — click to mute"}
             onClick={() => {
@@ -468,7 +469,7 @@ export default function MessagesPage() {
               setMuted(next);
               localStorage.setItem("msg_muted", String(next));
             }}
-            style={{ background: muted ? "#fee2e2" : "#f0fdfa", border: `1px solid ${muted ? "#fca5a5" : "#99f6e4"}`, borderRadius: 8, padding: "5px 10px", cursor: "pointer", fontSize: 14, fontWeight: 700, color: muted ? "#dc2626" : "#0d9488" }}
+            style={{ background: muted ? "var(--d-danger-bg, #fee2e2)" : "var(--d-teal-bg, #f0fdfa)", border: `1px solid ${muted ? "var(--d-danger-edge, #fca5a5)" : "var(--d-teal-edge, #99f6e4)"}`, borderRadius: 8, padding: "5px 10px", cursor: "pointer", fontSize: 14, fontWeight: 700, color: muted ? "var(--d-danger-fg, #dc2626)" : "var(--d-teal-fg, #0d9488)" }}
           >
             {muted ? "🔇 Muted" : "🔔 Sound On"}
           </button>
@@ -481,7 +482,7 @@ export default function MessagesPage() {
         .msg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         .conv-item { padding: 11px 14px; cursor: pointer; border-bottom: 1px solid var(--border-light); transition: background 0.1s; }
         .conv-item:hover { background: var(--bg-alt); }
-        .conv-item.active { background: #f0fdfa; border-left: 3px solid var(--teal); }
+        .conv-item.active { background: var(--d-teal-bg, #f0fdfa); border-left: 3px solid var(--teal); }
         .msg-area { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 2px; }
         .msg-input-bar { border-top: 1px solid var(--border); padding: 12px 16px; display: flex; gap: 8px; align-items: flex-end; background: var(--bg); }
         @media (max-width: 640px) {
@@ -532,7 +533,7 @@ export default function MessagesPage() {
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
                       {last && <span style={{ fontSize: 10, color: "var(--text-muted)", whiteSpace: "nowrap" }}>{fmtTime(last.created_at)}</span>}
                       {unread > 0 && (
-                        <span style={{ background: "#0d9488", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
+                        <span style={{ background: "var(--d-teal-fill, #0d9488)", color: "#fff", fontSize: 10, fontWeight: 800, borderRadius: 999, minWidth: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
                           {unread > 99 ? "99+" : unread}
                         </span>
                       )}
@@ -653,9 +654,9 @@ export default function MessagesPage() {
                     placeholder={isUrgent ? "🚨 Urgent message…" : "Message… (Enter to send, Shift+Enter for new line)"}
                     rows={1}
                     style={{
-                      width: "100%", resize: "none", border: `1px solid ${isUrgent ? "#fca5a5" : "var(--border)"}`,
+                      width: "100%", resize: "none", border: `1px solid ${isUrgent ? "var(--d-danger-edge, #fca5a5)" : "var(--border)"}`,
                       borderRadius: 10, padding: "9px 42px 9px 38px", fontSize: 14,
-                      background: isUrgent ? "#fff5f5" : "var(--bg)", outline: "none",
+                      background: isUrgent ? "var(--d-danger-bg, #fff5f5)" : "var(--bg)", outline: "none",
                       maxHeight: 120, lineHeight: 1.5,
                     }}
                   />
@@ -663,7 +664,7 @@ export default function MessagesPage() {
                 <button
                   onClick={handleSend}
                   disabled={!text.trim() || sending}
-                  style={{ padding: "9px 16px", background: text.trim() ? (isUrgent ? "#dc2626" : "#0f2942") : "#e2e8f0", color: text.trim() ? "#fff" : "#94a3b8", border: "none", borderRadius: 10, fontWeight: 700, cursor: text.trim() ? "pointer" : "not-allowed", flexShrink: 0, fontSize: 14 }}
+                  style={{ padding: "9px 16px", background: text.trim() ? (isUrgent ? "var(--d-danger-fill, #dc2626)" : "var(--d-navy-fill, #0f2942)") : "var(--d-neutral-bg, #e2e8f0)", color: text.trim() ? "#fff" : "var(--d-text-muted, #94a3b8)", border: "none", borderRadius: 10, fontWeight: 700, cursor: text.trim() ? "pointer" : "not-allowed", flexShrink: 0, fontSize: 14 }}
                 >
                   {sending ? "…" : "Send"}
                 </button>

@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import { fetchCityLicenses } from "@/lib/cityLicenseData";
 import type { CityPetLicense } from "@/lib/cityLicenseTypes";
@@ -54,8 +55,8 @@ export default function LicensesPage() {
                     <td style={{ fontSize: 12 }}><div>{l.owner_name}</div><div style={{ color: "var(--text-muted)" }}>{l.owner_phone}</div></td>
                     <td style={{ fontSize: 12 }}>{l.breed}{l.color ? ` · ${l.color}` : ""}</td>
                     <td style={{ fontSize: 12 }}>{l.issue_date}</td>
-                    <td style={{ fontSize: 12, color: expired ? "#dc2626" : "inherit", fontWeight: expired ? 700 : 400 }}>{l.expiration_date}</td>
-                    <td><span className="badge" style={{ background: statusBg, color: statusColor, fontSize: 10 }}>{expired && l.status === "Active" ? "Expired" : l.status}</span></td>
+                    <td style={{ fontSize: 12, color: expired ? "var(--d-danger-fg, #dc2626)" : "inherit", fontWeight: expired ? 700 : 400 }}>{l.expiration_date}</td>
+                    <td><span className="badge" style={{ background: bgColor(statusBg), color: fgColor(statusColor), fontSize: 10 }}>{expired && l.status === "Active" ? "Expired" : l.status}</span></td>
                     <td><button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => printLicenseCertificate(l)}>🖨</button></td>
                   </tr>
                 );

@@ -1,4 +1,5 @@
 "use client";
+import { edge as edgeColor } from "@/lib/tone";
 import AppShell from "@/components/layout/AppShell";
 import { useRouter } from "next/navigation";
 import { REPORT_CONFIGS } from "@/lib/reportBuilderConfigs";
@@ -53,7 +54,7 @@ export default function ReportsIndexPage() {
                   style={{
                     background: "var(--surface)",
                     border: "1px solid var(--border)",
-                    borderLeft: `4px solid ${CATEGORY_BORDER[key] || "#0f2942"}`,
+                    borderLeft: `4px solid ${edgeColor(CATEGORY_BORDER[key] || "#0f2942")}`,
                     borderRadius: 10,
                     padding: "16px 18px",
                     display: "flex",

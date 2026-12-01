@@ -80,12 +80,12 @@ export default function ClinicMedicationsPage() {
                 <tr key={m.id}>
                   <td style={{ fontWeight: 600 }}>
                     {m.name}
-                    {m.dea_schedule && m.dea_schedule !== "None" && <span style={{ marginLeft: 6, fontSize: 10, color: "#dc2626", fontWeight: 700 }}>⚠️</span>}
+                    {m.dea_schedule && m.dea_schedule !== "None" && <span style={{ marginLeft: 6, fontSize: 10, color: "var(--d-danger-fg, #dc2626)", fontWeight: 700 }}>⚠️</span>}
                   </td>
                   <td style={{ fontSize: 12 }}>{m.category || "—"}</td>
                   <td style={{ fontSize: 12, fontFamily: "monospace" }}>{m.concentration || "—"}</td>
                   <td style={{ fontSize: 12 }}>{m.unit || "—"}</td>
-                  <td style={{ fontSize: 12 }}>{m.dea_schedule && m.dea_schedule !== "None" ? <span style={{ fontWeight: 700, color: "#dc2626" }}>Sch {m.dea_schedule}</span> : "—"}</td>
+                  <td style={{ fontSize: 12 }}>{m.dea_schedule && m.dea_schedule !== "None" ? <span style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>Sch {m.dea_schedule}</span> : "—"}</td>
                   <td><button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => { setEditing(m); setForm({ ...m }); setShowForm(true); }}>Edit</button></td>
                 </tr>
               ))}

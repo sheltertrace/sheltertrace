@@ -1,4 +1,5 @@
 "use client";
+import { fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { supabase } from "@/lib/supabase";
@@ -225,11 +226,11 @@ export default function IdexxImportPage() {
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
 
         {positiveAlerts.length > 0 && (
-          <div style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "12px 16px", marginBottom: 20 }}>
-            <div style={{ fontWeight: 800, fontSize: 14, color: "#dc2626", marginBottom: 8 }}>⚠️ POSITIVE RESULTS DETECTED — {positiveAlerts.length} animal{positiveAlerts.length > 1 ? "s" : ""}</div>
+          <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "2px solid var(--d-danger-edge, #dc2626)", borderRadius: 8, padding: "12px 16px", marginBottom: 20 }}>
+            <div style={{ fontWeight: 800, fontSize: 14, color: "var(--d-danger-fg, #dc2626)", marginBottom: 8 }}>⚠️ POSITIVE RESULTS DETECTED — {positiveAlerts.length} animal{positiveAlerts.length > 1 ? "s" : ""}</div>
             {positiveAlerts.map((r, i) => (
               <div key={i} style={{ fontSize: 13, marginBottom: 4 }}>
-                <a href={`/animals/${r.matchedAnimal?.id || r.manualAnimalId}`} style={{ fontWeight: 700, color: "#dc2626" }}>{r.matchedAnimal?.name || r.animalName}</a>
+                <a href={`/animals/${r.matchedAnimal?.id || r.manualAnimalId}`} style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>{r.matchedAnimal?.name || r.animalName}</a>
                 {" — "}{r.mappedType}: <strong>POSITIVE{r.rawResult && r.rawResult !== "Positive" ? ` (${r.rawResult})` : ""}</strong>
               </div>
             ))}
@@ -243,12 +244,12 @@ export default function IdexxImportPage() {
               <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 16, lineHeight: 1.6 }}>
                 Upload an IDEXX VetConnect PLUS results PDF or CSV export. Results will be automatically matched to animals and added to their medical records.
               </div>
-              <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 12, lineHeight: 1.8 }}>
+              <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 8, padding: 14, marginBottom: 16, fontSize: 12, lineHeight: 1.8 }}>
                 <strong>PDF Import (recommended):</strong> Print or save results from VetConnect PLUS as PDF, then upload here. Each page = one animal.<br />
                 <strong>CSV Import:</strong> Export from VetConnect PLUS → Results → Export as CSV.
               </div>
               {parseError && (
-                <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#dc2626" }}>⚠️ {parseError}</div>
+                <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--d-danger-fg, #dc2626)" }}>⚠️ {parseError}</div>
               )}
               <DragDropUpload
                 onFiles={handleFile}
@@ -260,7 +261,7 @@ export default function IdexxImportPage() {
             </div>
 
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-              <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>📋 Import History</div>
+              <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>📋 Import History</div>
               {importLog.length === 0 ? (
                 <div style={{ padding: 16, color: "var(--text-muted)", fontSize: 13 }}>No imports yet.</div>
               ) : (
@@ -271,9 +272,9 @@ export default function IdexxImportPage() {
                       <tr key={l.id}>
                         <td style={{ fontSize: 12 }}>{new Date(l.imported_at).toLocaleString()}</td>
                         <td style={{ fontSize: 12 }}>{l.file_name || "—"}</td>
-                        <td style={{ fontSize: 12, fontWeight: 700, color: "#15803d" }}>{l.imported_rows}</td>
+                        <td style={{ fontSize: 12, fontWeight: 700, color: "var(--d-success-fg, #15803d)" }}>{l.imported_rows}</td>
                         <td style={{ fontSize: 12 }}>{l.skipped_rows}</td>
-                        <td style={{ fontSize: 12, color: l.error_rows ? "#dc2626" : "var(--text-muted)" }}>{l.error_rows}</td>
+                        <td style={{ fontSize: 12, color: l.error_rows ? "var(--d-danger-fg, #dc2626)" : "var(--text-muted)" }}>{l.error_rows}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -307,7 +308,7 @@ export default function IdexxImportPage() {
                   {rows.map((r, i) => {
                     const rColor = r.mappedResult === "Positive" ? "#dc2626" : r.mappedResult === "Negative" ? "#15803d" : r.mappedResult === "Inconclusive" ? "#b45309" : "#64748b";
                     return (
-                      <tr key={i} style={{ opacity: r.skip ? 0.4 : 1, background: r.mappedResult === "Positive" ? "#fef2f2" : undefined }}>
+                      <tr key={i} style={{ opacity: r.skip ? "var(--d-fade, 0.4)" : 1, background: r.mappedResult === "Positive" ? "var(--d-danger-bg, #fef2f2)" : undefined }}>
                         <td><input type="checkbox" checked={!r.skip} onChange={() => setRows((prev) => prev.map((x, j) => j === i ? { ...x, skip: !x.skip } : x))} /></td>
                         <td style={{ fontWeight: 600 }}>{r.animalName || "—"}{r.species ? ` (${r.species})` : ""}</td>
                         <td style={{ fontSize: 12 }}>
@@ -315,16 +316,16 @@ export default function IdexxImportPage() {
                           {r.mappedType !== r.testName && <div style={{ fontSize: 10, color: "var(--text-muted)" }}>PDF: {r.testName}</div>}
                         </td>
                         <td>
-                          <span style={{ fontWeight: 800, color: rColor }}>{r.mappedResult}</span>
+                          <span style={{ fontWeight: 800, color: fgColor(rColor) }}>{r.mappedResult}</span>
                           {r.rawResult && r.rawResult !== r.mappedResult && r.rawResult !== "Positive" && r.rawResult !== "Negative" && (
                             <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}>({r.rawResult})</span>
                           )}
                         </td>
                         <td style={{ fontSize: 12 }}>{r.resultDate || "—"}</td>
                         <td>
-                          {r.matchScore === "exact" && <span className="badge" style={{ background: "#dcfce7", color: "#15803d", fontSize: 10 }}>✓ Matched</span>}
-                          {r.matchScore === "partial" && <span className="badge" style={{ background: "#fef3c7", color: "#b45309", fontSize: 10 }}>~ Partial</span>}
-                          {r.matchScore === "none" && !r.manualAnimalId && <span className="badge" style={{ background: "#fee2e2", color: "#dc2626", fontSize: 10 }}>✗ No Match</span>}
+                          {r.matchScore === "exact" && <span className="badge" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontSize: 10 }}>✓ Matched</span>}
+                          {r.matchScore === "partial" && <span className="badge" style={{ background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #b45309)", fontSize: 10 }}>~ Partial</span>}
+                          {r.matchScore === "none" && !r.manualAnimalId && <span className="badge" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", fontSize: 10 }}>✗ No Match</span>}
                           {r.matchedAnimal && <div style={{ fontSize: 11 }}>{r.matchedAnimal.name} ({r.matchedAnimal.id})</div>}
                         </td>
                         <td>
@@ -354,7 +355,7 @@ export default function IdexxImportPage() {
             {rows.filter((r) => r.error).length > 0 && (
               <div style={{ textAlign: "left", marginBottom: 16 }}>
                 {rows.filter((r) => r.error).map((r, i) => (
-                  <div key={i} style={{ fontSize: 12, color: "#dc2626", marginBottom: 2 }}>• {r.animalName} — {r.mappedType}: {r.error}</div>
+                  <div key={i} style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 2 }}>• {r.animalName} — {r.mappedType}: {r.error}</div>
                 ))}
               </div>
             )}

@@ -38,7 +38,7 @@ function b2s(v: unknown): string {
 function F({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
   return (
     <div className="form-group">
-      <label className="form-label">{label}{required && <span style={{ color: "#dc2626" }}> *</span>}</label>
+      <label className="form-label">{label}{required && <span style={{ color: "var(--d-danger-fg, #dc2626)" }}> *</span>}</label>
       {children}
     </div>
   );
@@ -46,7 +46,7 @@ function F({ label, children, required }: { label: string; children: React.React
 
 function SH({ n, title }: { n: string; title: string }) {
   return (
-    <div style={{ background: "#1B3A5C", color: "#fff", padding: "8px 16px", borderRadius: 6, marginBottom: 14, marginTop: 10, fontWeight: 700, fontSize: 13 }}>
+    <div style={{ background: "var(--d-navy-fill, #1B3A5C)", color: "#fff", padding: "8px 16px", borderRadius: 6, marginBottom: 14, marginTop: 10, fontWeight: 700, fontSize: 13 }}>
       Section {n} — {title}
     </div>
   );
@@ -103,9 +103,9 @@ function AttackingAnimalBlock({ idx, total, entry, updateAnimal, updateOwner, up
   return (
     <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 16, marginBottom: 16, background: "var(--card-bg)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <div style={{ fontWeight: 800, fontSize: 14, color: "#1B3A5C" }}>🐕 {label}</div>
+        <div style={{ fontWeight: 800, fontSize: 14, color: "var(--d-heading, #1B3A5C)" }}>🐕 {label}</div>
         {onRemove && (
-          <button className="btn btn-ghost btn-sm" onClick={onRemove} style={{ color: "#dc2626", fontSize: 12 }}>
+          <button className="btn btn-ghost btn-sm" onClick={onRemove} style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 12 }}>
             ✕ Remove
           </button>
         )}
@@ -212,9 +212,9 @@ function VictimAnimalBlock({ idx, total, entry, updateAnimal, updateOwner, updat
   return (
     <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 16, marginBottom: 16, background: "var(--card-bg)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <div style={{ fontWeight: 800, fontSize: 14, color: "#15803d" }}>🐾 {label}</div>
+        <div style={{ fontWeight: 800, fontSize: 14, color: "var(--d-success-fg, #15803d)" }}>🐾 {label}</div>
         {onRemove && (
-          <button className="btn btn-ghost btn-sm" onClick={onRemove} style={{ color: "#dc2626", fontSize: 12 }}>
+          <button className="btn btn-ghost btn-sm" onClick={onRemove} style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 12 }}>
             ✕ Remove
           </button>
         )}
@@ -273,7 +273,7 @@ function VictimAnimalBlock({ idx, total, entry, updateAnimal, updateOwner, updat
       <F label="Body Part(s) Injured">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
           {BODY_PARTS.map(p => (
-            <label key={p} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, cursor: "pointer", padding: "3px 8px", borderRadius: 16, border: `1px solid ${inj.body_parts?.includes(p) ? "var(--teal)" : "var(--border)"}`, background: inj.body_parts?.includes(p) ? "#f0fdfa" : "var(--card-bg)" }}>
+            <label key={p} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, cursor: "pointer", padding: "3px 8px", borderRadius: 16, border: `1px solid ${inj.body_parts?.includes(p) ? "var(--teal)" : "var(--border)"}`, background: inj.body_parts?.includes(p) ? "var(--d-teal-bg, #f0fdfa)" : "var(--card-bg)" }}>
               <input type="checkbox" checked={inj.body_parts?.includes(p)} onChange={() => toggleBodyPart(p)} style={{ display: "none" }} />
               {p}
             </label>
@@ -489,7 +489,7 @@ export default function BiteReportForm({ reportType, initialData, onSave, onCanc
       {report.id && <button className="btn btn-secondary" onClick={() => printBiteReport(report)}>🖨 Print</button>}
       {onCancel && <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>}
       <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : report.id ? "Save Changes" : "Save Report"}</button>
-      {saved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+      {saved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
     </div>
   );
 
@@ -504,8 +504,8 @@ export default function BiteReportForm({ reportType, initialData, onSave, onCanc
       </div>
 
       {errors.length > 0 && (
-        <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>
-          {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "#dc2626" }}>• {e}</div>)}
+        <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>
+          {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)" }}>• {e}</div>)}
         </div>
       )}
 
@@ -644,7 +644,7 @@ export default function BiteReportForm({ reportType, initialData, onSave, onCanc
           <F label="Body Part(s) Bitten">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
               {BODY_PARTS.map(p => (
-                <label key={p} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, cursor: "pointer", padding: "3px 8px", borderRadius: 16, border: `1px solid ${report.injury_data.body_parts?.includes(p) ? "var(--teal)" : "var(--border)"}`, background: report.injury_data.body_parts?.includes(p) ? "#f0fdfa" : "var(--card-bg)" }}>
+                <label key={p} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, cursor: "pointer", padding: "3px 8px", borderRadius: 16, border: `1px solid ${report.injury_data.body_parts?.includes(p) ? "var(--teal)" : "var(--border)"}`, background: report.injury_data.body_parts?.includes(p) ? "var(--d-teal-bg, #f0fdfa)" : "var(--card-bg)" }}>
                   <input type="checkbox" checked={report.injury_data.body_parts?.includes(p)} onChange={() => toggleBodyPartHuman(p)} style={{ display: "none" }} />
                   {p}
                 </label>
@@ -794,7 +794,7 @@ export default function BiteReportForm({ reportType, initialData, onSave, onCanc
           {report.photos.map((p, i) => (
             <div key={i} style={{ position: "relative" }}>
               <img src={p} alt="" style={{ width: 80, height: 80, objectFit: "cover", borderRadius: 6, border: "1px solid var(--border)" }} />
-              <button onClick={() => set("photos", report.photos.filter((_, idx) => idx !== i))} style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%", background: "#dc2626", color: "#fff", border: "none", cursor: "pointer", fontSize: 10 }}>✕</button>
+              <button onClick={() => set("photos", report.photos.filter((_, idx) => idx !== i))} style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%", background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none", cursor: "pointer", fontSize: 10 }}>✕</button>
             </div>
           ))}
         </div>
@@ -804,7 +804,7 @@ export default function BiteReportForm({ reportType, initialData, onSave, onCanc
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : report.id ? "Save Changes" : "Save Report"}</button>
         {report.id && <button className="btn btn-secondary" onClick={() => printBiteReport(report)}>🖨 Print Report</button>}
         {onCancel && <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>}
-        {saved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+        {saved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
       </div>
     </div>
   );

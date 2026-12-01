@@ -118,14 +118,14 @@ export default function MedicalEditModal({ record, onSave, onDelete, onClose }: 
 
           {/* Success flash */}
           {saved && (
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#15803d", fontWeight: 600 }}>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>
               ✓ Record saved successfully
             </div>
           )}
 
           {/* Error */}
           {errMsg && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 12, color: "#dc2626", lineHeight: 1.5 }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 12, color: "var(--d-danger-fg, #dc2626)", lineHeight: 1.5 }}>
               ⚠️ {errMsg}
             </div>
           )}
@@ -209,8 +209,8 @@ export default function MedicalEditModal({ record, onSave, onDelete, onClose }: 
 
             {/* Diagnostic test fields — only shown when type is a diagnostic test */}
             {isDiagnosticTest(type) && (
-              <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "12px 14px", marginTop: 8 }}>
-                <div style={{ fontWeight: 700, fontSize: 12, color: "#15803d", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>
+              <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "12px 14px", marginTop: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 12, color: "var(--d-success-fg, #15803d)", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>
                   🔬 Diagnostic Test Result
                 </div>
                 <div className="grid-2">
@@ -236,17 +236,17 @@ export default function MedicalEditModal({ record, onSave, onDelete, onClose }: 
 
           {/* Inline delete confirmation */}
           {confirmDelete && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "12px 16px", marginTop: 8 }}>
-              <div style={{ fontWeight: 700, color: "#dc2626", marginBottom: 6, fontSize: 13 }}>
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "12px 16px", marginTop: 8 }}>
+              <div style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", marginBottom: 6, fontSize: 13 }}>
                 ⚠️ Delete this medical record?
               </div>
-              <div style={{ fontSize: 12, color: "#991b1b", marginBottom: 10 }}>
+              <div style={{ fontSize: 12, color: "var(--d-danger-fg, #991b1b)", marginBottom: 10 }}>
                 This cannot be undone. The record will be permanently removed.
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button
                   className="btn btn-sm"
-                  style={{ background: "#dc2626", color: "#fff", borderColor: "#dc2626" }}
+                  style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", borderColor: "var(--d-danger-edge, #dc2626)" }}
                   onClick={handleDelete}
                   disabled={deleting}
                 >
@@ -263,7 +263,7 @@ export default function MedicalEditModal({ record, onSave, onDelete, onClose }: 
         <div className="modal-footer" style={{ justifyContent: "space-between" }}>
           <button
             className="btn btn-sm"
-            style={{ background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }}
+            style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", border: "1px solid var(--d-danger-edge, #fca5a5)" }}
             onClick={() => setConfirmDelete(true)}
             disabled={deleting || confirmDelete}
           >

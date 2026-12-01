@@ -56,7 +56,7 @@ export default function PersonRequiredSelector({ people, selected, onChange, rol
     const isComplete = errors.length === 0;
     return (
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", background: isComplete ? "#f0fdf4" : "#fff7ed", border: `1px solid ${isComplete ? "#86efac" : "#fed7aa"}`, borderRadius: 8, padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", background: isComplete ? "var(--d-success-bg, #f0fdf4)" : "var(--d-warning-bg, #fff7ed)", border: `1px solid ${isComplete ? "var(--d-success-edge, #86efac)" : "var(--d-orange-edge, #fed7aa)"}`, borderRadius: 8, padding: "12px 16px" }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 15 }}>{selected.first_name} {selected.last_name} <span style={{ fontWeight: 400, fontSize: 12, color: "var(--text-muted)" }}>{selected.pid}</span></div>
             <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{[selected.phone, selected.address, selected.city && selected.state ? `${selected.city}, ${selected.state}` : ""].filter(Boolean).join(" · ") || "No contact info on file"}</div>
@@ -68,11 +68,11 @@ export default function PersonRequiredSelector({ people, selected, onChange, rol
         </div>
         {!isComplete ? (
           <div style={{ marginTop: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#dc2626", marginBottom: 8 }}>⚠️ This person&apos;s record is missing required information — complete it below to continue:</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", marginBottom: 8 }}>⚠️ This person&apos;s record is missing required information — complete it below to continue:</div>
             <PersonCompletionForm person={selected} roleForNew={roleForNew} onSaved={(p) => onChange(p)} onCancel={() => onChange(null)} />
           </div>
         ) : warnings.length > 0 && (
-          <div style={{ marginTop: 8, fontSize: 12, color: "#92400e" }}>ℹ️ {warnings.join(" ")}</div>
+          <div style={{ marginTop: 8, fontSize: 12, color: "var(--d-orange-fg, #92400e)" }}>ℹ️ {warnings.join(" ")}</div>
         )}
       </div>
     );

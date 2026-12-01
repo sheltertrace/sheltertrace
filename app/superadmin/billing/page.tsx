@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/app/providers";
 import { fetchCustomers, logAuditAction } from "@/lib/superAdminData";
@@ -76,8 +77,8 @@ export default function BillingPage() {
           { label: "Trials Expiring", value: trialsExpiring.length, color: trialsExpiring.length ? "#dc2626" : "#64748b", bg: trialsExpiring.length ? "#fef2f2" : "#f8fafc", icon: "⏳" },
         ].map((c) => (
           <div key={c.label} className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 8, background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{c.icon}</div>
-            <div><div style={{ fontSize: 18, fontWeight: 800, color: c.color }}>{loading ? "—" : c.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{c.label}</div></div>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: bgColor(c.bg), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{c.icon}</div>
+            <div><div style={{ fontSize: 18, fontWeight: 800, color: fgColor(c.color) }}>{loading ? "—" : c.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{c.label}</div></div>
           </div>
         ))}
       </div>
@@ -88,7 +89,7 @@ export default function BillingPage() {
           <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 8 }}>Revenue by Plan</div>
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
             {planBreakdown.map(([plan, amount]) => (
-              <div key={plan} style={{ fontSize: 13 }}><span style={{ textTransform: "capitalize", fontWeight: 600 }}>{plan}:</span> <span style={{ color: "#15803d" }}>${amount.toLocaleString()}/mo</span></div>
+              <div key={plan} style={{ fontSize: 13 }}><span style={{ textTransform: "capitalize", fontWeight: 600 }}>{plan}:</span> <span style={{ color: "var(--d-success-fg, #15803d)" }}>${amount.toLocaleString()}/mo</span></div>
             ))}
           </div>
         </div>
@@ -104,11 +105,11 @@ export default function BillingPage() {
               return (
                 <tr key={c.id}>
                   <td style={{ fontWeight: 600 }}>{c.account_name}</td>
-                  <td>{(() => { const tc = CUSTOMER_TYPE_COLORS[c.account_type || ""] || { bg: "#f1f5f9", color: "#64748b" }; return <span className="badge" style={{ background: tc.bg, color: tc.color, fontSize: 10 }}>{CUSTOMER_TYPE_LABELS[c.account_type || ""] || c.account_type}</span>; })()}</td>
+                  <td>{(() => { const tc = CUSTOMER_TYPE_COLORS[c.account_type || ""] || { bg: "#f1f5f9", color: "#64748b" }; return <span className="badge" style={{ background: bgColor(tc.bg), color: fgColor(tc.color), fontSize: 10 }}>{CUSTOMER_TYPE_LABELS[c.account_type || ""] || c.account_type}</span>; })()}</td>
                   <td style={{ fontSize: 12, textTransform: "capitalize" }}>{c.billing_plan || "—"}</td>
                   <td style={{ fontSize: 12 }}>{c.billing_amount ? `$${c.billing_amount}` : "—"}</td>
                   <td style={{ fontSize: 12, textTransform: "capitalize" }}>{c.billing_cycle || "—"}</td>
-                  <td><span className="badge" style={{ background: sc.bg, color: sc.color, textTransform: "capitalize" }}>{c.status}</span></td>
+                  <td><span className="badge" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), textTransform: "capitalize" }}>{c.status}</span></td>
                   <td style={{ fontSize: 12 }}>{c.trial_end || "—"}</td>
                   <td style={{ fontSize: 12 }}>{c.last_payment_date || "—"}</td>
                   <td><button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openPayFor(c.id)}>💳 Pay</button></td>
@@ -121,7 +122,7 @@ export default function BillingPage() {
 
       {/* Recent payments */}
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>Recent Payments</div>
+        <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>Recent Payments</div>
         {payments.length === 0 ? <div style={{ padding: 16, color: "var(--text-muted)", fontSize: 13 }}>No payments recorded yet.</div> : (
           <table className="data-table">
             <thead><tr><th>Date</th><th>Customer</th><th>Amount</th><th>Method</th><th>Notes</th></tr></thead>
@@ -130,7 +131,7 @@ export default function BillingPage() {
                 <tr key={p.id}>
                   <td style={{ fontSize: 12 }}>{p.payment_date}</td>
                   <td style={{ fontSize: 12, fontWeight: 600 }}>{custMap.get(p.customer_id)?.account_name || p.customer_id.slice(0, 8)}</td>
-                  <td style={{ fontSize: 12, fontWeight: 700, color: "#15803d" }}>${p.amount.toLocaleString()}</td>
+                  <td style={{ fontSize: 12, fontWeight: 700, color: "var(--d-success-fg, #15803d)" }}>${p.amount.toLocaleString()}</td>
                   <td style={{ fontSize: 12 }}>{p.payment_method || "—"}</td>
                   <td style={{ fontSize: 12, color: "var(--text-muted)" }}>{p.notes || "—"}</td>
                 </tr>

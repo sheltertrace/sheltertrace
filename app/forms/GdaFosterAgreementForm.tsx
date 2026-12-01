@@ -248,7 +248,7 @@ export default function GdaFosterAgreementForm({ onSave, onClose, prefill }: Pro
           <div className="form-group" style={{ marginBottom: 14 }}>
             <label className="form-label">Foster Home/Agent (search existing contacts)</label>
             {selectedPerson ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6 }}>
                 <span style={{ fontWeight: 700 }}>{selectedPerson.first_name} {selectedPerson.last_name}</span>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{selectedPerson.pid}</span>
                 <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setSelectedPerson(null)}>✕</button>
@@ -335,8 +335,8 @@ export default function GdaFosterAgreementForm({ onSave, onClose, prefill }: Pro
             {showTermination ? "▲ Hide" : "▼ Show"} Termination Section (optional)
           </button>
           {showTermination && (
-            <div style={{ border: "1px solid #fcd34d", borderRadius: 8, padding: 14, background: "#fffbeb", marginBottom: 8 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#92400e", marginBottom: 12 }}>To Terminate This Agreement</div>
+            <div style={{ border: "1px solid var(--d-warning-edge, #fcd34d)", borderRadius: 8, padding: 14, background: "var(--d-warning-bg, #fffbeb)", marginBottom: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 12 }}>To Terminate This Agreement</div>
               <div className="grid-2" style={{ gap: 16, marginBottom: 12 }}>
                 <div>
                   <SignaturePad label="License Holder Signature" value={termLhSig} timestamp={termLhSigTs}

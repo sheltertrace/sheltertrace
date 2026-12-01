@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor } from "@/lib/tone";
 import { useState } from "react";
 import DateInput from "@/components/ui/DateInput";
 import { getCurrentUser } from "@/lib/auth";
@@ -24,7 +25,7 @@ interface Props {
 }
 
 function F({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return <div className="form-group"><label className="form-label">{label}{required && <span style={{ color: "#dc2626" }}> *</span>}</label>{children}</div>;
+  return <div className="form-group"><label className="form-label">{label}{required && <span style={{ color: "var(--d-danger-fg, #dc2626)" }}> *</span>}</label>{children}</div>;
 }
 
 export default function HoldModal({ animalName, onSave, onClose }: Props) {
@@ -87,7 +88,7 @@ export default function HoldModal({ animalName, onSave, onClose }: Props) {
   return (
     <div className="modal-overlay">
       <div className="modal modal-lg" style={{ maxWidth: 680, maxHeight: "92vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header" style={{ background: holdColor, color: "#fff" }}>
+        <div className="modal-header" style={{ background: bgColor(holdColor), color: "#fff" }}>
           <span className="modal-title" style={{ color: "#fff" }}>🔒 Place Hold — {animalName}</span>
           <button className="btn btn-ghost btn-sm" style={{ color: "#fff" }} onClick={handleClose}>✕</button>
         </div>
@@ -103,18 +104,18 @@ export default function HoldModal({ animalName, onSave, onClose }: Props) {
             <F label="Hold Start Date" required><DateInput className="form-input" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></F>
             <F label="Hold End Date">
               <DateInput className="form-input" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-              {!endDate && <div style={{ fontSize: 11, color: "#f59e0b", marginTop: 2 }}>⚠ No end date — consider setting one</div>}
+              {!endDate && <div style={{ fontSize: 11, color: "var(--d-warning-fg, #f59e0b)", marginTop: 2 }}>⚠ No end date — consider setting one</div>}
             </F>
           </div>
           <F label="Reason / Notes" required>
             <textarea className="form-textarea" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe the reason for the hold and any relevant details." />
-            <div style={{ fontSize: 11, color: reason.trim().length >= 20 ? "#15803d" : "var(--text-muted)", marginTop: 2 }}>{reason.trim().length} / 20 min</div>
+            <div style={{ fontSize: 11, color: reason.trim().length >= 20 ? "var(--d-success-fg, #15803d)" : "var(--text-muted)", marginTop: 2 }}>{reason.trim().length} / 20 min</div>
           </F>
 
           {/* Adoption Hold — adopter info */}
           {isAdoption && (
-            <div style={{ background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8, padding: 14, marginTop: 10 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#0d9488", marginBottom: 10 }}>🤝 Interested Adopter</div>
+            <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 8, padding: 14, marginTop: 10 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-teal-fg, #0d9488)", marginBottom: 10 }}>🤝 Interested Adopter</div>
               <div className="grid-2">
                 <F label="First Name" required><input className="form-input" value={adFn} onChange={(e) => setAdFn(e.target.value)} /></F>
                 <F label="Last Name" required><input className="form-input" value={adLn} onChange={(e) => setAdLn(e.target.value)} /></F>
@@ -135,8 +136,8 @@ export default function HoldModal({ animalName, onSave, onClose }: Props) {
 
           {/* Rescue Hold */}
           {isRescue && (
-            <div style={{ background: "#f5f3ff", border: "1px solid #c4b5fd", borderRadius: 8, padding: 14, marginTop: 10 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#7c3aed", marginBottom: 10 }}>🚐 Rescue Group</div>
+            <div style={{ background: "var(--d-purple-bg, #f5f3ff)", border: "1px solid var(--d-purple-edge, #c4b5fd)", borderRadius: 8, padding: 14, marginTop: 10 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-purple-fg, #7c3aed)", marginBottom: 10 }}>🚐 Rescue Group</div>
               <div className="grid-2">
                 <F label="Rescue Group Name"><input className="form-input" value={resName} onChange={(e) => setResName(e.target.value)} /></F>
                 <F label="Contact Person"><input className="form-input" value={resCon} onChange={(e) => setResCon(e.target.value)} /></F>
@@ -148,8 +149,8 @@ export default function HoldModal({ animalName, onSave, onClose }: Props) {
 
           {/* Legal Hold */}
           {isLegal && (
-            <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: 14, marginTop: 10 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#dc2626", marginBottom: 10 }}>⚖️ Legal Hold</div>
+            <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: 14, marginTop: 10 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 10 }}>⚖️ Legal Hold</div>
               <div className="grid-2">
                 <F label="Case Number"><input className="form-input" value={legCase} onChange={(e) => setLegCase(e.target.value)} /></F>
                 <F label="Issuing Authority"><input className="form-input" value={legAuth} onChange={(e) => setLegAuth(e.target.value)} /></F>
@@ -159,14 +160,14 @@ export default function HoldModal({ animalName, onSave, onClose }: Props) {
           )}
 
           {errors.length > 0 && (
-            <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
-              {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "#dc2626", marginBottom: 2 }}>• {e}</div>)}
+            <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
+              {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 2 }}>• {e}</div>)}
             </div>
           )}
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={handleClose} disabled={saving}>Cancel</button>
-          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ background: holdColor, borderColor: holdColor }}>
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ background: bgColor(holdColor), borderColor: edgeColor(holdColor) }}>
             {saving ? "Saving…" : "🔒 Save Hold"}
           </button>
         </div>

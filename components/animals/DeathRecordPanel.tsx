@@ -39,7 +39,7 @@ export default function DeathRecordPanel({ animal, onCorrected }: { animal: Anim
   ];
 
   return (
-    <div style={{ background: "#1f2937", border: "1px solid #374151", borderRadius: 8, padding: "12px 16px", marginBottom: 14, fontSize: 13, color: "#fff" }}>
+    <div style={{ background: "#1f2937", border: "1px solid var(--d-border, #374151)", borderRadius: 8, padding: "12px 16px", marginBottom: 14, fontSize: 13, color: "#fff" }}>
       {hasDeath && (
         <>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -59,7 +59,7 @@ export default function DeathRecordPanel({ animal, onCorrected }: { animal: Anim
         <details style={{ marginTop: 8 }}>
           <summary style={{ cursor: "pointer" }}>Correction history ({history.length})</summary>
           {history.map((h) => (
-            <div key={h.id} style={{ borderTop: "1px solid #4b5563", marginTop: 6, paddingTop: 6 }}>
+            <div key={h.id} style={{ borderTop: "1px solid var(--d-border, #4b5563)", marginTop: 6, paddingTop: 6 }}>
               <div>{new Date(h.corrected_at).toLocaleString("en-US")} by <strong>{h.corrected_by_name}</strong></div>
               <div>Reason: {h.reason}</div>
               {Object.keys(h.original_values).map((k) => (
@@ -134,7 +134,7 @@ function CorrectionModal({ animal, onSaved, onClose }: { animal: Animal; onSaved
       <div className="modal modal-lg" style={{ maxWidth: 640, maxHeight: "90vh", overflow: "auto" }}>
         <div className="modal-header"><span className="modal-title">Correct death record — {animal.name} ({animal.id})</span></div>
         <div className="modal-body">
-          <div style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "#78350f", fontWeight: 600 }}>
+          <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #f59e0b)", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "var(--d-orange-fg, #78350f)", fontWeight: 600 }}>
             Corrections are logged permanently. The original values, your name, the time and your reason are kept and shown on this record.
           </div>
           <div className="grid-2">
@@ -170,7 +170,7 @@ function CorrectionModal({ animal, onSaved, onClose }: { animal: Animal; onSaved
             )}
           </div>
           {recordedInError && (
-            <div style={{ color: "#b91c1c", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+            <div style={{ color: "var(--d-danger-fg, #b91c1c)", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
               This means the death was recorded in error. The death details will be cleared from the record and kept in the history.
             </div>
           )}
@@ -178,7 +178,7 @@ function CorrectionModal({ animal, onSaved, onClose }: { animal: Animal; onSaved
             <textarea className="form-textarea" rows={3} value={f.death_notes as string} onChange={(e) => set("death_notes", e.target.value)} /></div>
           <div className="form-group"><label className="form-label">Reason for correction *</label>
             <textarea className="form-textarea" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="At least 10 characters" /></div>
-          {error && <div role="alert" style={{ color: "#dc2626", fontWeight: 700, fontSize: 13 }}>NOT saved: {error}</div>}
+          {error && <div role="alert" style={{ color: "var(--d-danger-fg, #dc2626)", fontWeight: 700, fontSize: 13 }}>NOT saved: {error}</div>}
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>

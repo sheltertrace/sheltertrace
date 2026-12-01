@@ -266,7 +266,7 @@ tr.summary-row td { background: #f0fdf4; font-weight: 700; border-top: 2px solid
                     </tr>
                   ))}
                   {summaryData && (
-                    <tr style={{ background: "#f0fdf4", fontWeight: 700, borderTop: "2px solid #86efac" }}>
+                    <tr style={{ background: "var(--d-success-bg, #f0fdf4)", fontWeight: 700, borderTop: "2px solid var(--d-success-edge, #86efac)" }}>
                       {visibleFields.map((f) => (
                         <td key={f.key} style={{ fontSize: 12, fontWeight: 700 }}>{fmtCell(summaryData[f.key], f, summaryData)}</td>
                       ))}

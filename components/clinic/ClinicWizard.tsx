@@ -39,14 +39,14 @@ function StepDot({ n, current }: { n: number; current: number }) {
       <div style={{
         width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
         fontWeight: 700, fontSize: 13,
-        background: done ? "#0d9488" : active ? "#0f2942" : "#e2e8f0",
-        color: (done || active) ? "#fff" : "#94a3b8",
-        border: active ? "3px solid #0d9488" : "none",
+        background: done ? "var(--d-teal-fill, #0d9488)" : active ? "var(--d-navy-fill, #0f2942)" : "var(--d-neutral-bg, #e2e8f0)",
+        color: (done || active) ? "#fff" : "var(--d-text-muted, #94a3b8)",
+        border: active ? "3px solid var(--d-teal-edge, #0d9488)" : "none",
         transition: "all 0.2s",
       }}>
         {done ? "✓" : n}
       </div>
-      <div style={{ fontSize: 10, color: active ? "#0f2942" : "#94a3b8", fontWeight: active ? 700 : 400 }}>
+      <div style={{ fontSize: 10, color: active ? "var(--d-heading, #0f2942)" : "var(--d-text-muted, #94a3b8)", fontWeight: active ? 700 : 400 }}>
         {["Owner", "Animal", "Services", "Review"][n - 1]}
       </div>
     </div>
@@ -212,13 +212,13 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
           {/* ── Step 1: Owner ── */}
           {step === 1 && (
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#0f2942", marginBottom: 14 }}>Owner / Client Information</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)", marginBottom: 14 }}>Owner / Client Information</div>
 
               {selectedOwner ? (
-                <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>✓ {selectedOwner.first_name} {selectedOwner.last_name}</div>
-                    {selectedOwner.phone && <div style={{ fontSize: 12, color: "#64748b" }}>{selectedOwner.phone}</div>}
+                    {selectedOwner.phone && <div style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)" }}>{selectedOwner.phone}</div>}
                   </div>
                   <button className="btn btn-ghost btn-sm" onClick={() => setSelectedOwner(null)}>Change</button>
                 </div>
@@ -243,7 +243,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                             className="hover-bg"
                           >
                             <strong>{p.first_name} {p.last_name}</strong>
-                            {p.phone && <span style={{ color: "#64748b" }}> · {p.phone}</span>}
+                            {p.phone && <span style={{ color: "var(--d-text-muted, #64748b)" }}> · {p.phone}</span>}
                           </div>
                         ))}
                       </div>
@@ -251,14 +251,14 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                   </div>
 
                   <div style={{ borderTop: "1px solid var(--border-light)", paddingTop: 14, marginTop: 4 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 10 }}>Or create new client</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--d-text-secondary, #374151)", marginBottom: 10 }}>Or create new client</div>
                     <div className="grid-2">
                       <div className="form-group">
-                        <label className="form-label">First Name <span style={{ color: "#dc2626" }}>*</span></label>
+                        <label className="form-label">First Name <span style={{ color: "var(--d-danger-fg, #dc2626)" }}>*</span></label>
                         <input className="form-input" value={newOwner.firstName} onChange={(e) => setNewOwner((p) => ({ ...p, firstName: e.target.value }))} />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Last Name <span style={{ color: "#dc2626" }}>*</span></label>
+                        <label className="form-label">Last Name <span style={{ color: "var(--d-danger-fg, #dc2626)" }}>*</span></label>
                         <input className="form-input" value={newOwner.lastName} onChange={(e) => setNewOwner((p) => ({ ...p, lastName: e.target.value }))} />
                       </div>
                       <div className="form-group">
@@ -279,7 +279,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                     </button>
                   </div>
 
-                  <div style={{ marginTop: 12, fontSize: 12, color: "#94a3b8" }}>
+                  <div style={{ marginTop: 12, fontSize: 12, color: "var(--d-text-muted, #94a3b8)" }}>
                     Owner info is optional — you can skip this step for anonymous walk-ins.
                   </div>
                 </>
@@ -290,7 +290,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
           {/* ── Step 2: Animal ── */}
           {step === 2 && (
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#0f2942", marginBottom: 14 }}>Animal Information</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)", marginBottom: 14 }}>Animal Information</div>
 
               {/* Species toggle */}
               <div className="form-group">
@@ -302,8 +302,8 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                       onClick={() => { setSpecies(s); setBreed(""); }}
                       style={{
                         padding: "8px 18px", borderRadius: 8, border: "2px solid",
-                        borderColor: species === s ? "#0f2942" : "var(--border)",
-                        background: species === s ? "#0f2942" : "#fff",
+                        borderColor: species === s ? "var(--d-heading, #0f2942)" : "var(--border)",
+                        background: species === s ? "var(--d-navy-fill, #0f2942)" : "var(--d-surface, #fff)",
                         color: species === s ? "#fff" : "var(--text)",
                         fontWeight: 700, fontSize: 13, cursor: "pointer",
                       }}
@@ -316,7 +316,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
 
               <div className="grid-2">
                 <div className="form-group">
-                  <label className="form-label">Pet Name <span style={{ color: "#dc2626" }}>*</span></label>
+                  <label className="form-label">Pet Name <span style={{ color: "var(--d-danger-fg, #dc2626)" }}>*</span></label>
                   <input className="form-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Animal's name" autoFocus />
                 </div>
                 <div className="form-group">
@@ -374,9 +374,9 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
           {step === 3 && (
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#0f2942" }}>Services</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)" }}>Services</div>
                 {selectedServices.size > 0 && (
-                  <span style={{ fontSize: 12, color: "#0d9488", fontWeight: 700 }}>
+                  <span style={{ fontSize: 12, color: "var(--d-teal-fg, #0d9488)", fontWeight: 700 }}>
                     {selectedServices.size} selected
                   </span>
                 )}
@@ -384,7 +384,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
 
               {servicesByCategory.map(({ cat, services }) => (
                 <div key={cat} style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>{cat}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-text-muted, #64748b)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>{cat}</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {services.map((svc) => {
                       const checked = selectedServices.has(svc.id);
@@ -393,9 +393,9 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                           key={svc.id}
                           style={{
                             display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                            border: `2px solid ${checked ? "#0d9488" : "var(--border)"}`,
+                            border: `2px solid ${checked ? "var(--d-teal-edge, #0d9488)" : "var(--border)"}`,
                             borderRadius: 8, cursor: "pointer",
-                            background: checked ? "#f0fdfa" : "var(--bg)",
+                            background: checked ? "var(--d-teal-bg, #f0fdfa)" : "var(--bg)",
                             transition: "all 0.15s",
                           }}
                         >
@@ -403,18 +403,18 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleService(svc.id)}
-                            style={{ width: 16, height: 16, accentColor: "#0d9488" }}
+                            style={{ width: 16, height: 16, accentColor: "var(--d-teal-fg, #0d9488)" }}
                           />
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 13, fontWeight: checked ? 700 : 400, color: checked ? "#0f2942" : "var(--text)" }}>
+                            <div style={{ fontSize: 13, fontWeight: checked ? 700 : 400, color: checked ? "var(--d-heading, #0f2942)" : "var(--text)" }}>
                               {svc.label}
                             </div>
                             {svc.species && (
-                              <div style={{ fontSize: 11, color: "#94a3b8" }}>{svc.species} only</div>
+                              <div style={{ fontSize: 11, color: "var(--d-text-muted, #94a3b8)" }}>{svc.species} only</div>
                             )}
                           </div>
                           {svc.defaultFee != null && svc.defaultFee > 0 && (
-                            <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
+                            <div style={{ fontSize: 12, color: "var(--d-text-muted, #64748b)", fontWeight: 600 }}>
                               ${svc.defaultFee}
                             </div>
                           )}
@@ -426,7 +426,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
               ))}
 
               {selectedServices.size === 0 && (
-                <div style={{ fontSize: 12, color: "#ef4444", marginTop: 8 }}>Please select at least one service.</div>
+                <div style={{ fontSize: 12, color: "var(--d-danger-fg, #ef4444)", marginTop: 8 }}>Please select at least one service.</div>
               )}
             </div>
           )}
@@ -434,19 +434,19 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
           {/* ── Step 4: Review ── */}
           {step === 4 && (
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#0f2942", marginBottom: 14 }}>Review & Confirm</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)", marginBottom: 14 }}>Review & Confirm</div>
 
               <div style={{ background: "var(--bg-alt)", borderRadius: 10, padding: 16, marginBottom: 14 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>Owner</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-text-muted, #64748b)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>Owner</div>
                 {selectedOwner
                   ? <SB label="Name" value={`${selectedOwner.first_name} ${selectedOwner.last_name}`} />
-                  : <div style={{ fontSize: 13, color: "#94a3b8" }}>No owner on file</div>
+                  : <div style={{ fontSize: 13, color: "var(--d-text-muted, #94a3b8)" }}>No owner on file</div>
                 }
                 {selectedOwner?.phone && <SB label="Phone" value={selectedOwner.phone} />}
               </div>
 
               <div style={{ background: "var(--bg-alt)", borderRadius: 10, padding: 16, marginBottom: 14 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>Animal</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-text-muted, #64748b)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>Animal</div>
                 <SB label="Name" value={name || "Unknown"} />
                 <SB label="Species" value={species} />
                 {breed && <SB label="Breed" value={breed} />}
@@ -458,12 +458,12 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
               </div>
 
               <div style={{ background: "var(--bg-alt)", borderRadius: 10, padding: 16 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-text-muted, #64748b)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
                   Services ({selectedServicesList.length})
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {selectedServicesList.map((s) => (
-                    <span key={s.id} style={{ background: "#0d9488", color: "#fff", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
+                    <span key={s.id} style={{ background: "var(--d-teal-fill, #0d9488)", color: "#fff", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
                       {s.label}
                     </span>
                   ))}
@@ -483,7 +483,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
               className="btn btn-primary btn-sm"
               onClick={() => setStep((s) => (s + 1) as Step)}
               disabled={(step === 2 && !canNext2) || (step === 3 && !canNext3)}
-              style={{ background: "#0d9488", borderColor: "#0d9488" }}
+              style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)" }}
             >
               Next →
             </button>
@@ -492,7 +492,7 @@ export default function ClinicWizard({ people, onComplete, onClose }: Props) {
               className="btn btn-primary btn-sm"
               onClick={handleCheckIn}
               disabled={saving}
-              style={{ background: "#0d9488", borderColor: "#0d9488", minWidth: 140 }}
+              style={{ background: "var(--d-teal-fill, #0d9488)", borderColor: "var(--d-teal-edge, #0d9488)", minWidth: 140 }}
             >
               {saving ? "Checking In…" : "✓ Confirm Check-In"}
             </button>

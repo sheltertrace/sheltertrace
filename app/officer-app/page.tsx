@@ -243,12 +243,12 @@ function LoginScreen({ onLogin }: { onLogin: (officer: StaffAccount) => void }) 
           style={{ width: "100%", padding: "14px 16px", borderRadius: 12, border: "none", fontSize: 16, marginBottom: 16, boxSizing: "border-box", background: "#1a3a5c", color: "#e2e8f0" }}
         />
         {error && <div style={{ color: "#fca5a5", fontSize: 13, marginBottom: 12, textAlign: "center" }}>{error}</div>}
-        <button type="submit" disabled={loading || !username || !password} style={{ width: "100%", padding: "16px 0", borderRadius: 12, border: "none", background: loading ? "#334155" : "#1a8a8a", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>
+        <button type="submit" disabled={loading || !username || !password} style={{ width: "100%", padding: "16px 0", borderRadius: 12, border: "none", background: loading ? "#334155" : "#147878", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>
           {loading ? "Signing in…" : "Sign In"}
         </button>
       </form>
 
-      <div style={{ marginTop: 28, fontSize: 12, color: "#475569", textAlign: "center" }}>
+      <div style={{ marginTop: 28, fontSize: 12, color: "#a9b5c5", textAlign: "center" }}>
         Use your ShelterTrace staff username and password.<br />
         For help call <a href="tel:+17067521195" style={{ color: "#7fc6c6" }}>(706) 752-1195</a>
       </div>
@@ -748,7 +748,7 @@ export default function OfficerAppPage() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {/* GPS indicator */}
-          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: gpsState === "active" ? "#22c55e" : "#64748b" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: gpsState === "active" ? "#22c55e" : "#a9b5c5" }}>
             {gpsState === "active" ? <PulsingDot size={8} /> : <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#334155", display: "inline-block" }} />}
             GPS
           </div>
@@ -758,7 +758,7 @@ export default function OfficerAppPage() {
           {restoringStatus ? (
             <span style={{ fontSize: 11, color: "#7fc6c6" }}>Restoring…</span>
           ) : (
-            <button onClick={() => setShowLogoutConfirm(true)} style={{ background: "none", border: "none", color: "#475569", fontSize: 12, cursor: "pointer", padding: "4px 6px" }}>⎋ Logout</button>
+            <button onClick={() => setShowLogoutConfirm(true)} style={{ background: "none", border: "none", color: "#a9b5c5", fontSize: 12, cursor: "pointer", padding: "4px 6px" }}>⎋ Logout</button>
           )}
         </div>
       </div>
@@ -845,7 +845,7 @@ export default function OfficerAppPage() {
             My Calls Today ({myCalls.length})
           </div>
           {myCalls.length === 0 ? (
-            <div style={{ background: "#1a3a5c", borderRadius: 12, padding: "16px 18px", fontSize: 14, color: "#475569", textAlign: "center" }}>
+            <div style={{ background: "#1a3a5c", borderRadius: 12, padding: "16px 18px", fontSize: 14, color: "#a9b5c5", textAlign: "center" }}>
               No calls assigned to you today
             </div>
           ) : myCalls.map((call) => {
@@ -860,7 +860,7 @@ export default function OfficerAppPage() {
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                     <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: `${priorityColor}30`, color: priorityColor }}>{call.priority}</span>
-                    <span style={{ fontSize: 10, color: "#64748b" }}>{call.status}</span>
+                    <span style={{ fontSize: 10, color: "#a9b5c5" }}>{call.status}</span>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -888,7 +888,7 @@ export default function OfficerAppPage() {
             My Follow-Ups ({myFollowUps.length})
           </div>
           {myFollowUps.length === 0 ? (
-            <div style={{ background: "#1a3a5c", borderRadius: 12, padding: "16px 18px", fontSize: 14, color: "#475569", textAlign: "center" }}>
+            <div style={{ background: "#1a3a5c", borderRadius: 12, padding: "16px 18px", fontSize: 14, color: "#a9b5c5", textAlign: "center" }}>
               No pending follow-ups assigned to you
             </div>
           ) : myFollowUps.map((call) => {
@@ -954,7 +954,7 @@ export default function OfficerAppPage() {
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderBottom: i < todayLog.length - 1 ? "1px solid #0f2942" : "none" }}>
                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: sc2.color, flexShrink: 0 }} />
                     <span style={{ fontSize: 13, flex: 1, fontWeight: 600, color: sc2.color }}>{entry.status}</span>
-                    <span style={{ fontSize: 12, color: "#475569" }}>{entry.time}</span>
+                    <span style={{ fontSize: 12, color: "#a9b5c5" }}>{entry.time}</span>
                   </div>
                 );
               })}
@@ -966,14 +966,14 @@ export default function OfficerAppPage() {
         {showInstallBanner && (
           <div style={{ marginTop: 20, background: "#1e3a5f", border: "1px solid #2d4f6e", borderRadius: 12, padding: "14px 16px" }}>
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Install ShelterTrace</div>
-            <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 12 }}>Add to your home screen for quick access from the field.</div>
+            <div style={{ fontSize: 13, color: "#a9b5c5", marginBottom: 12 }}>Add to your home screen for quick access from the field.</div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => { installPrompt?.prompt(); setShowInstallBanner(false); }}
-                style={{ flex: 1, padding: "10px 0", borderRadius: 8, background: "#1a8a8a", color: "#fff", border: "none", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+                style={{ flex: 1, padding: "10px 0", borderRadius: 8, background: "#147878", color: "#fff", border: "none", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
                 Install
               </button>
               <button onClick={() => setShowInstallBanner(false)}
-                style={{ padding: "10px 16px", borderRadius: 8, background: "none", color: "#475569", border: "1px solid #334155", cursor: "pointer", fontSize: 14 }}>
+                style={{ padding: "10px 16px", borderRadius: 8, background: "none", color: "#a9b5c5", border: "1px solid #334155", cursor: "pointer", fontSize: 14 }}>
                 Not now
               </button>
             </div>
@@ -1038,7 +1038,7 @@ export default function OfficerAppPage() {
                 Cancel
               </button>
               <button onClick={handleSaveNarrative} disabled={narrativeSaving || !narrativeText.trim()}
-                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: narrativeSaving || !narrativeText.trim() ? "#334155" : "#1a8a8a", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: narrativeSaving || !narrativeText.trim() ? "#334155" : "#147878", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
                 {narrativeSaving ? "Saving…" : "Save Entry"}
               </button>
             </div>
@@ -1101,7 +1101,7 @@ export default function OfficerAppPage() {
                 Cancel
               </button>
               <button onClick={handleSaveLinkAnimal} disabled={linkAnimalSaving || !linkAnimalSelected}
-                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: linkAnimalSaving || !linkAnimalSelected ? "#334155" : "#1a8a8a", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: linkAnimalSaving || !linkAnimalSelected ? "#334155" : "#147878", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
                 {linkAnimalSaving ? "Saving…" : "Link Animal"}
               </button>
             </div>
@@ -1138,7 +1138,7 @@ export default function OfficerAppPage() {
                 Cancel
               </button>
               <button onClick={handleSaveFollowUp} disabled={fuSaving}
-                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: fuSaving ? "#334155" : "#1a8a8a", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+                style={{ flex: 2, padding: "14px 0", borderRadius: 10, background: fuSaving ? "#334155" : "#147878", color: "#fff", border: "none", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
                 {fuSaving ? "Saving…" : "💾 Save Changes"}
               </button>
             </div>

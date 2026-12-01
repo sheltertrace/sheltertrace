@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { fetchPeople, fetchVolunteerLogs, fetchVolunteerAnnouncements, saveVolunteerAnnouncements, updatePerson, fetchForms, fetchVolunteerApplications, updateVolunteerApplication, createPerson, genNextPid } from "@/lib/data";
@@ -168,14 +169,14 @@ export default function VolunteersPage() {
           { label: "Total Hours Logged",      value: `${totalHoursAllTime.toFixed(1)}h`, color: "#0ea5e9", icon: "⏱️" },
         ].map(({ label, value, color, icon }) => (
           <div key={label} className="stat-card">
-            <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
 
       {/* Access banner */}
-      <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 10, padding: "12px 18px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+      <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 10, padding: "12px 18px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         <div>
           <span style={{ fontWeight: 700, fontSize: 14 }}>🖥️ Volunteer Access</span>
           <span style={{ fontSize: 13, color: "var(--text-secondary)", marginLeft: 12 }}>Kiosk clock-in tablet · personal volunteer portal · QR codes for posting</span>
@@ -210,7 +211,7 @@ export default function VolunteersPage() {
             {badge != null && badge > 0 && (
               <span style={{
                 display: "inline-flex", alignItems: "center", justifyContent: "center",
-                background: "#dc2626", color: "#fff", fontSize: 10, fontWeight: 800,
+                background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 10, fontWeight: 800,
                 borderRadius: 999, minWidth: 18, height: 18, padding: "0 5px",
                 marginLeft: 6, lineHeight: 1,
               }}>
@@ -226,7 +227,7 @@ export default function VolunteersPage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           <div className="card" style={{ padding: 0, overflow: "hidden" }}>
             <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: "#22c55e" }} />
+              <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: "var(--d-success-fill, #22c55e)" }} />
               Currently Clocked In ({activeLogs.length})
             </div>
             {activeLogs.length === 0 ? (
@@ -241,7 +242,7 @@ export default function VolunteersPage() {
                         <Link href={`/volunteers/${l.person_id}`} style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 700 }}>{l.person_name}</Link>
                       </td>
                       <td style={{ fontSize: 12 }}>{l.task}</td>
-                      <td style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>{fmt12(l.clock_in)}</td>
+                      <td style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>{fmt12(l.clock_in)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -318,7 +319,7 @@ export default function VolunteersPage() {
                     const hasConf = personForms.some((f) => f.form_type === "volunteer_confidentiality");
                     const allDone = hasApp && hasAgr && hasConf;
                     return (
-                      <tr key={v.id} style={{ opacity: isActive ? 1 : 0.5 }}>
+                      <tr key={v.id} style={{ opacity: isActive ? 1 : "var(--d-fade, 0.5)" }}>
                         <td>
                           <Link
                             href={`/volunteers/${v.id}`}
@@ -334,15 +335,15 @@ export default function VolunteersPage() {
                         <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{lastSession ? formatDate(lastSession.date) : "—"}</td>
                         <td>
                           <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                            <span title="Volunteer Application" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasApp ? "#dcfce7" : "#f1f5f9", color: hasApp ? "#15803d" : "#94a3b8", border: `1px solid ${hasApp ? "#86efac" : "#e2e8f0"}` }}>App{hasApp ? " ✓" : " ✗"}</span>
-                            <span title="Volunteer Agreement & Release" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasAgr ? "#dcfce7" : "#f1f5f9", color: hasAgr ? "#15803d" : "#94a3b8", border: `1px solid ${hasAgr ? "#86efac" : "#e2e8f0"}` }}>Agr{hasAgr ? " ✓" : " ✗"}</span>
-                            <span title="Volunteer Confidentiality Agreement" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasConf ? "#dcfce7" : "#f1f5f9", color: hasConf ? "#15803d" : "#94a3b8", border: `1px solid ${hasConf ? "#86efac" : "#e2e8f0"}` }}>Conf{hasConf ? " ✓" : " ✗"}</span>
+                            <span title="Volunteer Application" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasApp ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: hasApp ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #94a3b8)", border: `1px solid ${hasApp ? "var(--d-success-edge, #86efac)" : "var(--d-border, #e2e8f0)"}` }}>App{hasApp ? " ✓" : " ✗"}</span>
+                            <span title="Volunteer Agreement & Release" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasAgr ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: hasAgr ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #94a3b8)", border: `1px solid ${hasAgr ? "var(--d-success-edge, #86efac)" : "var(--d-border, #e2e8f0)"}` }}>Agr{hasAgr ? " ✓" : " ✗"}</span>
+                            <span title="Volunteer Confidentiality Agreement" style={{ fontSize: 10, padding: "1px 6px", borderRadius: 9, fontWeight: 700, background: hasConf ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: hasConf ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #94a3b8)", border: `1px solid ${hasConf ? "var(--d-success-edge, #86efac)" : "var(--d-border, #e2e8f0)"}` }}>Conf{hasConf ? " ✓" : " ✗"}</span>
                           </div>
                         </td>
                         <td>
                           {isActive
-                            ? <span style={{ fontSize: 11, background: "#dcfce7", color: "#15803d", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>Active</span>
-                            : <span style={{ fontSize: 11, background: "#f1f5f9", color: "#94a3b8", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>Inactive</span>
+                            ? <span className="pill" style={{ fontSize: 11, background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>Active</span>
+                            : <span style={{ fontSize: 11, background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-muted, #94a3b8)", padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>Inactive</span>
                           }
                         </td>
                         <td>
@@ -385,7 +386,7 @@ export default function VolunteersPage() {
                     <td style={{ fontWeight: 600 }}>{l.person_name}</td>
                     <td style={{ fontSize: 12 }}>{l.task}</td>
                     <td style={{ fontSize: 12 }}>{fmt12(l.clock_in)}</td>
-                    <td style={{ fontSize: 12 }}>{l.clock_out ? fmt12(l.clock_out) : <span style={{ color: "#16a34a", fontWeight: 600 }}>Active</span>}</td>
+                    <td style={{ fontSize: 12 }}>{l.clock_out ? fmt12(l.clock_out) : <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 600 }}>Active</span>}</td>
                     <td style={{ fontSize: 12, fontWeight: 700, color: l.hours ? "var(--teal)" : "var(--text-muted)" }}>
                       {l.hours != null ? `${l.hours.toFixed(2)}h` : "—"}
                     </td>
@@ -534,7 +535,7 @@ export default function VolunteersPage() {
                     Discard
                   </button>
                 )}
-                {annSaved && <span style={{ fontSize: 13, color: "#16a34a", fontWeight: 600 }}>✓ Saved</span>}
+                {annSaved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #16a34a)", fontWeight: 600 }}>✓ Saved</span>}
               </div>
             </div>
 
@@ -594,10 +595,10 @@ export default function VolunteersPage() {
         return (
           <div>
             {/* Apply link banner */}
-            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 10, padding: "12px 18px", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-              <div style={{ fontSize: 13, color: "#374151" }}>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 10, padding: "12px 18px", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+              <div style={{ fontSize: 13, color: "var(--d-text-secondary, #374151)" }}>
                 <strong>Public application link:</strong>{" "}
-                <span style={{ fontFamily: "monospace", color: "#0f2942" }}>
+                <span style={{ fontFamily: "monospace", color: "var(--d-heading, #0f2942)" }}>
                   {typeof window !== "undefined" ? window.location.origin : ""}/volunteer-apply
                 </span>
                 {" — share this with prospective volunteers or post on the county website."}
@@ -621,7 +622,7 @@ export default function VolunteersPage() {
                     key={f}
                     onClick={() => setAppFilter(f)}
                     className={`btn btn-sm ${appFilter === f ? "btn-primary" : "btn-secondary"}`}
-                    style={f === "pending" && count > 0 && appFilter !== f ? { borderColor: "#f59e0b", color: "#b45309" } : {}}
+                    style={f === "pending" && count > 0 && appFilter !== f ? { borderColor: "var(--d-warning-edge, #f59e0b)", color: "var(--d-orange-fg, #b45309)" } : {}}
                   >
                     {f === "all" ? "All" : statusLabel[f]} ({count})
                   </button>
@@ -670,9 +671,9 @@ export default function VolunteersPage() {
                         <td>
                           <span style={{
                             fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10,
-                            background: `${statusColor[app.status]}20`,
-                            color: statusColor[app.status],
-                            border: `1px solid ${statusColor[app.status]}50`,
+                            background: bgColor(`${statusColor[app.status]}20`),
+                            color: fgColor(statusColor[app.status]),
+                            border: `1px solid ${edgeColor(`${statusColor[app.status]}50`)}`,
                           }}>
                             {statusLabel[app.status] || app.status}
                           </span>
@@ -770,9 +771,9 @@ export default function VolunteersPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{
                     fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 10,
-                    background: `${(statusColor[app.status] || "#6b7280")}20`,
-                    color: statusColor[app.status] || "#6b7280",
-                    border: `1px solid ${(statusColor[app.status] || "#6b7280")}50`,
+                    background: bgColor(`${(statusColor[app.status] || "#6b7280")}20`),
+                    color: fgColor(statusColor[app.status] || "#6b7280"),
+                    border: `1px solid ${edgeColor(`${(statusColor[app.status] || "#6b7280")}50`)}`,
                   }}>
                     {app.status.replace("_", " ").toUpperCase()}
                   </span>
@@ -782,7 +783,7 @@ export default function VolunteersPage() {
               <div className="modal-body" style={{ maxHeight: "65vh", overflowY: "auto" }}>
 
                 {/* Personal info */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", marginBottom: 18, background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "14px 16px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", marginBottom: 18, background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "14px 16px" }}>
                   <InfoRow label="Name"     value={[app.first_name, app.middle_name, app.last_name].filter(Boolean).join(" ")} />
                   <InfoRow label="Email"    value={app.email} />
                   <InfoRow label="Phone"    value={app.phone} />
@@ -795,14 +796,14 @@ export default function VolunteersPage() {
 
                 {/* Application details */}
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 8 }}>Volunteer Interests</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 8 }}>Volunteer Interests</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {(() => {
                       const arr = safeStringArray(app.interests);
                       return arr.length === 0 ? (
                         <span style={{ fontSize: 13, color: "var(--text-muted)" }}>None specified</span>
                       ) : arr.map((i) => (
-                        <span key={i} style={{ fontSize: 12, padding: "2px 10px", borderRadius: 12, background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", fontWeight: 600 }}>{i}</span>
+                        <span key={i} style={{ fontSize: 12, padding: "2px 10px", borderRadius: 12, background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", border: "1px solid var(--d-info-edge, #bfdbfe)", fontWeight: 600 }}>{i}</span>
                       ));
                     })()}
                   </div>
@@ -815,27 +816,27 @@ export default function VolunteersPage() {
 
                 {app.prior_experience && (
                   <div style={{ marginBottom: 14 }}>
-                    <div style={{ fontWeight: 700, fontSize: 12, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 4 }}>Prior Experience</div>
-                    <div style={{ fontSize: 13, color: "#374151", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 6, padding: "10px 12px", lineHeight: 1.7 }}>{app.prior_experience}</div>
+                    <div style={{ fontWeight: 700, fontSize: 12, color: "var(--d-text-muted, #6b7280)", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 4 }}>Prior Experience</div>
+                    <div style={{ fontSize: 13, color: "var(--d-text-secondary, #374151)", background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 6, padding: "10px 12px", lineHeight: 1.7 }}>{app.prior_experience}</div>
                   </div>
                 )}
 
                 {app.why_volunteer && (
                   <div style={{ marginBottom: 14 }}>
-                    <div style={{ fontWeight: 700, fontSize: 12, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 4 }}>Why They Want to Volunteer</div>
-                    <div style={{ fontSize: 13, color: "#374151", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 6, padding: "10px 12px", lineHeight: 1.7 }}>{app.why_volunteer}</div>
+                    <div style={{ fontWeight: 700, fontSize: 12, color: "var(--d-text-muted, #6b7280)", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 4 }}>Why They Want to Volunteer</div>
+                    <div style={{ fontSize: 13, color: "var(--d-text-secondary, #374151)", background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 6, padding: "10px 12px", lineHeight: 1.7 }}>{app.why_volunteer}</div>
                   </div>
                 )}
 
                 <div style={{ marginBottom: 14, display: "flex", gap: 16, fontSize: 13 }}>
-                  <span style={{ color: app.agree_to_terms ? "#16a34a" : "#dc2626", fontWeight: 600 }}>
+                  <span style={{ color: app.agree_to_terms ? "var(--d-success-fg, #16a34a)" : "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
                     {app.agree_to_terms ? "✓" : "✗"} Terms agreed
                   </span>
-                  <span style={{ color: app.agree_to_conduct ? "#16a34a" : "#dc2626", fontWeight: 600 }}>
+                  <span style={{ color: app.agree_to_conduct ? "var(--d-success-fg, #16a34a)" : "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
                     {app.agree_to_conduct ? "✓" : "✗"} Code of conduct agreed
                   </span>
                   {app.signature_name && (
-                    <span style={{ color: "#374151" }}>Signed: <em style={{ fontStyle: "italic" }}>{app.signature_name}</em></span>
+                    <span style={{ color: "var(--d-text-secondary, #374151)" }}>Signed: <em style={{ fontStyle: "italic" }}>{app.signature_name}</em></span>
                   )}
                 </div>
 
@@ -864,7 +865,7 @@ export default function VolunteersPage() {
                 {app.status !== "more_info" && (
                   <button
                     className="btn btn-sm"
-                    style={{ background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }}
+                    style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)", border: "1px solid var(--d-info-edge, #bfdbfe)" }}
                     disabled={reviewSaving}
                     onClick={() => handleReview("more_info")}
                   >
@@ -874,7 +875,7 @@ export default function VolunteersPage() {
                 {app.status !== "rejected" && (
                   <button
                     className="btn btn-sm"
-                    style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fca5a5" }}
+                    style={{ background: "var(--d-danger-bg, #fef2f2)", color: "var(--d-danger-fg, #dc2626)", border: "1px solid var(--d-danger-edge, #fca5a5)" }}
                     disabled={reviewSaving}
                     onClick={() => handleReview("rejected")}
                   >
@@ -1059,8 +1060,8 @@ export default function VolunteersPage() {
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
     <div style={{ padding: "4px 0" }}>
-      <span style={{ fontSize: 11, fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.4px", marginRight: 6 }}>{label}:</span>
-      <span style={{ fontSize: 13, color: "#111827" }}>{value || <span style={{ color: "#9ca3af" }}>—</span>}</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--d-text-muted, #6b7280)", textTransform: "uppercase", letterSpacing: "0.4px", marginRight: 6 }}>{label}:</span>
+      <span style={{ fontSize: 13, color: "var(--d-text, #111827)" }}>{value || <span style={{ color: "var(--d-text-muted, #9ca3af)" }}>—</span>}</span>
     </div>
   );
 }

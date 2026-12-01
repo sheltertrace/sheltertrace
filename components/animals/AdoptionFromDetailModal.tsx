@@ -165,7 +165,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
     disabled?: boolean,
   ) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--border-light)" }}>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: disabled ? "default" : "pointer", flex: 1, opacity: disabled ? 0.45 : 1 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: disabled ? "default" : "pointer", flex: 1, opacity: disabled ? "var(--d-fade, 0.45)" : 1 }}>
         <input type="checkbox" checked={included} onChange={(e) => !disabled && setIncluded(e.target.checked)} disabled={disabled} />
         <span style={{ fontSize: 13 }}>{label}</span>
       </label>
@@ -174,7 +174,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
         className="form-input"
         value={amt}
         onChange={(e) => setAmt(parseFloat(e.target.value) || 0)}
-        style={{ width: 80, textAlign: "right", fontSize: 13, opacity: included ? 1 : 0.4 }}
+        style={{ width: 80, textAlign: "right", fontSize: 13, opacity: included ? 1 : "var(--d-fade, 0.4)" }}
         disabled={!included || disabled}
       />
     </div>
@@ -205,7 +205,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
           {step === 1 && (
             <>
               {/* Animal summary */}
-              <div style={{ background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}>
+              <div style={{ background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-teal-edge, #99f6e4)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <div><b>Animal:</b> {animal.name}</div>
                 <div><b>ID:</b> <span style={{ fontFamily: "monospace" }}>{animal.id}</span></div>
                 <div><b>Species:</b> {animal.species}</div>
@@ -226,7 +226,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
           {step === 2 && (
             <>
               {selectedAdopter && (
-                <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}>
+                <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}>
                   ✓ Adopter: <b>{selectedAdopter.first_name} {selectedAdopter.last_name}</b>
                   {selectedAdopter.phone && <span> · {selectedAdopter.phone}</span>}
                 </div>
@@ -270,9 +270,9 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
               </div>
 
               {/* Total */}
-              <div style={{ background: totalFees > 0 ? "#f0fdf4" : "#f8fafc", border: `1px solid ${totalFees > 0 ? "#86efac" : "var(--border)"}`, borderRadius: 6, padding: "10px 14px", marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ background: totalFees > 0 ? "var(--d-success-bg, #f0fdf4)" : "var(--d-surface-alt, #f8fafc)", border: `1px solid ${totalFees > 0 ? "var(--d-success-edge, #86efac)" : "var(--border)"}`, borderRadius: 6, padding: "10px 14px", marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontWeight: 700, fontSize: 14 }}>Total</span>
-                <span style={{ fontWeight: 800, fontSize: 16, fontFamily: "monospace", color: totalFees > 0 ? "#16a34a" : "var(--text-muted)" }}>
+                <span style={{ fontWeight: 800, fontSize: 16, fontFamily: "monospace", color: totalFees > 0 ? "var(--d-success-fg, #16a34a)" : "var(--text-muted)" }}>
                   ${totalFees.toFixed(2)}
                 </span>
               </div>
@@ -286,7 +286,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
 
               {/* Spay/Neuter Agreement */}
               {!animal.fixed && (
-                <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", padding: "10px 12px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 6, marginBottom: 10, fontSize: 13 }}>
+                <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", padding: "10px 12px", background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 6, marginBottom: 10, fontSize: 13 }}>
                   <input type="checkbox" checked={spayNeuterAgreement} onChange={(e) => setSpayNeuterAgreement(e.target.checked)} style={{ marginTop: 2 }} />
                   <span>Adopter agrees to have the animal spayed/neutered within 30 days of adoption and provide proof to MCAS</span>
                 </label>
@@ -331,7 +331,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
               <button className="btn btn-secondary" onClick={() => setStep(1)}>← Back</button>
               <button
                 className="btn btn-primary"
-                style={{ background: "#16a34a", borderColor: "#16a34a" }}
+                style={{ background: "var(--d-success-fill, #16a34a)", borderColor: "var(--d-success-edge, #16a34a)" }}
                 onClick={handleProcess}
                 disabled={saving || !isDeparturePersonComplete(selectedAdopter)}
               >

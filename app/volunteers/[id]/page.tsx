@@ -1,4 +1,5 @@
 "use client";
+import { fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -116,7 +117,7 @@ function EditSessionModal({ session, onClose, onSaved }: EditSessionModalProps) 
             <label className="form-label">Notes</label>
             <textarea className="form-textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
-          {err && <div style={{ color: "#b91c1c", fontSize: 13, marginTop: 8 }}>{err}</div>}
+          {err && <div style={{ color: "var(--d-danger-fg, #b91c1c)", fontSize: 13, marginTop: 8 }}>{err}</div>}
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
@@ -193,7 +194,7 @@ function AddSessionModal({ person, onClose, onAdded }: AddSessionModalProps) {
             <label className="form-label">Notes</label>
             <textarea className="form-textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Reason for manual entry…" />
           </div>
-          {err && <div style={{ color: "#b91c1c", fontSize: 13, marginTop: 8 }}>{err}</div>}
+          {err && <div style={{ color: "var(--d-danger-fg, #b91c1c)", fontSize: 13, marginTop: 8 }}>{err}</div>}
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
@@ -303,7 +304,7 @@ export default function VolunteerProfilePage() {
           className={`btn btn-sm ${isActive ? "btn-danger" : "btn-primary"}`}
           onClick={handleToggleActive}
           disabled={deactivating}
-          style={isActive ? { background: "#dc2626", color: "#fff", border: "none" } : {}}
+          style={isActive ? { background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none" } : {}}
         >
           {deactivating ? "…" : isActive ? "🚫 Deactivate" : "✅ Reactivate"}
         </button>
@@ -313,7 +314,7 @@ export default function VolunteerProfilePage() {
       <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24 }}>
         <div style={{
           width: 72, height: 72, borderRadius: "50%",
-          background: isActive ? "#1a8a8a" : "#94a3b8",
+          background: isActive ? "var(--d-teal-fill, #1a8a8a)" : "var(--d-neutral-fill, #94a3b8)",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 26, fontWeight: 900, color: "#fff", flexShrink: 0,
         }}>
@@ -328,8 +329,8 @@ export default function VolunteerProfilePage() {
             {person.barcode_id && <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "monospace" }}>Barcode: {person.barcode_id}</span>}
             <span style={{
               fontSize: 12, padding: "2px 10px", borderRadius: 10, fontWeight: 700,
-              background: isActive ? "#dcfce7" : "#f1f5f9",
-              color: isActive ? "#15803d" : "#64748b",
+              background: isActive ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)",
+              color: isActive ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #64748b)",
             }}>
               {isActive ? "Active" : "Inactive"}
             </span>
@@ -347,7 +348,7 @@ export default function VolunteerProfilePage() {
           { label: "This Week",       value: `${weekHours.toFixed(1)}h`, color: "#16a34a" },
         ].map(({ label, value, color }) => (
           <div key={label} className="stat-card">
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -447,33 +448,33 @@ export default function VolunteerProfilePage() {
                 const needsReview = (s.hours || 0) > 12;
                 const isDeleting  = deletingId === s.id;
                 return (
-                  <tr key={s.id} style={{ background: needsReview ? "#fffbeb" : undefined }}>
+                  <tr key={s.id} style={{ background: needsReview ? "var(--d-warning-bg, #fffbeb)" : undefined }}>
                     <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{formatDate(s.date)}</td>
                     <td style={{ fontSize: 13 }}>{s.task}</td>
                     <td style={{ fontSize: 13, fontFamily: "monospace", whiteSpace: "nowrap" }}>{fmt12(s.clock_in)}</td>
                     <td style={{ fontSize: 13, fontFamily: "monospace", whiteSpace: "nowrap" }}>
-                      {s.clock_out ? fmt12(s.clock_out) : <span style={{ color: "#16a34a", fontWeight: 600 }}>Active</span>}
+                      {s.clock_out ? fmt12(s.clock_out) : <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 600 }}>Active</span>}
                     </td>
                     <td style={{ textAlign: "right", fontWeight: 700, color: s.hours ? "var(--teal)" : "var(--text-muted)" }}>
                       {s.hours != null ? `${s.hours.toFixed(2)}h` : "—"}
                     </td>
                     <td style={{ fontSize: 11 }}>
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                        {needsReview  && <span style={{ background: "#fef9c3", color: "#b45309", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>⚠ 12h+</span>}
-                        {s.manually_edited && <span style={{ background: "#eff6ff", color: "#3b82f6", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>Edited</span>}
-                        {s.is_manual      && <span style={{ background: "#f5f3ff", color: "#7c3aed", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>Manual</span>}
+                        {needsReview  && <span style={{ background: "var(--d-warning-bg, #fef9c3)", color: "var(--d-orange-fg, #b45309)", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>⚠ 12h+</span>}
+                        {s.manually_edited && <span style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #3b82f6)", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>Edited</span>}
+                        {s.is_manual      && <span style={{ background: "var(--d-purple-bg, #f5f3ff)", color: "var(--d-purple-fg, #7c3aed)", padding: "1px 6px", borderRadius: 8, fontWeight: 600 }}>Manual</span>}
                       </div>
                     </td>
                     <td>
                       {isDeleting ? (
                         <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
-                          <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", border: "none", fontSize: 12, padding: "3px 10px", borderRadius: 6, cursor: "pointer" }} onClick={() => handleDeleteSession(s.id)}>Confirm Delete</button>
+                          <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none", fontSize: 12, padding: "3px 10px", borderRadius: 6, cursor: "pointer" }} onClick={() => handleDeleteSession(s.id)}>Confirm Delete</button>
                           <button className="btn btn-ghost btn-sm" onClick={() => setDeletingId(null)}>Cancel</button>
                         </div>
                       ) : (
                         <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
                           <button className="btn btn-ghost btn-sm" title="Edit" onClick={() => setEditingSession(s)}>✏️</button>
-                          <button className="btn btn-ghost btn-sm" title="Delete" onClick={() => setDeletingId(s.id)} style={{ color: "#ef4444" }}>🗑</button>
+                          <button className="btn btn-ghost btn-sm" title="Delete" onClick={() => setDeletingId(s.id)} style={{ color: "var(--d-danger-fg, #ef4444)" }}>🗑</button>
                         </div>
                       )}
                     </td>

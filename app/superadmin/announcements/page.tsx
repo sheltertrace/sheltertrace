@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/app/providers";
 import { fetchAnnouncements, createAnnouncement, updateAnnouncement, logAuditAction } from "@/lib/superAdminData";
@@ -84,17 +85,17 @@ export default function AnnouncementsPage() {
                 const atc = TYPE_COLORS[a.type] || TYPE_COLORS.info;
                 const st = getStatus(a);
                 return (
-                  <tr key={a.id} style={{ opacity: a.active ? 1 : 0.5 }}>
+                  <tr key={a.id} style={{ opacity: a.active ? 1 : "var(--d-fade, 0.5)" }}>
                     <td style={{ fontWeight: 600 }}>{a.title}</td>
-                    <td><span className="badge" style={{ background: atc.bg, color: atc.color, textTransform: "capitalize" }}>{a.type}</span></td>
+                    <td><span className="badge" style={{ background: bgColor(atc.bg), color: fgColor(atc.color), textTransform: "capitalize" }}>{a.type}</span></td>
                     <td style={{ fontSize: 12 }}>{(a.target_account_types || []).join(", ") || "all"}</td>
-                    <td><span className="badge" style={{ background: st.bg, color: st.color }}>{st.label}</span></td>
+                    <td><span className="badge" style={{ background: bgColor(st.bg), color: fgColor(st.color) }}>{st.label}</span></td>
                     <td style={{ fontSize: 12 }}>{a.show_from ? new Date(a.show_from).toLocaleDateString() : "—"}</td>
                     <td style={{ fontSize: 12 }}>{a.show_until ? new Date(a.show_until).toLocaleDateString() : "No expiry"}</td>
                     <td>
                       <div style={{ display: "flex", gap: 4 }}>
                         <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(a)}>Edit</button>
-                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: a.active ? "#dc2626" : "#15803d" }} onClick={() => handleToggle(a)}>{a.active ? "Deactivate" : "Activate"}</button>
+                        <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: a.active ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #15803d)" }} onClick={() => handleToggle(a)}>{a.active ? "Deactivate" : "Activate"}</button>
                       </div>
                     </td>
                   </tr>
@@ -111,9 +112,9 @@ export default function AnnouncementsPage() {
             <div className="modal-header"><span className="modal-title">{editing ? "Edit Announcement" : "New Announcement"}</span><button className="btn btn-ghost btn-sm" onClick={() => setShowModal(false)}>✕</button></div>
             <div className="modal-body">
               {showPreview && (
-                <div style={{ background: tc.bg, border: `1px solid ${tc.border}`, borderRadius: 8, padding: "10px 16px", marginBottom: 14 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, color: tc.color }}>{form.title}</div>
-                  <div style={{ fontSize: 13, color: tc.color, marginTop: 4 }}>{form.body}</div>
+                <div style={{ background: bgColor(tc.bg), border: `1px solid ${edgeColor(tc.border)}`, borderRadius: 8, padding: "10px 16px", marginBottom: 14 }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: fgColor(tc.color) }}>{form.title}</div>
+                  <div style={{ fontSize: 13, color: fgColor(tc.color), marginTop: 4 }}>{form.body}</div>
                 </div>
               )}
               <F label="Title *"><input className="form-input" value={form.title || ""} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} /></F>

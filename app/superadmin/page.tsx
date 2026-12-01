@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/providers";
@@ -41,9 +42,9 @@ export default function SuperAdminDashboard() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 12, marginBottom: 24 }}>
         {cards.map((c) => (
           <div key={c.label} className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{c.icon}</div>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: bgColor(c.bg), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{c.icon}</div>
             <div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: c.color }}>{loading ? "—" : c.value}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: fgColor(c.color) }}>{loading ? "—" : c.value}</div>
               <div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{c.label}</div>
             </div>
           </div>
@@ -58,9 +59,9 @@ export default function SuperAdminDashboard() {
             {Object.entries(stats.typeBreakdown).sort((a, b) => b[1] - a[1]).map(([type, count]) => {
               const tc = CUSTOMER_TYPE_COLORS[type] || { bg: "#f1f5f9", color: "#64748b" };
               return (
-                <div key={type} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: tc.bg }}>
-                  <span style={{ fontSize: 18, fontWeight: 800, color: tc.color }}>{count}</span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: tc.color }}>{CUSTOMER_TYPE_LABELS[type] || type}</span>
+                <div key={type} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 20, background: bgColor(tc.bg) }}>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: fgColor(tc.color) }}>{count}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: fgColor(tc.color) }}>{CUSTOMER_TYPE_LABELS[type] || type}</span>
                 </div>
               );
             })}
@@ -76,7 +77,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>📋 Recent Platform Activity</div>
+        <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>📋 Recent Platform Activity</div>
         <div style={{ padding: "8px 16px" }}>
           {loading ? <div style={{ padding: 12, color: "var(--text-muted)" }}>Loading…</div> :
             recentActions.length === 0 ? <div style={{ padding: 12, color: "var(--text-muted)", fontSize: 13 }}>No audit log entries yet</div> :

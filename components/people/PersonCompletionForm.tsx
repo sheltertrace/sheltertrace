@@ -93,10 +93,10 @@ export default function PersonCompletionForm({ person, roleForNew, onSaved, onCa
     }
   };
 
-  const req = (ok: boolean) => <span style={{ color: ok ? "#16a34a" : "#dc2626", marginLeft: 2 }}>{ok ? "✓" : "*"}</span>;
+  const req = (ok: boolean) => <span style={{ color: ok ? "var(--d-success-fg, #16a34a)" : "var(--d-danger-fg, #dc2626)", marginLeft: 2 }}>{ok ? "✓" : "*"}</span>;
 
   return (
-    <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8, padding: "14px 16px" }}>
+    <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8, padding: "14px 16px" }}>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
         <ScanLicenseButton
           label="📷 Scan License"
@@ -116,12 +116,12 @@ export default function PersonCompletionForm({ person, roleForNew, onSaved, onCa
         />
       </div>
       {error && (
-        <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "#dc2626", marginBottom: 12 }}>
+        <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 12 }}>
           ⚠️ {error}
         </div>
       )}
       {duplicate && (
-        <div style={{ background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "#92400e", marginBottom: 12 }}>
+        <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-orange-fg, #92400e)", marginBottom: 12 }}>
           A person matching this phone, email, or ID# already exists: <strong>{duplicate.first_name} {duplicate.last_name}</strong> ({duplicate.pid}). Use this record instead of creating a duplicate?
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button className="btn btn-primary btn-sm" onClick={() => onSaved(duplicate)}>Use Existing Record</button>
@@ -130,7 +130,7 @@ export default function PersonCompletionForm({ person, roleForNew, onSaved, onCa
         </div>
       )}
       {savedPerson?.id && remaining.length > 0 && (
-        <div style={{ background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "#92400e", marginBottom: 12 }}>
+        <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "var(--d-orange-fg, #92400e)", marginBottom: 12 }}>
           Still needed: {remaining.join(" ")}
         </div>
       )}
@@ -170,7 +170,7 @@ export default function PersonCompletionForm({ person, roleForNew, onSaved, onCa
           {savedPerson.photo_id_url ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <PhotoIdThumb url={savedPerson.photo_id_url} size={44} />
-              <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>✓ Uploaded</span>
+              <span style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", fontWeight: 700 }}>✓ Uploaded</span>
               <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
                 Replace
                 <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => e.target.files?.[0] && handleUploadId(e.target.files[0])} />

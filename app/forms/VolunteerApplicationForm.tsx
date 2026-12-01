@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { createForm, fetchPeople } from "@/lib/data";
 import { today } from "@/lib/utils";
@@ -200,7 +201,7 @@ export default function VolunteerApplicationForm({ onSave, onClose, prefill }: P
 
   const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 3, display: "block" };
   const fieldStyle: React.CSSProperties = { width: "100%", padding: "6px 9px", border: "1px solid var(--border)", borderRadius: 5, fontSize: 13, background: "var(--surface)" };
-  const sectionHead: React.CSSProperties = { background: MCAS_BLUE, color: "#fff", padding: "5px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, borderRadius: 4, margin: "18px 0 10px" };
+  const sectionHead: React.CSSProperties = { background: bgColor(MCAS_BLUE), color: "#fff", padding: "5px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, borderRadius: 4, margin: "18px 0 10px" };
   const taStyle: React.CSSProperties = { ...fieldStyle, minHeight: 72, resize: "vertical" };
 
   return (
@@ -217,8 +218,8 @@ export default function VolunteerApplicationForm({ onSave, onClose, prefill }: P
         <div className="modal-body" style={{ overflowY: "auto" }}>
 
           {/* Person search */}
-          <div style={{ marginBottom: 16, padding: "12px 14px", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 7 }}>
-            <label style={{ ...labelStyle, color: "#0369a1" }}>Link to Person Record</label>
+          <div style={{ marginBottom: 16, padding: "12px 14px", background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 7 }}>
+            <label style={{ ...labelStyle, color: "var(--d-info-fg, #0369a1)" }}>Link to Person Record</label>
             {selectedPerson ? (
               <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
                 <span style={{ flex: 1 }}>✓ <strong>{selectedPerson.first_name} {selectedPerson.last_name}</strong> · {selectedPerson.pid} · {selectedPerson.phone || "no phone"}</span>
@@ -233,12 +234,12 @@ export default function VolunteerApplicationForm({ onSave, onClose, prefill }: P
                   onChange={(e) => setPersonQuery(e.target.value)}
                 />
                 {personResults.length > 0 && (
-                  <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1px solid var(--border)", borderRadius: "0 0 6px 6px", zIndex: 200, boxShadow: "0 4px 12px rgba(0,0,0,.1)", maxHeight: 200, overflowY: "auto" }}>
+                  <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: "0 0 6px 6px", zIndex: 200, boxShadow: "0 4px 12px rgba(0,0,0,.1)", maxHeight: 200, overflowY: "auto" }}>
                     {personResults.map((p) => (
                       <div key={p.id} onClick={() => selectPerson(p)}
                         style={{ padding: "8px 12px", cursor: "pointer", fontSize: 13, borderBottom: "1px solid var(--border-light)" }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}>
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--d-surface-alt, #f8fafc)")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "var(--d-surface, #fff)")}>
                         <strong>{p.first_name} {p.last_name}</strong>
                         <span style={{ color: "var(--text-secondary)", marginLeft: 8 }}>{p.phone}</span>
                         <span style={{ color: "var(--text-muted)", marginLeft: 8, fontSize: 11 }}>{p.pid} · {p.role}</span>

@@ -77,7 +77,7 @@ export default function ClinicDocumentsPage() {
                 </thead>
                 <tbody>
                   {certs.map((c) => (
-                    <tr key={c.id} style={{ opacity: c.voided ? 0.5 : 1 }}>
+                    <tr key={c.id} style={{ opacity: c.voided ? "var(--d-fade, 0.5)" : 1 }}>
                       <td style={{ fontFamily: "monospace", fontSize: 12 }}>{c.certificate_number}</td>
                       <td style={{ fontWeight: 600 }}>{c.animal_name || "—"}</td>
                       <td style={{ fontSize: 12 }}>{c.owner_name || "—"}</td>
@@ -85,9 +85,9 @@ export default function ClinicDocumentsPage() {
                       <td style={{ fontSize: 12 }}>{c.next_due || "—"}</td>
                       <td>
                         {c.voided ? (
-                          <span className="badge" style={{ background: "#fee2e2", color: "#dc2626" }} title={c.void_reason || ""}>VOID</span>
+                          <span className="badge" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)" }} title={c.void_reason || ""}>VOID</span>
                         ) : (
-                          <span className="badge" style={{ background: "#dcfce7", color: "#15803d" }}>Valid</span>
+                          <span className="badge" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)" }}>Valid</span>
                         )}
                       </td>
                       <td>
@@ -98,11 +98,11 @@ export default function ClinicDocumentsPage() {
                             voidId === c.id ? (
                               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                                 <input className="form-input" style={{ fontSize: 11, width: 140, padding: "2px 6px" }} placeholder="Reason…" value={voidReason} onChange={(e) => setVoidReason(e.target.value)} />
-                                <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", fontSize: 11, padding: "2px 8px" }} onClick={handleVoid} disabled={!voidReason.trim()}>Void</button>
+                                <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 11, padding: "2px 8px" }} onClick={handleVoid} disabled={!voidReason.trim()}>Void</button>
                                 <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => setVoidId(null)}>✕</button>
                               </div>
                             ) : (
-                              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => setVoidId(c.id)}>Void</button>
+                              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setVoidId(c.id)}>Void</button>
                             )
                           )}
                         </div>

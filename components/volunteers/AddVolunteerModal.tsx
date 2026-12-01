@@ -145,15 +145,15 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
         <div className="modal" style={{ maxWidth: 480 }}>
           <div style={{ padding: "32px 28px", textAlign: "center" }}>
             <div style={{ fontSize: 56, marginBottom: 12 }}>✅</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "#15803d", marginBottom: 4 }}>Volunteer Created!</div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: "var(--d-success-fg, #15803d)", marginBottom: 4 }}>Volunteer Created!</div>
             <div style={{ fontSize: 15, color: "var(--text-secondary)", marginBottom: 20 }}>
               {created.first_name} {created.last_name} has been registered.
             </div>
 
-            <div style={{ background: "#f0fdf4", border: "2px solid #86efac", borderRadius: 12, padding: "16px 20px", marginBottom: 20 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#15803d", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 }}>Assigned Volunteer ID</div>
-              <div style={{ fontSize: 34, fontWeight: 900, fontFamily: "monospace", color: "#0f2942", letterSpacing: 3 }}>{created.pid}</div>
-              <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4 }}>Write this on their ID card or print a badge below</div>
+            <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "2px solid var(--d-success-edge, #86efac)", borderRadius: 12, padding: "16px 20px", marginBottom: 20 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-success-fg, #15803d)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 }}>Assigned Volunteer ID</div>
+              <div style={{ fontSize: 34, fontWeight: 900, fontFamily: "monospace", color: "var(--d-heading, #0f2942)", letterSpacing: 3 }}>{created.pid}</div>
+              <div style={{ fontSize: 12, color: "var(--d-text-muted, #6b7280)", marginTop: 4 }}>Write this on their ID card or print a badge below</div>
             </div>
 
             <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
@@ -198,14 +198,14 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
         <div className="modal-body" style={{ maxHeight: "70vh", overflowY: "auto" }}>
           {/* PID display (add mode only) */}
           {!isEdit && (
-            <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 10, padding: "10px 16px", marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 10, padding: "10px 16px", marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase", letterSpacing: 1 }}>Auto-Assigned Volunteer ID</div>
-                <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "monospace", color: "#0f2942", letterSpacing: 2 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--d-info-fg, #0369a1)", textTransform: "uppercase", letterSpacing: 1 }}>Auto-Assigned Volunteer ID</div>
+                <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "monospace", color: "var(--d-heading, #0f2942)", letterSpacing: 2 }}>
                   {pidLoading ? "Generating…" : pid}
                 </div>
               </div>
-              <div style={{ fontSize: 11, color: "#6b7280", maxWidth: 160, textAlign: "right" }}>
+              <div style={{ fontSize: 11, color: "var(--d-text-muted, #6b7280)", maxWidth: 160, textAlign: "right" }}>
                 This ID will be printed on their badge and used to clock in
               </div>
             </div>
@@ -214,11 +214,11 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
           {/* Name row */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
             <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label">First Name <span style={{ color: "#ef4444" }}>*</span></label>
+              <label className="form-label">First Name <span style={{ color: "var(--d-danger-fg, #ef4444)" }}>*</span></label>
               <input className="form-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoFocus />
             </div>
             <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label">Last Name <span style={{ color: "#ef4444" }}>*</span></label>
+              <label className="form-label">Last Name <span style={{ color: "var(--d-danger-fg, #ef4444)" }}>*</span></label>
               <input className="form-input" value={lastName} onChange={(e) => setLastName(e.target.value)} />
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
               {isEdit && (
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label">Volunteer ID (PID)</label>
-                  <input className="form-input" value={editPerson?.pid || ""} readOnly style={{ background: "#f1f5f9", fontFamily: "monospace", fontWeight: 700 }} />
+                  <input className="form-input" value={editPerson?.pid || ""} readOnly style={{ background: "var(--d-surface-alt, #f1f5f9)", fontFamily: "monospace", fontWeight: 700 }} />
                 </div>
               )}
               <div className="form-group" style={{ margin: 0 }}>
@@ -298,7 +298,7 @@ export default function AddVolunteerModal({ onClose, onSaved, editPerson }: Prop
           )}
 
           {err && (
-            <div style={{ marginTop: 12, background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: "8px 12px", fontSize: 13, color: "#b91c1c" }}>
+            <div style={{ marginTop: 12, background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "8px 12px", fontSize: 13, color: "var(--d-danger-fg, #b91c1c)" }}>
               {err}
             </div>
           )}

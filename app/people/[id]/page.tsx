@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -335,15 +336,15 @@ export default function PersonDetailPage() {
   return (
     <AppShell title={`${person.first_name} ${person.last_name}`}>
       {notesLoadError && (
-        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#7f1d1d" }}>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "2px solid var(--d-danger-edge, #dc2626)", borderRadius: 8, padding: "10px 16px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "var(--d-danger-fg, #7f1d1d)" }}>
           Notes could not be loaded, so safety alerts may be missing. ({notesLoadError})
         </div>
       )}
       {/* Popup alert modal for flagged notes */}
       {popupNotes.length > 0 && !popupDismissed && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div style={{ background: "#fff", borderRadius: 12, maxWidth: 560, width: "100%", maxHeight: "90vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
-            <div style={{ background: "#dc2626", color: "#fff", padding: "14px 20px", borderRadius: "12px 12px 0 0", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ background: "var(--d-surface, #fff)", borderRadius: 12, maxWidth: 560, width: "100%", maxHeight: "90vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
+            <div style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", padding: "14px 20px", borderRadius: "12px 12px 0 0", display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 22 }}>⚠️</span>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 800 }}>Alert — Important Note{popupNotes.length > 1 ? "s" : ""}</div>
@@ -352,20 +353,20 @@ export default function PersonDetailPage() {
             </div>
             <div style={{ padding: "16px 20px" }}>
               {popupNotes.map((n, i) => (
-                <div key={n.id} style={{ padding: "12px 14px", background: i % 2 === 0 ? "#fef2f2" : "#fffbeb", border: "1px solid #fca5a5", borderRadius: 8, marginBottom: i < popupNotes.length - 1 ? 10 : 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", lineHeight: 1.5, marginBottom: 6 }}>{n.text}</div>
-                  <div style={{ fontSize: 11, color: "#64748b" }}>
-                    <span className="badge" style={{ background: "#f1f5f9", color: "#475569", marginRight: 6 }}>{n.type}</span>
+                <div key={n.id} style={{ padding: "12px 14px", background: i % 2 === 0 ? "var(--d-danger-bg, #fef2f2)" : "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, marginBottom: i < popupNotes.length - 1 ? 10 : 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "var(--d-text, #0f172a)", lineHeight: 1.5, marginBottom: 6 }}>{n.text}</div>
+                  <div style={{ fontSize: 11, color: "var(--d-text-muted, #64748b)" }}>
+                    <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", marginRight: 6 }}>{n.type}</span>
                     {n.date} {n.time}
                   </div>
                 </div>
               ))}
             </div>
-            <div style={{ padding: "12px 20px 16px", borderTop: "1px solid #e5e7eb", textAlign: "center" }}>
+            <div style={{ padding: "12px 20px 16px", borderTop: "1px solid var(--d-border, #e5e7eb)", textAlign: "center" }}>
               <button
                 className="btn btn-primary"
                 onClick={() => setPopupDismissed(true)}
-                style={{ background: "#dc2626", borderColor: "#dc2626", padding: "10px 32px", fontSize: 14, fontWeight: 700 }}
+                style={{ background: "var(--d-danger-fill, #dc2626)", borderColor: "var(--d-danger-edge, #dc2626)", padding: "10px 32px", fontSize: 14, fontWeight: 700 }}
               >
                 Acknowledge &amp; Continue
               </button>
@@ -390,7 +391,7 @@ export default function PersonDetailPage() {
               <PhotoIdThumb url={person.photo_id_url} name={fullName} size={64} />
             ) : (
               <div style={{
-                width: 64, height: 64, borderRadius: "50%", background: "var(--teal)",
+                width: 64, height: 64, borderRadius: "50%", background: "var(--teal-fill)",
                 color: "#fff", fontSize: 22, fontWeight: 800,
                 display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
               }}>
@@ -401,8 +402,8 @@ export default function PersonDetailPage() {
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>{fullName}</h1>
                 <span style={{
-                  background: roleBgColor[person.role] || "#f1f5f9",
-                  color: roleTextColor[person.role] || "#475569",
+                  background: bgColor(roleBgColor[person.role] || "#f1f5f9"),
+                  color: fgColor(roleTextColor[person.role] || "#475569"),
                   padding: "2px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700,
                 }}>
                   {person.role}
@@ -418,9 +419,9 @@ export default function PersonDetailPage() {
             </div>
             <div style={{ display: "flex", gap: 8, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
               <div style={{ display: "flex", gap: 6, fontSize: 11, color: "var(--text-secondary)", alignItems: "center" }}>
-                {adoptions.length > 0 && <span style={{ background: "#dcfce7", color: "#15803d", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{adoptions.length} adoption{adoptions.length !== 1 ? "s" : ""}</span>}
-                {citations.length > 0 && <span style={{ background: "#fee2e2", color: "#dc2626", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{citations.length} citation{citations.length !== 1 ? "s" : ""}</span>}
-                {calls.length > 0 && <span style={{ background: "#fff7ed", color: "#ea580c", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{calls.length} call{calls.length !== 1 ? "s" : ""}</span>}
+                {adoptions.length > 0 && <span style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{adoptions.length} adoption{adoptions.length !== 1 ? "s" : ""}</span>}
+                {citations.length > 0 && <span style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{citations.length} citation{citations.length !== 1 ? "s" : ""}</span>}
+                {calls.length > 0 && <span style={{ background: "var(--d-warning-bg, #fff7ed)", color: "var(--d-orange-fg, #ea580c)", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>{calls.length} call{calls.length !== 1 ? "s" : ""}</span>}
               </div>
             </div>
           </div>
@@ -567,8 +568,8 @@ export default function PersonDetailPage() {
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border-light)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                   <span style={{ fontWeight: 700, fontSize: 12, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.5 }}>Photo ID</span>
-                  {person.photo_id_url && <span style={{ fontSize: 11, background: "#dcfce7", color: "#15803d", fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>✓ Front</span>}
-                  {person.photo_id_back_url && <span style={{ fontSize: 11, background: "#dcfce7", color: "#15803d", fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>✓ Back</span>}
+                  {person.photo_id_url && <span className="pill" style={{ fontSize: 11, background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>✓ Front</span>}
+                  {person.photo_id_back_url && <span className="pill" style={{ fontSize: 11, background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>✓ Back</span>}
                 </div>
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                   {/* Front */}
@@ -583,10 +584,10 @@ export default function PersonDetailPage() {
                             {uploadingId ? "…" : "🔄"}
                           </button>
                           {!confirmDeleteId ? (
-                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => setConfirmDeleteId(true)}>🗑</button>
+                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setConfirmDeleteId(true)}>🗑</button>
                           ) : (
                             <>
-                              <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", fontSize: 11 }} onClick={() => handleDeletePhotoId("front")} disabled={deletingId}>Delete?</button>
+                              <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 11 }} onClick={() => handleDeletePhotoId("front")} disabled={deletingId}>Delete?</button>
                               <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => setConfirmDeleteId(false)}>Cancel</button>
                             </>
                           )}
@@ -610,10 +611,10 @@ export default function PersonDetailPage() {
                         <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                           <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => handleRecrop("back")}>✂️ Recrop</button>
                           {!confirmDeleteIdBack ? (
-                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => setConfirmDeleteIdBack(true)}>🗑</button>
+                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setConfirmDeleteIdBack(true)}>🗑</button>
                           ) : (
                             <>
-                              <button className="btn btn-sm" style={{ background: "#dc2626", color: "#fff", fontSize: 11 }} onClick={() => handleDeletePhotoId("back")} disabled={deletingId}>Delete?</button>
+                              <button className="btn btn-sm" style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", fontSize: 11 }} onClick={() => handleDeletePhotoId("back")} disabled={deletingId}>Delete?</button>
                               <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => setConfirmDeleteIdBack(false)}>Cancel</button>
                             </>
                           )}
@@ -683,7 +684,7 @@ export default function PersonDetailPage() {
                         <tr key={pc.id} style={{ cursor: "pointer" }} onClick={() => router.push(`/dispatch/${c.id}`)}>
                           <td style={{ fontFamily: "monospace", fontSize: 12 }}>{c.id}</td>
                           <td style={{ fontSize: 12 }}>{c.date_reported ? formatDate(c.date_reported) : "—"}</td>
-                          <td><span className="badge" style={{ background: "#fff7ed", color: "#ea580c" }}>{c.type}</span></td>
+                          <td><span className="badge" style={{ background: "var(--d-warning-bg, #fff7ed)", color: "var(--d-orange-fg, #ea580c)" }}>{c.type}</span></td>
                           <td style={{ fontSize: 12 }}>{[c.address, c.city].filter(Boolean).join(", ") || "—"}</td>
                           <td style={{ fontSize: 12 }}>{pc.role}</td>
                         </tr>
@@ -709,7 +710,7 @@ export default function PersonDetailPage() {
                           <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 600 }}>{c.citation_number}</td>
                           <td style={{ fontSize: 12 }}>{c.date ? formatDate(c.date) : "—"}</td>
                           <td style={{ fontSize: 12 }}>{c.violations?.length ? `${c.violations.length} violation${c.violations.length !== 1 ? "s" : ""}` : c.violation_desc || "—"}</td>
-                          <td><span className="badge" style={{ background: sc.bg, color: sc.text }}>{c.status || "Pending"}</span></td>
+                          <td><span className="badge" style={{ background: bgColor(sc.bg), color: fgColor(sc.text) }}>{c.status || "Pending"}</span></td>
                         </tr>
                       );
                     })}
@@ -733,7 +734,7 @@ export default function PersonDetailPage() {
                         {la.animal?.photo_url ? (
                           <img src={la.animal.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover" }} />
                         ) : (
-                          <div style={{ width: 44, height: 44, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+                          <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
                             {la.animal?.species === "Dog" ? "🐕" : la.animal?.species === "Cat" ? "🐈" : "🐾"}
                           </div>
                         )}
@@ -743,10 +744,10 @@ export default function PersonDetailPage() {
                         </div>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                        <span className="badge" style={{ background: "#f0fdfa", color: "var(--teal)", fontSize: 10 }}>{la.role}</span>
+                        <span className="badge" style={{ background: "var(--d-teal-bg, #f0fdfa)", color: "var(--teal)", fontSize: 10 }}>{la.role}</span>
                         <button
                           className="btn btn-ghost btn-sm"
-                          style={{ fontSize: 10, color: "#dc2626" }}
+                          style={{ fontSize: 10, color: "var(--d-danger-fg, #dc2626)" }}
                           onClick={async () => { await unlinkAnimalFromPerson(la.animal_id, id); setLinkedAnimals((prev) => prev.filter((x) => x.animal_id !== la.animal_id)); }}
                         >
                           Unlink
@@ -821,7 +822,7 @@ export default function PersonDetailPage() {
                   <tbody>
                     {personForms.map((f) => (
                       <tr key={f.id} style={{ cursor: "pointer" }} onClick={() => router.push(`/forms?id=${f.id}`)}>
-                        <td><span className="badge" style={{ background: "#eff6ff", color: "#4f46e5" }}>{f.form_type.replace(/_/g, " ")}</span></td>
+                        <td><span className="badge" style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-purple-fg, #4f46e5)" }}>{f.form_type.replace(/_/g, " ")}</span></td>
                         <td style={{ fontSize: 12, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {(f.form_data as Record<string, unknown>).foster_name as string ||
                             (f.form_data as Record<string, unknown>).to as string ||
@@ -855,28 +856,28 @@ export default function PersonDetailPage() {
                   <select className="form-select" value={noteType} onChange={(e) => setNoteType(e.target.value)} style={{ maxWidth: 160, fontSize: 12 }}>
                     {NOTE_TYPES.map((t) => <option key={t}>{t}</option>)}
                   </select>
-                  <label style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", fontSize: 12, color: notePopup ? "#b45309" : "var(--text-secondary)", fontWeight: notePopup ? 700 : 400, background: notePopup ? "#fef3c7" : "transparent", border: notePopup ? "1px solid #fde68a" : "1px solid transparent", borderRadius: 6, padding: "3px 10px" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", fontSize: 12, color: notePopup ? "var(--d-orange-fg, #b45309)" : "var(--text-secondary)", fontWeight: notePopup ? 700 : 400, background: notePopup ? "var(--d-warning-bg, #fef3c7)" : "transparent", border: notePopup ? "1px solid var(--d-warning-edge, #fde68a)" : "1px solid transparent", borderRadius: 6, padding: "3px 10px" }}>
                     <input type="checkbox" checked={notePopup} onChange={(e) => setNotePopup(e.target.checked)} />
                     ⚠️ Popup alert
                   </label>
                   <button className="btn btn-primary btn-sm" onClick={handleAddNote} disabled={noteSaving || !newNote.trim()}>{noteSaving ? "Saving…" : "Add Note"}</button>
                 </div>
-                {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "#dc2626" }}>{noteError}</div>}
+                {noteError && <div role="alert" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>{noteError}</div>}
               </div>
               {notes.length === 0 ? (
                 <div style={{ color: "var(--text-muted)", textAlign: "center", padding: "12px 0" }}>No notes yet.</div>
               ) : sortedNotes.map((n) => (
-                <div key={n.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)", background: n.popup ? "#fffbeb" : undefined, marginLeft: n.popup ? -8 : 0, marginRight: n.popup ? -8 : 0, paddingLeft: n.popup ? 8 : 0, paddingRight: n.popup ? 8 : 0, borderLeft: n.popup ? "3px solid #f59e0b" : undefined }}>
+                <div key={n.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)", background: n.popup ? "var(--d-warning-bg, #fffbeb)" : undefined, marginLeft: n.popup ? -8 : 0, marginRight: n.popup ? -8 : 0, paddingLeft: n.popup ? 8 : 0, paddingRight: n.popup ? 8 : 0, borderLeft: n.popup ? "3px solid var(--d-warning-edge, #f59e0b)" : undefined }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 6 }}>
                     <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
-                      <span className="badge" style={{ background: "#f1f5f9", color: "#475569" }}>{n.type}</span>
-                      {n.popup && <span style={{ background: "#fee2e2", color: "#dc2626", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 8, border: "1px solid #fca5a5" }}>POPUP ALERT</span>}
+                      <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" }}>{n.type}</span>
+                      {n.popup && <span style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 8, border: "1px solid var(--d-danger-edge, #fca5a5)" }}>POPUP ALERT</span>}
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{n.date} {n.time}</span>
                       <button
                         className="btn btn-ghost btn-sm"
-                        style={{ fontSize: 10, padding: "1px 6px", color: n.popup ? "#f59e0b" : "var(--text-muted)" }}
+                        style={{ fontSize: 10, padding: "1px 6px", color: n.popup ? "var(--d-warning-fg, #f59e0b)" : "var(--text-muted)" }}
                         onClick={() => handleToggleNotePopup(n.id, !!n.popup)}
                         title={n.popup ? "Remove popup alert" : "Set as popup alert"}
                       >{n.popup ? "🔔" : "🔕"}</button>
@@ -900,9 +901,9 @@ export default function PersonDetailPage() {
 
                         <td style={{ fontFamily: "monospace", fontSize: 12 }}>{r.id}</td>
                         <td style={{ fontSize: 12 }}>{r.date ? formatDate(r.date) : "—"}</td>
-                        <td><span className="badge" style={{ background: "#d1fae5", color: "#059669" }}>{r.category}</span></td>
+                        <td><span className="badge" style={{ background: "var(--d-success-bg, #d1fae5)", color: "var(--d-success-fg, #059669)" }}>{r.category}</span></td>
                         <td style={{ fontSize: 12 }}>{r.payment_method}</td>
-                        <td style={{ fontWeight: 700, color: "#059669" }}>${r.total?.toFixed(2)}</td>
+                        <td style={{ fontWeight: 700, color: "var(--d-success-fg, #059669)" }}>${r.total?.toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -929,8 +930,8 @@ export default function PersonDetailPage() {
                           <td style={{ fontSize: 12 }}>{lic.pet_name || "—"}</td>
                           <td style={{ fontSize: 12 }}>{lic.species || "—"}</td>
                           <td style={{ fontSize: 12 }}>{lic.issue_date || "—"}</td>
-                          <td style={{ fontSize: 12, color: expired ? "#dc2626" : "inherit", fontWeight: expired ? 700 : 400 }}>{lic.expiration_date || "—"}</td>
-                          <td><span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: expired ? "#fee2e2" : "#dcfce7", color: expired ? "#b91c1c" : "#15803d" }}>{expired ? "Expired" : (lic.status ?? "Active")}</span></td>
+                          <td style={{ fontSize: 12, color: expired ? "var(--d-danger-fg, #dc2626)" : "inherit", fontWeight: expired ? 700 : 400 }}>{lic.expiration_date || "—"}</td>
+                          <td><span className="pill" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: expired ? "var(--d-danger-bg, #fee2e2)" : "var(--d-success-bg, #dcfce7)", color: expired ? "var(--d-danger-fg, #b91c1c)" : "var(--d-success-fg, #15803d)" }}>{expired ? "Expired" : (lic.status ?? "Active")}</span></td>
                         </tr>
                       );
                     })}

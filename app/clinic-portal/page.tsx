@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/providers";
@@ -50,9 +51,9 @@ export default function ClinicDashboardPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 24 }}>
         {cards.map((c) => (
           <div key={c.label} className="card" style={{ padding: 16, display: "flex", alignItems: "center", gap: 14 }}>
-            <div style={{ width: 44, height: 44, borderRadius: 10, background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{c.icon}</div>
+            <div style={{ width: 44, height: 44, borderRadius: 10, background: bgColor(c.bg), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{c.icon}</div>
             <div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: c.color }}>{loading ? "—" : c.value}</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: fgColor(c.color) }}>{loading ? "—" : c.value}</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{c.label}</div>
             </div>
           </div>
@@ -76,7 +77,7 @@ export default function ClinicDashboardPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         {/* Upcoming Appointments */}
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
+          <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
             <span>📅 Upcoming Appointments</span>
             <Link href="/clinic-portal/appointments" style={{ fontSize: 12, color: "var(--teal)", textDecoration: "none" }}>View all →</Link>
           </div>
@@ -89,7 +90,7 @@ export default function ClinicDashboardPage() {
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{a.animal_name || "—"}</div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{a.appointment_type} · {a.appointment_date}{a.appointment_time ? ` @ ${a.appointment_time}` : ""}</div>
                   </div>
-                  <span className="badge" style={{ background: a.status === "Confirmed" ? "#dcfce7" : "#f1f5f9", color: a.status === "Confirmed" ? "#15803d" : "#64748b", fontSize: 10 }}>{a.status}</span>
+                  <span className="badge" style={{ background: a.status === "Confirmed" ? "var(--d-success-bg, #dcfce7)" : "var(--d-surface-alt, #f1f5f9)", color: a.status === "Confirmed" ? "var(--d-success-fg, #15803d)" : "var(--d-text-muted, #64748b)", fontSize: 10 }}>{a.status}</span>
                 </div>
               ))}
           </div>
@@ -97,7 +98,7 @@ export default function ClinicDashboardPage() {
 
         {/* Recent Medical */}
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <div style={{ padding: "10px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
+          <div style={{ padding: "10px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
             <span>💊 Recent Medical Records</span>
             <Link href="/clinic-portal/medical" style={{ fontSize: 12, color: "var(--teal)", textDecoration: "none" }}>View all →</Link>
           </div>

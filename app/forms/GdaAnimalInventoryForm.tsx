@@ -373,7 +373,7 @@ export default function GdaAnimalInventoryForm({ onSave, onClose, prefill }: Pro
                     <input style={{ ...fieldStyle, fontSize: 12 }} value={row.notes} onChange={(e) => updateRow(row.rowId, "notes", e.target.value)} />
                   </td>
                   <td style={{ border: "1px solid var(--border)", padding: 4, textAlign: "center" }}>
-                    <button onClick={() => removeRow(row.rowId)} style={{ background: "none", border: "none", cursor: "pointer", color: "#dc2626", fontSize: 16, padding: 0 }} title="Remove row">×</button>
+                    <button onClick={() => removeRow(row.rowId)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--d-danger-fg, #dc2626)", fontSize: 16, padding: 0 }} title="Remove row">×</button>
                   </td>
                 </tr>
               ))}

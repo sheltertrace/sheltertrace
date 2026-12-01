@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { fetchFloorplanAnimals, fetchKennelCardAnimals, fetchKennelCardMedical, fetchRabiesRecords, updateAnimal, logKennelMove, fetchShelterConfig, saveShelterConfig } from "@/lib/data";
@@ -224,6 +225,12 @@ function getOccupancyColor(count: number): string {
   return "#fecaca";
 }
 
+// Four distinct steps in dark; the tone helpers would merge one and two animals.
+function occupancyBg(count: number): string {
+  const c = getOccupancyColor(count);
+  return `var(${["--d-success-bg", "--d-room-1", "--d-room-2", "--d-room-3"][Math.min(count, 3)]}, ${c})`;
+}
+
 function getRabiesStatus(animal: FloorplanAnimal, medRecords: RabiesRecord[]): "current" | "expired" | "none" {
   const today = new Date().toISOString().split("T")[0];
   if (animal.rabies_tag) return "current";
@@ -243,7 +250,7 @@ function RabiesBadge({ status, size = "cell" }: { status: "current" | "expired" 
     return (
       <div style={{
         position: "absolute", bottom: 1, right: 1,
-        background: isCurrent ? "#15803d" : "#dc2626",
+        background: isCurrent ? "var(--d-success-fill, #15803d)" : "var(--d-danger-fill, #dc2626)",
         color: "#fff", borderRadius: 2,
         fontSize: 5, fontWeight: 800, padding: "0px 2px", lineHeight: "9px",
         letterSpacing: "0.2px",
@@ -255,9 +262,9 @@ function RabiesBadge({ status, size = "cell" }: { status: "current" | "expired" 
   return (
     <span style={{
       display: "inline-block",
-      background: isCurrent ? "#dcfce7" : "#fee2e2",
-      color: isCurrent ? "#15803d" : "#dc2626",
-      border: `1px solid ${isCurrent ? "#86efac" : "#fca5a5"}`,
+      background: isCurrent ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)",
+      color: isCurrent ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)",
+      border: `1px solid ${isCurrent ? "var(--d-success-edge, #86efac)" : "var(--d-danger-edge, #fca5a5)"}`,
       borderRadius: 4, fontSize: 10, fontWeight: 700,
       padding: "1px 5px", marginLeft: 4,
     }}>
@@ -355,7 +362,7 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
 
   return (
     <div className="modal-overlay" style={{ alignItems: "stretch", padding: 0 }}>
-      <div style={{ display: "flex", width: "100%", height: "100vh", background: "#f1f5f9" }}>
+      <div style={{ display: "flex", width: "100%", height: "100vh", background: "var(--d-surface-alt, #f1f5f9)" }}>
 
         {/* Left: Canvas */}
         <div style={{ flex: 1, overflow: "auto", padding: 20, position: "relative" }}>
@@ -380,8 +387,8 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
               position: "relative",
               width: canvasW + 40,
               height: canvasH + 40,
-              background: "#fff",
-              border: "2px dashed #cbd5e1",
+              background: "var(--d-surface, #fff)",
+              border: "2px dashed var(--d-border, #cbd5e1)",
               borderRadius: 8,
               userSelect: "none",
             }}
@@ -400,8 +407,8 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
                     top: room.y,
                     width: room.w,
                     height: room.h,
-                    background: room.type === "label" ? (room.bg || "#e5e7eb") : "#f8fafc",
-                    border: isSelected ? "2px solid var(--teal)" : "1.5px solid #94a3b8",
+                    background: room.type === "label" ? (bgColor(room.bg || "#e5e7eb")) : "var(--d-surface-alt, #f8fafc)",
+                    border: isSelected ? "2px solid var(--teal)" : "1.5px solid var(--d-border, #94a3b8)",
                     borderRadius: 6,
                     cursor: "grab",
                     boxShadow: isSelected ? "0 0 0 3px #99f6e440" : undefined,
@@ -413,14 +420,14 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
                     transition: "box-shadow 0.1s",
                   }}
                 >
-                  <div style={{ fontSize: 9, fontWeight: 800, color: "#374151", textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
+                  <div style={{ fontSize: 9, fontWeight: 800, color: "var(--d-text-secondary, #374151)", textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
                     {room.name}
                   </div>
                   {room.type === "kennels" && room.labels && (
-                    <div style={{ fontSize: 7, color: "#64748b", marginTop: 2 }}>{room.labels.length} kennels</div>
+                    <div style={{ fontSize: 7, color: "var(--d-text-muted, #64748b)", marginTop: 2 }}>{room.labels.length} kennels</div>
                   )}
                   {isSelected && (
-                    <div style={{ position: "absolute", top: 2, right: 3, fontSize: 8, background: "var(--teal)", color: "#fff", borderRadius: 3, padding: "1px 4px" }}>
+                    <div style={{ position: "absolute", top: 2, right: 3, fontSize: 8, background: "var(--teal-fill)", color: "#fff", borderRadius: 3, padding: "1px 4px" }}>
                       selected
                     </div>
                   )}
@@ -431,7 +438,7 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
         </div>
 
         {/* Right: Properties Panel */}
-        <div style={{ width: 300, background: "#fff", borderLeft: "1px solid var(--border)", padding: 20, overflowY: "auto" }}>
+        <div style={{ width: 300, background: "var(--d-surface, #fff)", borderLeft: "1px solid var(--border)", padding: 20, overflowY: "auto" }}>
           {!selected ? (
             <div style={{ color: "var(--text-muted)", textAlign: "center", padding: "40px 0", fontSize: 13 }}>
               Click a room to edit its properties
@@ -477,10 +484,10 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                     {["#e5e7eb", "#dbeafe", "#fef9c3", "#dcfce7", "#fce7f3", "#ede9fe", "#fee2e2", "#b8c6f0"].map((c) => (
                       <div key={c} onClick={() => updateRoom(selected.id, { bg: c })}
-                        style={{ width: 24, height: 24, borderRadius: 4, background: c, border: selected.bg === c ? "2px solid var(--teal)" : "1px solid #cbd5e1", cursor: "pointer" }} />
+                        style={{ width: 24, height: 24, borderRadius: 4, background: c, border: selected.bg === c ? "2px solid var(--teal)" : "1px solid var(--d-border, #cbd5e1)", cursor: "pointer" }} />
                     ))}
                     <input type="color" value={selected.bg || "#e5e7eb"} onChange={(e) => updateRoom(selected.id, { bg: e.target.value })}
-                      style={{ width: 24, height: 24, padding: 0, border: "1px solid #cbd5e1", borderRadius: 4, cursor: "pointer" }} />
+                      style={{ width: 24, height: 24, padding: 0, border: "1px solid var(--d-border, #cbd5e1)", borderRadius: 4, cursor: "pointer" }} />
                   </div>
                 </div>
               )}
@@ -519,7 +526,7 @@ function ShelterDesigner({ initial, onSave, onClose }: DesignerProps) {
             <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: 8 }}>All Rooms ({rooms.length})</div>
             {rooms.map((r) => (
               <div key={r.id} onClick={() => setSelectedId(r.id)}
-                style={{ padding: "6px 8px", borderRadius: 6, marginBottom: 3, cursor: "pointer", background: selectedId === r.id ? "#f0fdfa" : "transparent", border: selectedId === r.id ? "1px solid var(--teal)" : "1px solid transparent", fontSize: 12 }}>
+                style={{ padding: "6px 8px", borderRadius: 6, marginBottom: 3, cursor: "pointer", background: selectedId === r.id ? "var(--d-teal-bg, #f0fdfa)" : "transparent", border: selectedId === r.id ? "1px solid var(--teal)" : "1px solid transparent", fontSize: 12 }}>
                 <span style={{ fontWeight: 600 }}>{r.name}</span>
                 <span style={{ color: "var(--text-muted)", marginLeft: 6 }}>{r.type === "kennels" ? `${(r.labels || []).length} kennels` : "label"}</span>
               </div>
@@ -667,13 +674,13 @@ export default function KennelPage() {
       </div>
     }>
       {actionError && (
-        <div role="alert" style={{ background: "#fee2e2", border: "1px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13, display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13, display: "flex", justifyContent: "space-between", gap: 8 }}>
           <span>{actionError}</span>
           <button className="btn btn-ghost btn-sm" onClick={() => setActionError("")}>✕</button>
         </div>
       )}
       {loadError ? (
-        <div role="alert" style={{ background: "#fee2e2", border: "2px solid #dc2626", color: "#991b1b", borderRadius: 8, padding: 24, textAlign: "center" }}>
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "2px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: 24, textAlign: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>{loadError}</div>
           <button className="btn btn-primary btn-sm" onClick={load}>Retry</button>
         </div>
@@ -689,8 +696,8 @@ export default function KennelPage() {
               { label: "Unassigned", value: unassigned.length, icon: "📋", color: "#f59e0b" },
             ].map(({ label, value, icon, color }) => (
               <div key={label} className="stat-card">
-                <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-                <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+                <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+                <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
               </div>
             ))}
           </div>
@@ -702,9 +709,9 @@ export default function KennelPage() {
               { color: "#dbeafe", label: "1 Animal" },
               { color: "#bfdbfe", label: "2 Animals" },
               { color: "#fecaca", label: "3+ Animals" },
-            ].map(({ color, label }) => (
+            ].map(({ color, label }, i) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                <div style={{ width: 14, height: 14, borderRadius: 3, background: color, border: "1px solid rgba(0,0,0,0.15)" }} />
+                <div style={{ width: 14, height: 14, borderRadius: 3, background: occupancyBg(i), border: "1px solid rgba(0,0,0,0.15)" }} />
                 <span>{label}</span>
               </div>
             ))}
@@ -715,20 +722,20 @@ export default function KennelPage() {
             <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 40 }}>Loading shelter map…</div>
           ) : (
             <div style={{ overflowX: "auto" }}>
-              <div style={{ position: "relative", width: canvasW + 20, height: canvasH + 20, background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8 }}>
+              <div style={{ position: "relative", width: canvasW + 20, height: canvasH + 20, background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8 }}>
                 {safeConfig.map((room) => {
                   if (room.type === "label") {
                     return (
-                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: room.bg || "#e5e7eb", border: "1px solid #cbd5e1", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: "#4b5563" }}>{room.name}</span>
+                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: bgColor(room.bg || "#e5e7eb"), border: "1px solid var(--d-border, #cbd5e1)", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--d-text-secondary, #4b5563)" }}>{room.name}</span>
                       </div>
                     );
                   }
                   if (room.type === "kennels" && room.labels) {
                     const numCols = room.layout === "grid-2" ? 2 : 1;
                     return (
-                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: "#f0f4f8", border: "1.5px solid #94a3b8", borderRadius: 5, padding: 3, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                        <div style={{ fontSize: 8, fontWeight: 800, color: "#4b5563", textAlign: "center", marginBottom: 2, letterSpacing: "0.3px" }}>{room.name}</div>
+                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: "var(--d-surface-alt, #f0f4f8)", border: "1.5px solid var(--d-border, #94a3b8)", borderRadius: 5, padding: 3, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                        <div style={{ fontSize: 8, fontWeight: 800, color: "var(--d-text-secondary, #4b5563)", textAlign: "center", marginBottom: 2, letterSpacing: "0.3px" }}>{room.name}</div>
                         <div style={{ display: "grid", gridTemplateColumns: `repeat(${numCols}, 1fr)`, gap: 2, flex: 1 }}>
                           {room.labels.map((label) => {
                             const occupants = labelMap[label] || [];
@@ -739,7 +746,7 @@ export default function KennelPage() {
                               <div
                                 key={label}
                                 style={{
-                                  background: getOccupancyColor(occupants.length),
+                                  background: occupancyBg(occupants.length),
                                   border: isSelected ? "2px solid var(--teal)" : "1px solid rgba(0,0,0,0.15)",
                                   borderRadius: 3,
                                   cursor: "pointer",
@@ -753,9 +760,9 @@ export default function KennelPage() {
                                 }}
                                 onClick={() => { setSelectedKennel(isSelected ? null : label); setConfirmRemoveId(null); }}
                               >
-                                <div style={{ fontSize: 7, fontWeight: 700, color: "#374151" }}>{label}</div>
+                                <div style={{ fontSize: 7, fontWeight: 700, color: "var(--d-text-secondary, #374151)" }}>{label}</div>
                                 {occupants.length > 0 && (
-                                  <div style={{ fontSize: 6, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#64748b" }}>
+                                  <div style={{ fontSize: 6, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--d-text-muted, #64748b)" }}>
                                     {occupants[0].name}{occupants.length > 1 ? ` +${occupants.length - 1}` : ""}
                                   </div>
                                 )}
@@ -798,7 +805,7 @@ export default function KennelPage() {
                         <RabiesBadge status={rStatus} size="inline" />
                       </div>
                       <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{a.species} · {a.breed}</div>
-                      <span className="badge" style={{ background: `${STATUS_COLORS[a.status]}20`, color: STATUS_COLORS[a.status], marginTop: 3 }}>{a.status}</span>
+                      <span className="badge" style={{ background: bgColor(`${STATUS_COLORS[a.status]}20`), color: fgColor(STATUS_COLORS[a.status]), marginTop: 3 }}>{a.status}</span>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 }}>
                       <button className="btn btn-secondary btn-sm" onClick={() => { setMovingAnimal(a); setConfirmRemoveId(null); }}>Move</button>
@@ -806,7 +813,7 @@ export default function KennelPage() {
                         <div style={{ display: "flex", gap: 3 }}>
                           <button
                             className="btn btn-sm"
-                            style={{ background: "#dc2626", color: "#fff", borderColor: "#dc2626", fontSize: 10, padding: "2px 6px" }}
+                            style={{ background: "var(--d-danger-fill, #dc2626)", color: "#fff", borderColor: "var(--d-danger-edge, #dc2626)", fontSize: 10, padding: "2px 6px" }}
                             onClick={() => { handleMoveAnimal(a, "Unassigned"); setConfirmRemoveId(null); }}
                           >
                             Confirm
@@ -816,7 +823,7 @@ export default function KennelPage() {
                       ) : (
                         <button
                           className="btn btn-sm"
-                          style={{ background: "#fee2e2", color: "#dc2626", borderColor: "#fca5a5", fontSize: 10, padding: "2px 7px" }}
+                          style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", borderColor: "var(--d-danger-edge, #fca5a5)", fontSize: 10, padding: "2px 7px" }}
                           onClick={() => setConfirmRemoveId(a.id)}
                         >
                           Remove
@@ -840,15 +847,15 @@ export default function KennelPage() {
       </div>
 
       {/* Unassigned Animals — always visible when animals exist without kennels */}
-      <div style={{ marginTop: 20, border: "1px solid #fde68a", borderRadius: 8, overflow: "hidden", background: "#fff" }} id="unassigned-section">
-        <div style={{ padding: "10px 16px", background: "#fffbeb", borderBottom: "1px solid #fde68a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: "#b45309" }}>
+      <div style={{ marginTop: 20, border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, overflow: "hidden", background: "var(--d-surface, #fff)" }} id="unassigned-section">
+        <div style={{ padding: "10px 16px", background: "var(--d-warning-bg, #fffbeb)", borderBottom: "1px solid var(--d-warning-edge, #fde68a)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-orange-fg, #b45309)" }}>
             📋 Unassigned Animals
-            <span style={{ marginLeft: 8, background: "#fef3c7", color: "#92400e", border: "1px solid #fde68a", borderRadius: 10, fontSize: 11, padding: "1px 7px", fontWeight: 700 }}>
+            <span style={{ marginLeft: 8, background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 10, fontSize: 11, padding: "1px 7px", fontWeight: 700 }}>
               {unassigned.length}
             </span>
           </div>
-          <div style={{ fontSize: 11, color: "#92400e" }}>Animals in the shelter with no kennel assignment</div>
+          <div style={{ fontSize: 11, color: "var(--d-orange-fg, #92400e)" }}>Animals in the shelter with no kennel assignment</div>
         </div>
         {unassigned.length === 0 ? (
           <div style={{ padding: "18px 16px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
@@ -873,7 +880,7 @@ export default function KennelPage() {
                     <div style={{ fontSize: 11, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {a.species} · {a.breed}
                     </div>
-                    <span className="badge" style={{ background: `${STATUS_COLORS[a.status]}20`, color: STATUS_COLORS[a.status], marginTop: 2, display: "inline-block" }}>
+                    <span className="badge" style={{ background: bgColor(`${STATUS_COLORS[a.status]}20`), color: fgColor(STATUS_COLORS[a.status]), marginTop: 2, display: "inline-block" }}>
                       {a.status}
                     </span>
                   </div>
@@ -911,7 +918,7 @@ export default function KennelPage() {
                   <button
                     key={label}
                     className="btn btn-sm"
-                    style={{ background: getOccupancyColor(labelMap[label].length), border: "1px solid rgba(0,0,0,0.15)", color: "#374151" }}
+                    style={{ background: occupancyBg(labelMap[label].length), border: "1px solid rgba(0,0,0,0.15)", color: "var(--d-text-secondary, #374151)" }}
                     onClick={() => handleMoveAnimal(movingAnimal, label)}
                   >
                     {label} {labelMap[label].length > 0 ? `(${labelMap[label].length})` : ""}
@@ -943,7 +950,7 @@ export default function KennelPage() {
                 {Object.keys(labelMap).filter((k) => labelMap[k].length > 0).map((label) => {
                   const checked = multiPrintKennels.includes(label);
                   return (
-                    <label key={label} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", border: `1px solid ${checked ? "var(--teal)" : "var(--border)"}`, borderRadius: 6, cursor: "pointer", background: checked ? "#f0fdfa" : "#fff", fontSize: 12 }}>
+                    <label key={label} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", border: `1px solid ${checked ? "var(--teal)" : "var(--border)"}`, borderRadius: 6, cursor: "pointer", background: checked ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", fontSize: 12 }}>
                       <input type="checkbox" checked={checked} onChange={() => setMultiPrintKennels((prev) => checked ? prev.filter((k) => k !== label) : [...prev, label])} style={{ accentColor: "var(--teal)" }} />
                       <strong>{label}</strong>
                       <span style={{ color: "var(--text-secondary)" }}>({labelMap[label].map((a) => a.name).join(", ")})</span>

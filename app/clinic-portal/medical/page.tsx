@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -106,9 +107,9 @@ function MedPageContent() {
                       <td style={{ fontSize: 12 }}>{r.date}</td>
                       <td style={{ fontWeight: 600 }}><a href={r.animal_id ? `/clinic-portal/animals/${r.animal_id}` : `/clinic-portal/animals?q=${encodeURIComponent(r.animal_name || "")}`} style={{ color: "var(--teal)", textDecoration: "none" }}>{r.animal_name || "—"}</a></td>
                       <td style={{ fontSize: 12 }}>{clientName(r.client_id)}</td>
-                      <td><span className="badge" style={{ background: isT2 ? "#f3e8ff" : "#e0f2fe", color: isT2 ? "#7c3aed" : "#0369a1", fontSize: 10 }}>{r.type}</span></td>
+                      <td><span className="badge" style={{ background: isT2 ? "var(--d-purple-bg, #f3e8ff)" : "var(--d-info-bg, #e0f2fe)", color: isT2 ? "var(--d-purple-fg, #7c3aed)" : "var(--d-info-fg, #0369a1)", fontSize: 10 }}>{r.type}</span></td>
                       <td style={{ fontSize: 12 }}>{r.description || "—"}</td>
-                      <td>{rc ? <span className="badge" style={{ background: rc.bg, color: rc.color, fontSize: 10, fontWeight: 700 }}>{r.test_result}</span> : <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>}</td>
+                      <td>{rc ? <span className="badge" style={{ background: bgColor(rc.bg), color: fgColor(rc.color), fontSize: 10, fontWeight: 700 }}>{r.test_result}</span> : <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>}</td>
                       <td style={{ fontSize: 11 }}>{r.administered_by || "—"}</td>
                     </tr>
                   );

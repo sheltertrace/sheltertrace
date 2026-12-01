@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor } from "@/lib/tone";
 import { ROLE_COLORS } from "@/lib/roles";
 import { useState, useEffect } from "react";
 import AppShell from "@/components/layout/AppShell";
@@ -76,7 +77,7 @@ export default function ProfilePage() {
       <div style={{ maxWidth: 640 }}>
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24 }}>
-          <div style={{ width: 72, height: 72, borderRadius: "50%", background: roleColors[user.role] || "var(--teal)", color: "#fff", fontSize: 24, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ width: 72, height: 72, borderRadius: "50%", background: bgColor(roleColors[user.role] || "var(--teal)"), color: "#fff", fontSize: 24, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             {initials}
           </div>
           <div>
@@ -138,7 +139,7 @@ export default function ProfilePage() {
             <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>My Permissions</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {(user.permissions as string[]).map((p) => (
-                <span key={p} style={{ padding: "4px 12px", borderRadius: 20, background: "#f0fdfa", color: "#0f766e", border: "1px solid #99f6e4", fontSize: 12, fontWeight: 600 }}>
+                <span key={p} style={{ padding: "4px 12px", borderRadius: 20, background: "var(--d-teal-bg, #f0fdfa)", color: "var(--d-teal-fg, #0f766e)", border: "1px solid var(--d-teal-edge, #99f6e4)", fontSize: 12, fontWeight: 600 }}>
                   {p.charAt(0).toUpperCase() + p.slice(1)}
                 </span>
               ))}
@@ -185,7 +186,7 @@ export default function ProfilePage() {
             <label className="form-label">Confirm Password</label>
             <input className="form-input" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm password…" style={{ maxWidth: 280 }} />
           </div>
-          {pwMsg && <div style={{ fontSize: 13, color: pwMsg.includes("success") ? "#22c55e" : "#ef4444", marginBottom: 8 }}>{pwMsg}</div>}
+          {pwMsg && <div style={{ fontSize: 13, color: pwMsg.includes("success") ? "var(--d-success-fg, #22c55e)" : "var(--d-danger-fg, #ef4444)", marginBottom: 8 }}>{pwMsg}</div>}
           <button className="btn btn-primary btn-sm" onClick={handlePasswordChange}>Update Password</button>
         </div>
       </div>

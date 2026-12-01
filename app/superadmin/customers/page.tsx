@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/app/providers";
 import { fetchCustomers, createCustomer, updateCustomer, logAuditAction } from "@/lib/superAdminData";
@@ -140,22 +141,22 @@ export default function CustomersPage() {
                       <div style={{ fontWeight: 700 }}>{c.account_name}</div>
                       {c.county && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{c.county} County</div>}
                     </td>
-                    <td>{(() => { const tc = CUSTOMER_TYPE_COLORS[c.account_type || "shelter"] || { bg: "#f1f5f9", color: "#64748b" }; return <span className="badge" style={{ background: tc.bg, color: tc.color, fontSize: 10 }}>{CUSTOMER_TYPE_LABELS[c.account_type || ""] || c.account_type}</span>; })()}</td>
+                    <td>{(() => { const tc = CUSTOMER_TYPE_COLORS[c.account_type || "shelter"] || { bg: "#f1f5f9", color: "#64748b" }; return <span className="badge" style={{ background: bgColor(tc.bg), color: fgColor(tc.color), fontSize: 10 }}>{CUSTOMER_TYPE_LABELS[c.account_type || ""] || c.account_type}</span>; })()}</td>
                     <td>
                       <div style={{ fontSize: 12 }}>{c.contact_name || "—"}</div>
                       {c.contact_email && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{c.contact_email}</div>}
                     </td>
-                    <td><span className="badge" style={{ background: sc.bg, color: sc.color, textTransform: "capitalize" }}>{c.status}</span></td>
+                    <td><span className="badge" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), textTransform: "capitalize" }}>{c.status}</span></td>
                     <td style={{ fontSize: 12, textTransform: "capitalize" }}>{c.billing_plan || "—"}</td>
                     <td style={{ fontSize: 12 }}>{c.billing_amount ? `$${c.billing_amount}/${c.billing_cycle === "annual" ? "yr" : "mo"}` : "—"}</td>
                     <td>
                       <div style={{ display: "flex", gap: 4 }}>
                         <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(c)}>Edit</button>
                         {c.status !== "suspended" && (
-                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => handleStatusChange(c, "suspended")}>Suspend</button>
+                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => handleStatusChange(c, "suspended")}>Suspend</button>
                         )}
                         {c.status === "suspended" && (
-                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#15803d" }} onClick={() => handleStatusChange(c, "active")}>Reactivate</button>
+                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-success-fg, #15803d)" }} onClick={() => handleStatusChange(c, "active")}>Reactivate</button>
                         )}
                       </div>
                     </td>
@@ -222,7 +223,7 @@ export default function CustomersPage() {
                     <button key={ff.key} type="button" onClick={() => flagToggle(ff.key)} style={{
                       padding: "5px 12px", borderRadius: 20, fontSize: 12, cursor: "pointer",
                       border: `1px solid ${on ? "var(--teal)" : "var(--border)"}`,
-                      background: on ? "#f0fdfa" : "#fff", color: on ? "var(--teal)" : "var(--text-secondary)",
+                      background: on ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", color: on ? "var(--teal)" : "var(--text-secondary)",
                       fontWeight: on ? 700 : 400,
                     }}>
                       {on ? "✓ " : ""}{ff.label}
@@ -239,15 +240,15 @@ export default function CustomersPage() {
               {/* Linked Shelters — only for clinic accounts being edited */}
               {editing && (form.account_type === "clinic" || form.account_type === "humane_society" || form.account_type === "government" || form.account_type === "county") && (
                 <div style={{ marginTop: 16 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: "#15803d", marginBottom: 8 }}>🏠 Linked Shelters</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-success-fg, #15803d)", marginBottom: 8 }}>🏠 Linked Shelters</div>
                   {shelterLinks.length > 0 ? (
                     <div style={{ marginBottom: 10 }}>
                       {shelterLinks.map((l) => (
-                        <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, marginBottom: 4 }}>
+                        <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, marginBottom: 4 }}>
                           <span style={{ fontSize: 14 }}>🏠</span>
                           <span style={{ flex: 1, fontWeight: 600, fontSize: 13 }}>{l.shelter_name}</span>
-                          <span className="badge" style={{ background: "#dcfce7", color: "#15803d", fontSize: 10 }}>{l.access_level}</span>
-                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => handleRemoveLink(l.id)}>Remove</button>
+                          <span className="badge" style={{ background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", fontSize: 10 }}>{l.access_level}</span>
+                          <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => handleRemoveLink(l.id)}>Remove</button>
                         </div>
                       ))}
                     </div>

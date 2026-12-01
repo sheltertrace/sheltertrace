@@ -116,7 +116,7 @@ export default function SettingsPage() {
 
       {/* Platform Info */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, color: "#f59e0b", marginBottom: 14 }}>Platform Configuration</div>
+        <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-warning-fg, #f59e0b)", marginBottom: 14 }}>Platform Configuration</div>
         <div className="grid-2">
           <F label="Platform Name"><input className="form-input" value={settings.platform_name} onChange={(e) => setSettings((s) => s ? { ...s, platform_name: e.target.value } : s)} /></F>
           <F label="Support Email"><input className="form-input" type="email" value={settings.support_email} onChange={(e) => setSettings((s) => s ? { ...s, support_email: e.target.value } : s)} /></F>
@@ -127,7 +127,7 @@ export default function SettingsPage() {
 
       {/* Default Feature Flags */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, color: "#f59e0b", marginBottom: 8 }}>Default Feature Flags</div>
+        <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-warning-fg, #f59e0b)", marginBottom: 8 }}>Default Feature Flags</div>
         <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 12 }}>New accounts will have these modules enabled by default.</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {FEATURE_FLAGS.map((ff) => {
@@ -136,7 +136,7 @@ export default function SettingsPage() {
               <button key={ff.key} type="button" onClick={() => toggleFlag(ff.key)} style={{
                 padding: "5px 12px", borderRadius: 20, fontSize: 12, cursor: "pointer",
                 border: `1px solid ${on ? "var(--teal)" : "var(--border)"}`,
-                background: on ? "#f0fdfa" : "#fff", color: on ? "var(--teal)" : "var(--text-secondary)",
+                background: on ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", color: on ? "var(--teal)" : "var(--text-secondary)",
                 fontWeight: on ? 700 : 400,
               }}>
                 {on ? "✓ " : ""}{ff.label}
@@ -149,7 +149,7 @@ export default function SettingsPage() {
       {/* Branding */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: "#f59e0b" }}>Platform Branding</div>
+          <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-warning-fg, #f59e0b)" }}>Platform Branding</div>
           <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => {
             const def = { primary_color: "#1B3A5C", secondary_color: "#2E86AB", logo_url: "" };
             setSettings((s) => s ? { ...s, branding: def } : s);
@@ -165,7 +165,7 @@ export default function SettingsPage() {
               <div style={{ position: "relative" }}>
                 <img src={settings.branding.logo_url} alt="Logo" style={{ height: 48, borderRadius: 6, border: "1px solid var(--border)" }} />
                 <button onClick={() => setSettings((s) => s ? { ...s, branding: { ...s.branding, logo_url: "" } } : s)}
-                  style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%", background: "#dc2626", color: "#fff", border: "none", cursor: "pointer", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                  style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%", background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none", cursor: "pointer", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
               </div>
             ) : (
               <div style={{ width: 48, height: 48, borderRadius: 6, border: "2px dashed var(--border)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, color: "var(--text-muted)" }}>📷</div>
@@ -211,7 +211,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Live Preview — mini sidebar mockup */}
-        <div style={{ marginTop: 12, padding: 12, borderRadius: 8, border: "1px solid var(--border)", background: "#f8fafc" }}>
+        <div style={{ marginTop: 12, padding: 12, borderRadius: 8, border: "1px solid var(--border)", background: "var(--d-surface-alt, #f8fafc)" }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase" }}>Live Preview</div>
           <div style={{ display: "flex", gap: 16 }}>
             {/* Mini sidebar */}
@@ -238,7 +238,7 @@ export default function SettingsPage() {
 
       {/* Notifications */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, color: "#f59e0b", marginBottom: 8 }}>Email Notifications</div>
+        <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-warning-fg, #f59e0b)", marginBottom: 8 }}>Email Notifications</div>
         <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 12 }}>Alerts sent to {settings.support_email}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {NOTIF_KEYS.map((n) => (
@@ -252,25 +252,25 @@ export default function SettingsPage() {
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 24 }}>
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save Settings"}</button>
-        {saved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+        {saved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
       </div>
 
       {/* Super Admins */}
       <div className="card" style={{ padding: 20 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, color: "#f59e0b", marginBottom: 14 }}>Super Admin Accounts</div>
+        <div style={{ fontWeight: 700, fontSize: 14, color: "var(--d-warning-fg, #f59e0b)", marginBottom: 14 }}>Super Admin Accounts</div>
         {superAdmins.length === 0 ? <div style={{ color: "var(--text-muted)", fontSize: 13 }}>No super admins found.</div> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {superAdmins.map((a) => {
               const name = `${a.first_name || a.firstName || ""} ${a.last_name || a.lastName || ""}`.trim();
               const isMe = a.id === user?.id;
               return (
-                <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "#f8fafc", borderRadius: 6 }}>
+                <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13 }}>{name}{isMe && <span style={{ marginLeft: 6, fontSize: 10, color: "#f59e0b" }}>(you)</span>}</div>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{name}{isMe && <span style={{ marginLeft: 6, fontSize: 10, color: "var(--d-warning-fg, #f59e0b)" }}>(you)</span>}</div>
                     <div style={{ fontSize: 11, color: "var(--text-muted)" }}>@{a.username} · {a.email || "no email"}</div>
                   </div>
                   {!isMe && (
-                    <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => handleRemoveSuperAdmin(a.id)}>Remove Access</button>
+                    <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => handleRemoveSuperAdmin(a.id)}>Remove Access</button>
                   )}
                 </div>
               );

@@ -87,11 +87,11 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
   // scoping model exists to prevent.
   if (!user.platform_customer_id) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "#f8fafc", padding: 24 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--d-surface-alt, #f8fafc)", padding: 24 }}>
         <div style={{ textAlign: "center", maxWidth: 420 }}>
           <div style={{ fontSize: 32, marginBottom: 12 }}>⚠️</div>
           <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Account Not Linked to a Clinic</div>
-          <div style={{ fontSize: 13, color: "#64748b", marginBottom: 16 }}>
+          <div style={{ fontSize: 13, color: "var(--d-text-muted, #64748b)", marginBottom: 16 }}>
             Your account (<strong>{user.username}</strong>) isn&apos;t linked to a clinic yet, so no clinic records can be shown. Contact an administrator to set your Platform Customer in Super Admin.
           </div>
           <button className="btn btn-secondary btn-sm" onClick={logout}>Log Out</button>
@@ -105,13 +105,13 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
       <div style={{ display: "flex", minHeight: "100vh" }}>
         {/* Sidebar */}
         <nav style={{
-          width: 240, background: "#1a3a6b", color: "#fff", display: "flex", flexDirection: "column",
+          width: 240, background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", display: "flex", flexDirection: "column",
           position: "fixed", top: 0, left: 0, bottom: 0, zIndex: 100,
           transform: sidebarOpen ? "translateX(0)" : undefined,
         }} className={`clinic-sidebar${sidebarOpen ? " open" : ""}`}>
           {/* Logo */}
           <div style={{ padding: "14px 16px", borderBottom: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", gap: 10 }}>
-            <Image src="/logo.jpg" alt="ShelterTrace" width={36} height={36} style={{ borderRadius: 6, background: "#ececec", padding: 2 }} />
+            <Image src="/logo.jpg" alt="ShelterTrace" width={36} height={36} style={{ borderRadius: 6, background: "var(--d-surface-alt, #ececec)", padding: 2 }} />
             <div>
               <div style={{ fontSize: 14, fontWeight: 800 }}>ShelterTrace</div>
               <div style={{ fontSize: 10, color: "#93c5fd" }}>Clinic Portal</div>
@@ -120,19 +120,19 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
 
           {/* Client Switcher */}
           <div style={{ padding: "10px 12px", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-            <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(255,255,255,0.4)", marginBottom: 4 }}>County Client</div>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--d-on-fill, rgba(255,255,255,0.4))", marginBottom: 4 }}>County Client</div>
             <select
               value={selectedClientId || ""}
               onChange={(e) => setSelectedClientId(e.target.value || null)}
               style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.1)", color: "#fff", fontSize: 12, fontWeight: 600 }}
             >
-              <option value="" style={{ color: "#000" }}>All Counties</option>
+              <option value="" style={{ color: "var(--d-text, #000)" }}>All Counties</option>
               {clients.filter((c) => c.active).map((c) => (
-                <option key={c.id} value={c.id} style={{ color: "#000" }}>{c.county_name}</option>
+                <option key={c.id} value={c.id} style={{ color: "var(--d-text, #000)" }}>{c.county_name}</option>
               ))}
-              {shelterLinks.length > 0 && <option disabled style={{ color: "#999" }}>── Linked Shelters ──</option>}
+              {shelterLinks.length > 0 && <option disabled style={{ color: "var(--d-text-muted, #999)" }}>── Linked Shelters ──</option>}
               {shelterLinks.map((l) => (
-                <option key={l.id} value={l.id} style={{ color: "#000" }}>🏠 {l.shelter_name}</option>
+                <option key={l.id} value={l.id} style={{ color: "var(--d-text, #000)" }}>🏠 {l.shelter_name}</option>
               ))}
             </select>
           </div>
@@ -153,7 +153,7 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
                     padding: "9px 16px", fontSize: 13, fontWeight: isActive ? 700 : 400,
                     color: isActive ? "#fff" : "rgba(255,255,255,0.7)",
                     background: isActive ? "rgba(255,255,255,0.12)" : "transparent",
-                    textDecoration: "none", borderLeft: isActive ? "3px solid #38bdf8" : "3px solid transparent",
+                    textDecoration: "none", borderLeft: isActive ? "3px solid var(--d-info-edge, #38bdf8)" : "3px solid transparent",
                     transition: "all 0.12s",
                   }}
                 >
@@ -168,12 +168,12 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
           <div style={{ padding: "12px 16px", borderTop: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.firstName} {user.lastName}</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>{user.role}</div>
+              <div style={{ fontSize: 10, color: "var(--d-on-fill, rgba(255,255,255,0.5))" }}>{user.role}</div>
             </div>
-            <button onClick={toggleTheme} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 14 }} title="Toggle theme">
+            <button onClick={toggleTheme} style={{ background: "none", border: "none", color: "var(--d-on-fill, rgba(255,255,255,0.5))", cursor: "pointer", fontSize: 14 }} title="Toggle theme">
               {theme === "dark" ? "☀️" : "🌙"}
             </button>
-            <button onClick={logout} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 15 }} title="Sign out">
+            <button onClick={logout} style={{ background: "none", border: "none", color: "var(--d-on-fill, rgba(255,255,255,0.5))", cursor: "pointer", fontSize: 15 }} title="Sign out">
               ⏻
             </button>
           </div>
@@ -183,20 +183,20 @@ export default function ClinicShell({ children }: { children: React.ReactNode })
         <main style={{ flex: 1, marginLeft: 240, minHeight: "100vh" }}>
           {/* County / Shelter banner */}
           {isShelterMode && activeShelterLink ? (
-            <div style={{ background: "#15803d", color: "#fff", padding: "6px 24px", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ background: "var(--d-success-fill, #15803d)", color: "#fff", padding: "6px 24px", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
               <span>🏠</span>
               <span>Linked Shelter: {activeShelterLink.shelter_name}</span>
               <span style={{ fontSize: 10, opacity: 0.8, marginLeft: 8, background: "rgba(255,255,255,0.2)", padding: "1px 8px", borderRadius: 10 }}>{activeShelterLink.access_level} access</span>
             </div>
           ) : selectedClient ? (
-            <div style={{ background: "#0369a1", color: "#fff", padding: "6px 24px", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ background: "var(--d-info-fill, #0369a1)", color: "#fff", padding: "6px 24px", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
               <span>🏛️</span>
               <span>{selectedClient.county_name}{selectedClient.agency_name ? ` — ${selectedClient.agency_name}` : ""}</span>
             </div>
           ) : null}
 
           {/* Mobile header */}
-          <div className="clinic-mobile-header" style={{ display: "none", padding: "10px 16px", background: "#1a3a6b", color: "#fff", alignItems: "center", justifyContent: "space-between" }}>
+          <div className="clinic-mobile-header" style={{ display: "none", padding: "10px 16px", background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", alignItems: "center", justifyContent: "space-between" }}>
             <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: "none", border: "none", color: "#fff", fontSize: 20, cursor: "pointer" }}>☰</button>
             <span style={{ fontWeight: 700, fontSize: 14 }}>ShelterTrace Clinic</span>
             <div style={{ width: 24 }} />

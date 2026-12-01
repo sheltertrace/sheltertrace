@@ -285,7 +285,7 @@ export default function AddAnimalModal({
                       onClick={() => { setPhotoFile(null); setPhotoPreview(""); }}
                       style={{
                         position: "absolute", top: 3, right: 3,
-                        background: "#dc2626", color: "#fff", border: "none",
+                        background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none",
                         borderRadius: "50%", width: 20, height: 20,
                         cursor: "pointer", fontSize: 11, lineHeight: "20px", textAlign: "center", padding: 0,
                       }}
@@ -310,7 +310,7 @@ export default function AddAnimalModal({
                 />
               </F>
               {formError && (
-                <div style={{ color: "#dc2626", fontSize: 12, marginTop: 8, padding: "6px 10px", background: "#fee2e2", borderRadius: 5 }}>
+                <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 12, marginTop: 8, padding: "6px 10px", background: "var(--d-danger-bg, #fee2e2)", borderRadius: 5 }}>
                   {formError}
                 </div>
               )}

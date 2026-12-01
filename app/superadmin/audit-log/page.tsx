@@ -79,7 +79,7 @@ export default function AuditLogPage() {
                   <td style={{ fontSize: 12, fontFamily: "monospace" }}>{e.super_admin_id?.slice(0, 8)}</td>
                   <td style={{ fontWeight: 600, fontSize: 12 }}>{e.action}</td>
                   <td style={{ fontSize: 12 }}>
-                    {e.target_type && <span className="badge" style={{ background: "#f1f5f9", color: "#475569", marginRight: 4 }}>{e.target_type}</span>}
+                    {e.target_type && <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", marginRight: 4 }}>{e.target_type}</span>}
                     {e.target_id && <span style={{ fontFamily: "monospace", fontSize: 11 }}>{e.target_id.slice(0, 12)}</span>}
                   </td>
                   <td>
@@ -89,7 +89,7 @@ export default function AuditLogPage() {
                       </button>
                     ) : <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>}
                     {expanded === e.id && e.details && (
-                      <pre style={{ fontSize: 10, background: "#f8fafc", padding: 8, borderRadius: 4, marginTop: 4, maxWidth: 400, overflow: "auto", whiteSpace: "pre-wrap" }}>
+                      <pre style={{ fontSize: 10, background: "var(--d-surface-alt, #f8fafc)", padding: 8, borderRadius: 4, marginTop: 4, maxWidth: 400, overflow: "auto", whiteSpace: "pre-wrap" }}>
                         {JSON.stringify(e.details, null, 2)}
                       </pre>
                     )}

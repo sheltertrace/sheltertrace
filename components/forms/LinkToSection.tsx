@@ -46,9 +46,9 @@ function SearchRow<T>({
         {icon} {label}
       </div>
       {selected ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, fontSize: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, fontSize: 12 }}>
           <span style={{ flex: 1 }}>{selected}</span>
-          <button onClick={onClear} style={{ background: "none", border: "none", cursor: "pointer", color: "#dc2626", fontSize: 14, padding: 0, lineHeight: 1 }}>✕</button>
+          <button onClick={onClear} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--d-danger-fg, #dc2626)", fontSize: 14, padding: 0, lineHeight: 1 }}>✕</button>
         </div>
       ) : (
         <div style={{ position: "relative" }}>

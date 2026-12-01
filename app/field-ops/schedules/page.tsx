@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 
 import { hasRole } from "@/lib/roles";
 import { useState, useEffect, useCallback } from "react";
@@ -43,7 +44,7 @@ function shiftStyle(t?: string) {
 function shiftBadge(t?: string) {
   const s = shiftStyle(t);
   return (
-    <span style={{ padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: s.bg, color: s.color, border: `1px solid ${s.border}`, whiteSpace: "nowrap" }}>
+    <span style={{ padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: bgColor(s.bg), color: fgColor(s.color), border: `1px solid ${edgeColor(s.border)}`, whiteSpace: "nowrap" }}>
       {t ?? "On-Call"}
     </span>
   );
@@ -100,17 +101,17 @@ function ScheduleCell({ cell, onChange }: { cell: CellState; onChange: (c: CellS
   if (editing) {
     return (
       <td style={{ padding: "4px 6px", minWidth: 130 }}>
-        <div style={{ background: "#f0f9ff", border: "1px solid #0ea5e9", borderRadius: 6, padding: "6px 8px" }}>
+        <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #0ea5e9)", borderRadius: 6, padding: "6px 8px" }}>
           <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
             <input type="time" value={draft.start_time} onChange={(e) => setDraft((d) => ({ ...d, start_time: e.target.value }))}
-              style={{ flex: 1, border: "1px solid #ccc", borderRadius: 4, padding: "2px 4px", fontSize: 11 }} />
+              style={{ flex: 1, border: "1px solid var(--d-border, #ccc)", borderRadius: 4, padding: "2px 4px", fontSize: 11 }} />
             <span style={{ fontSize: 11, alignSelf: "center" }}>–</span>
             <input type="time" value={draft.end_time} onChange={(e) => setDraft((d) => ({ ...d, end_time: e.target.value }))}
-              style={{ flex: 1, border: "1px solid #ccc", borderRadius: 4, padding: "2px 4px", fontSize: 11 }} />
+              style={{ flex: 1, border: "1px solid var(--d-border, #ccc)", borderRadius: 4, padding: "2px 4px", fontSize: 11 }} />
           </div>
           <div style={{ display: "flex", gap: 4 }}>
-            <button onClick={save} style={{ flex: 1, background: "#0ea5e9", color: "#fff", border: "none", borderRadius: 4, padding: "3px 0", fontSize: 11, cursor: "pointer" }}>Save</button>
-            <button onClick={() => setEditing(false)} style={{ flex: 1, background: "#e5e7eb", border: "none", borderRadius: 4, padding: "3px 0", fontSize: 11, cursor: "pointer" }}>Cancel</button>
+            <button onClick={save} style={{ flex: 1, background: "var(--d-info-fill, #0ea5e9)", color: "#fff", border: "none", borderRadius: 4, padding: "3px 0", fontSize: 11, cursor: "pointer" }}>Save</button>
+            <button onClick={() => setEditing(false)} style={{ flex: 1, background: "var(--d-neutral-bg, #e5e7eb)", border: "none", borderRadius: 4, padding: "3px 0", fontSize: 11, cursor: "pointer" }}>Cancel</button>
           </div>
         </div>
       </td>
@@ -120,16 +121,16 @@ function ScheduleCell({ cell, onChange }: { cell: CellState; onChange: (c: CellS
   return (
     <td style={{ padding: "4px 6px", textAlign: "center", cursor: "pointer" }} onClick={() => cell.is_scheduled ? setEditing(true) : toggle()}>
       {cell.is_scheduled ? (
-        <div style={{ background: "#dbeafe", border: "1px solid #3b82f6", borderRadius: 6, padding: "4px 6px" }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#1d4ed8" }}>✓ ON</div>
-          <div style={{ fontSize: 10, color: "#1e40af" }}>{fmt12(cell.start_time)}–{fmt12(cell.end_time)}</div>
+        <div style={{ background: "var(--d-info-bg, #dbeafe)", border: "1px solid var(--d-info-edge, #3b82f6)", borderRadius: 6, padding: "4px 6px" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--d-info-fg, #1d4ed8)" }}>✓ ON</div>
+          <div style={{ fontSize: 10, color: "var(--d-info-fg, #1e40af)" }}>{fmt12(cell.start_time)}–{fmt12(cell.end_time)}</div>
           <button
             onClick={(e) => { e.stopPropagation(); onChange({ ...cell, is_scheduled: false }); }}
-            style={{ background: "none", border: "none", color: "#6b7280", fontSize: 10, cursor: "pointer", marginTop: 2 }}
+            style={{ background: "none", border: "none", color: "var(--d-text-muted, #6b7280)", fontSize: 10, cursor: "pointer", marginTop: 2 }}
           >✕ remove</button>
         </div>
       ) : (
-        <div style={{ border: "1px dashed #d1d5db", borderRadius: 6, padding: "6px 4px", color: "#9ca3af", fontSize: 10 }}>
+        <div style={{ border: "1px dashed var(--d-border, #d1d5db)", borderRadius: 6, padding: "6px 4px", color: "var(--d-text-muted, #9ca3af)", fontSize: 10 }}>
           Off<br /><span style={{ fontSize: 9 }}>click to schedule</span>
         </div>
       )}
@@ -167,55 +168,55 @@ function OverrideForm({ officers, onSaved }: { officers: StaffRow[]; onSaved: ()
   }
 
   return (
-    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "16px 18px", marginBottom: 20 }}>
-      <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 12 }}>Add / Edit Override</div>
+    <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--d-border, #e2e8f0)", borderRadius: 8, padding: "16px 18px", marginBottom: 20 }}>
+      <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 12 }}>Add / Edit Override</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Officer</label>
+          <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Officer</label>
           <select value={officerId} onChange={(e) => setOfficerId(e.target.value)}
-            style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
+            style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
             <option value="">Select officer…</option>
             {officers.map((o) => <option key={o.id} value={o.id}>{fullName(o)}</option>)}
           </select>
         </div>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Date</label>
+          <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Date</label>
           <DateInput value={date} onChange={(e) => setDate(e.target.value)}
-            style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
+            style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
         </div>
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 600, color: "#0f2942" }}>Status on this date:</label>
+        <label style={{ fontSize: 13, fontWeight: 600, color: "var(--d-heading, #0f2942)" }}>Status on this date:</label>
         <button onClick={() => setIsWorking(false)}
-          style={{ background: !isWorking ? "#fee2e2" : "#f3f4f6", color: !isWorking ? "#b91c1c" : "#6b7280", border: `2px solid ${!isWorking ? "#ef4444" : "#d1d5db"}`, borderRadius: 6, padding: "5px 14px", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+          style={{ background: !isWorking ? "var(--d-danger-bg, #fee2e2)" : "var(--d-surface-alt, #f3f4f6)", color: !isWorking ? "var(--d-danger-fg, #b91c1c)" : "var(--d-text-muted, #6b7280)", border: `2px solid ${!isWorking ? "var(--d-danger-edge, #ef4444)" : "var(--d-border, #d1d5db)"}`, borderRadius: 6, padding: "5px 14px", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
           Off (Vacation / Sick / Training)
         </button>
         <button onClick={() => setIsWorking(true)}
-          style={{ background: isWorking ? "#fef3c7" : "#f3f4f6", color: isWorking ? "#92400e" : "#6b7280", border: `2px solid ${isWorking ? "#f59e0b" : "#d1d5db"}`, borderRadius: 6, padding: "5px 14px", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+          style={{ background: isWorking ? "var(--d-warning-bg, #fef3c7)" : "var(--d-surface-alt, #f3f4f6)", color: isWorking ? "var(--d-orange-fg, #92400e)" : "var(--d-text-muted, #6b7280)", border: `2px solid ${isWorking ? "var(--d-warning-edge, #f59e0b)" : "var(--d-border, #d1d5db)"}`, borderRadius: 6, padding: "5px 14px", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
           On (Coverage / Extra Shift)
         </button>
       </div>
       {isWorking && (
         <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
           <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Start time (optional)</label>
+            <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Start time (optional)</label>
             <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)}
-              style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
+              style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
           </div>
           <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>End time (optional)</label>
+            <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>End time (optional)</label>
             <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)}
-              style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
+              style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
           </div>
         </div>
       )}
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Reason / Notes</label>
+        <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Reason / Notes</label>
         <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Vacation, Sick, Training at POST, Covering for Casey…"
-          style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
+          style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13, boxSizing: "border-box" }} />
       </div>
       <button onClick={handleSave} disabled={!officerId || !date || saving}
-        style={{ background: saving || !officerId ? "#9ca3af" : "#0f2942", color: "#fff", border: "none", borderRadius: 6, padding: "8px 20px", fontWeight: 700, fontSize: 13, cursor: officerId && !saving ? "pointer" : "not-allowed" }}>
+        style={{ background: saving || !officerId ? "var(--d-neutral-fill, #9ca3af)" : "var(--d-navy-fill, #0f2942)", color: "#fff", border: "none", borderRadius: 6, padding: "8px 20px", fontWeight: 700, fontSize: 13, cursor: officerId && !saving ? "pointer" : "not-allowed" }}>
         {saving ? "Saving…" : "Save Override"}
       </button>
     </div>
@@ -432,13 +433,13 @@ export default function SchedulesPage() {
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           {tab === "schedules" && !loading && (
             <>
-              {saveMsg   && <span style={{ color: "#16a34a", fontWeight: 700, fontSize: 13 }}>✓ {saveMsg}</span>}
-              {saveError && <span style={{ color: "#dc2626", fontWeight: 600, fontSize: 13 }} title={saveError}>⚠ Save failed</span>}
+              {saveMsg   && <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 700, fontSize: 13 }}>✓ {saveMsg}</span>}
+              {saveError && <span style={{ color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, fontSize: 13 }} title={saveError}>⚠ Save failed</span>}
               <button
                 onClick={handleSaveAll}
                 disabled={saving}
                 style={{
-                  background: saving ? "#9ca3af" : "#1a8a8a",
+                  background: saving ? "var(--d-neutral-fill, #9ca3af)" : "var(--d-teal-fill, #1a8a8a)",
                   color: "#fff", border: "none", borderRadius: 6,
                   padding: "8px 20px", fontWeight: 700, fontSize: 14,
                   cursor: saving ? "not-allowed" : "pointer",
@@ -448,7 +449,7 @@ export default function SchedulesPage() {
               </button>
             </>
           )}
-          <Link href="/field-ops" style={{ fontSize: 13, color: "#1a8a8a", textDecoration: "none", fontWeight: 600 }}>
+          <Link href="/field-ops" style={{ fontSize: 13, color: "var(--d-teal-fg, #1a8a8a)", textDecoration: "none", fontWeight: 600 }}>
             ← Back to Field Ops
           </Link>
         </div>
@@ -457,7 +458,7 @@ export default function SchedulesPage() {
       <div style={{ padding: "24px", maxWidth: 1200, margin: "0 auto" }}>
 
         {/* Tabs */}
-        <div style={{ display: "flex", gap: 0, marginBottom: 24, borderBottom: "2px solid #e2e8f0" }}>
+        <div style={{ display: "flex", gap: 0, marginBottom: 24, borderBottom: "2px solid var(--d-border, #e2e8f0)" }}>
           {([
             ["schedules", "📅 Weekly Schedules"],
             ["overrides", "📌 Date Overrides"],
@@ -465,8 +466,8 @@ export default function SchedulesPage() {
           ] as [Tab, string][]).map(([t, label]) => (
             <button key={t} onClick={() => setTab(t)} style={{
               background: "none", border: "none", padding: "10px 22px", fontWeight: 700, fontSize: 14, cursor: "pointer",
-              color: tab === t ? "#0f2942" : "#6b7280",
-              borderBottom: tab === t ? "2px solid #0f2942" : "2px solid transparent",
+              color: tab === t ? "var(--d-heading, #0f2942)" : "var(--d-text-muted, #6b7280)",
+              borderBottom: tab === t ? "2px solid var(--d-heading, #0f2942)" : "2px solid transparent",
               marginBottom: -2,
             }}>
               {label}
@@ -475,37 +476,37 @@ export default function SchedulesPage() {
         </div>
 
         {loading ? (
-          <p style={{ color: "#888" }}>Loading…</p>
+          <p style={{ color: "var(--d-text-muted, #888)" }}>Loading…</p>
         ) : tab === "schedules" ? (
           <>
             <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 12, color: "#555" }}>
-                <span style={{ background: "#dbeafe", border: "1px solid #3b82f6", borderRadius: 4, padding: "2px 8px", marginRight: 4 }}>Blue</span>
+              <span style={{ fontSize: 12, color: "var(--d-text-secondary, #555)" }}>
+                <span style={{ background: "var(--d-info-bg, #dbeafe)", border: "1px solid var(--d-info-edge, #3b82f6)", borderRadius: 4, padding: "2px 8px", marginRight: 4 }}>Blue</span>
                 = Scheduled
               </span>
-              <span style={{ fontSize: 12, color: "#555" }}>
-                <span style={{ border: "1px dashed #d1d5db", borderRadius: 4, padding: "2px 8px", marginRight: 4, color: "#9ca3af" }}>Dashed</span>
+              <span style={{ fontSize: 12, color: "var(--d-text-secondary, #555)" }}>
+                <span style={{ border: "1px dashed var(--d-border, #d1d5db)", borderRadius: 4, padding: "2px 8px", marginRight: 4, color: "var(--d-text-muted, #9ca3af)" }}>Dashed</span>
                 = Off / click to schedule
               </span>
-              <span style={{ fontSize: 12, color: "#888" }}>Click any cell to set times · Click ✕ to remove</span>
+              <span style={{ fontSize: 12, color: "var(--d-text-muted, #888)" }}>Click any cell to set times · Click ✕ to remove</span>
             </div>
 
             <div style={{ overflowX: "auto", marginBottom: 20 }}>
               <table style={{ borderCollapse: "collapse", fontSize: 13, minWidth: 900 }}>
                 <thead>
-                  <tr style={{ background: "#f0f4f8" }}>
-                    <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 700, color: "#0f2942", borderBottom: "2px solid #ddd", minWidth: 180 }}>Officer</th>
+                  <tr style={{ background: "var(--d-surface-alt, #f0f4f8)" }}>
+                    <th style={{ padding: "10px 14px", textAlign: "left", fontWeight: 700, color: "var(--d-heading, #0f2942)", borderBottom: "2px solid var(--d-border, #ddd)", minWidth: 180 }}>Officer</th>
                     {DAY_LABELS.map((d) => (
-                      <th key={d} style={{ padding: "10px 8px", textAlign: "center", fontWeight: 700, color: "#0f2942", borderBottom: "2px solid #ddd", minWidth: 120 }}>{d}</th>
+                      <th key={d} style={{ padding: "10px 8px", textAlign: "center", fontWeight: 700, color: "var(--d-heading, #0f2942)", borderBottom: "2px solid var(--d-border, #ddd)", minWidth: 120 }}>{d}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {officers.map((o) => (
-                    <tr key={o.id} style={{ borderBottom: "1px solid #eee" }}>
+                    <tr key={o.id} style={{ borderBottom: "1px solid var(--d-border, #eee)" }}>
                       <td style={{ padding: "10px 14px", fontWeight: 600, verticalAlign: "top" }}>
                         <div>{fullName(o)}</div>
-                        <div style={{ fontSize: 11, color: "#888" }}>{o.role}{o.badge ? ` · #${o.badge}` : ""}</div>
+                        <div style={{ fontSize: 11, color: "var(--d-text-muted, #888)" }}>{o.role}{o.badge ? ` · #${o.badge}` : ""}</div>
                       </td>
                       {Array.from({ length: 7 }, (_, d) => (
                         <ScheduleCell
@@ -522,32 +523,32 @@ export default function SchedulesPage() {
 
             <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 24 }}>
               <button onClick={handleSaveAll} disabled={saving}
-                style={{ background: saving ? "#9ca3af" : "#1a8a8a", color: "#fff", border: "none", borderRadius: 6, padding: "10px 24px", fontWeight: 700, fontSize: 14, cursor: saving ? "not-allowed" : "pointer" }}>
+                style={{ background: saving ? "var(--d-neutral-fill, #9ca3af)" : "var(--d-teal-fill, #1a8a8a)", color: "#fff", border: "none", borderRadius: 6, padding: "10px 24px", fontWeight: 700, fontSize: 14, cursor: saving ? "not-allowed" : "pointer" }}>
                 {saving ? "Saving…" : "💾 Save Schedule"}
               </button>
-              {saveMsg   && <span style={{ color: "#16a34a", fontWeight: 700, fontSize: 13 }}>✓ {saveMsg}</span>}
-              {saveError && <span style={{ color: "#dc2626", fontWeight: 600, fontSize: 13 }}>⚠ {saveError}</span>}
+              {saveMsg   && <span style={{ color: "var(--d-success-fg, #16a34a)", fontWeight: 700, fontSize: 13 }}>✓ {saveMsg}</span>}
+              {saveError && <span style={{ color: "var(--d-danger-fg, #dc2626)", fontWeight: 600, fontSize: 13 }}>⚠ {saveError}</span>}
             </div>
 
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "14px 18px" }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942", marginBottom: 10 }}>Copy Schedule</div>
+            <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--d-border, #e2e8f0)", borderRadius: 8, padding: "14px 18px" }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)", marginBottom: 10 }}>Copy Schedule</div>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}
-                  style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
+                  style={{ border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
                   <option value="">Copy from…</option>
                   {officers.map((o) => <option key={o.id} value={o.id}>{fullName(o)}</option>)}
                 </select>
-                <span style={{ color: "#888", fontSize: 18 }}>→</span>
+                <span style={{ color: "var(--d-text-muted, #888)", fontSize: 18 }}>→</span>
                 <select value={copyTo} onChange={(e) => setCopyTo(e.target.value)}
-                  style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
+                  style={{ border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "7px 10px", fontSize: 13 }}>
                   <option value="">Copy to…</option>
                   {officers.filter((o) => o.id !== copyFrom).map((o) => <option key={o.id} value={o.id}>{fullName(o)}</option>)}
                 </select>
                 <button onClick={handleCopy} disabled={!copyFrom || !copyTo || copyFrom === copyTo || copying}
-                  style={{ background: copyFrom && copyTo && copyFrom !== copyTo ? "#0f2942" : "#9ca3af", color: "#fff", border: "none", borderRadius: 6, padding: "8px 16px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+                  style={{ background: copyFrom && copyTo && copyFrom !== copyTo ? "var(--d-navy-fill, #0f2942)" : "var(--d-neutral-fill, #9ca3af)", color: "#fff", border: "none", borderRadius: 6, padding: "8px 16px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
                   {copying ? "Copying…" : "Copy"}
                 </button>
-                <span style={{ fontSize: 12, color: "#888" }}>Overwrites the target officer&apos;s entire weekly schedule.</span>
+                <span style={{ fontSize: 12, color: "var(--d-text-muted, #888)" }}>Overwrites the target officer&apos;s entire weekly schedule.</span>
               </div>
             </div>
           </>
@@ -555,17 +556,17 @@ export default function SchedulesPage() {
         ) : tab === "overrides" ? (
           <>
             <OverrideForm officers={officers} onSaved={load} />
-            <h3 style={{ fontSize: 14, fontWeight: 700, color: "#0f2942", marginBottom: 12 }}>
+            <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)", marginBottom: 12 }}>
               Upcoming Overrides ({upcoming.length})
             </h3>
             {upcoming.length === 0 ? (
-              <p style={{ color: "#888", fontSize: 13 }}>No upcoming overrides.</p>
+              <p style={{ color: "var(--d-text-muted, #888)", fontSize: 13 }}>No upcoming overrides.</p>
             ) : (
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: "#f0f4f8" }}>
+                  <tr style={{ background: "var(--d-surface-alt, #f0f4f8)" }}>
                     {["Date", "Officer", "Status", "Times", "Reason", ""].map((h) => (
-                      <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 700, color: "#0f2942", borderBottom: "2px solid #ddd" }}>{h}</th>
+                      <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 700, color: "var(--d-heading, #0f2942)", borderBottom: "2px solid var(--d-border, #ddd)" }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -573,21 +574,21 @@ export default function SchedulesPage() {
                   {upcoming.map((ov) => {
                     const officer = officers.find((o) => o.id === ov.officer_id);
                     return (
-                      <tr key={ov.id} style={{ borderBottom: "1px solid #eee" }}>
+                      <tr key={ov.id} style={{ borderBottom: "1px solid var(--d-border, #eee)" }}>
                         <td style={{ padding: "8px 12px", fontWeight: 600 }}>{ov.override_date}</td>
                         <td style={{ padding: "8px 12px" }}>{officer ? fullName(officer) : ov.officer_id}</td>
                         <td style={{ padding: "8px 12px" }}>
-                          <span style={{ background: ov.is_working ? "#fef3c7" : "#fee2e2", color: ov.is_working ? "#92400e" : "#b91c1c", borderRadius: 12, padding: "2px 10px", fontWeight: 700, fontSize: 12 }}>
+                          <span className="pill" style={{ background: ov.is_working ? "var(--d-warning-bg, #fef3c7)" : "var(--d-danger-bg, #fee2e2)", color: ov.is_working ? "var(--d-orange-fg, #92400e)" : "var(--d-danger-fg, #b91c1c)", borderRadius: 12, padding: "2px 10px", fontWeight: 700, fontSize: 12 }}>
                             {ov.is_working ? "Working (Override)" : "Off (Override)"}
                           </span>
                         </td>
-                        <td style={{ padding: "8px 12px", color: "#555" }}>
+                        <td style={{ padding: "8px 12px", color: "var(--d-text-secondary, #555)" }}>
                           {ov.start_time && ov.end_time ? `${fmt12(ov.start_time)} – ${fmt12(ov.end_time)}` : "—"}
                         </td>
-                        <td style={{ padding: "8px 12px", color: "#555" }}>{ov.reason || "—"}</td>
+                        <td style={{ padding: "8px 12px", color: "var(--d-text-secondary, #555)" }}>{ov.reason || "—"}</td>
                         <td style={{ padding: "8px 12px" }}>
                           <button onClick={async () => { if (!ov.id) return; await deleteOverride(ov.id); load(); }}
-                            style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: 5, padding: "4px 10px", fontSize: 12, cursor: "pointer", fontWeight: 600 }}>
+                            style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #b91c1c)", border: "none", borderRadius: 5, padding: "4px 10px", fontSize: 12, cursor: "pointer", fontWeight: 600 }}>
                             Delete
                           </button>
                         </td>
@@ -606,16 +607,16 @@ export default function SchedulesPage() {
             {/* Left: Add form + upcoming list */}
             <div>
               {/* Add On-Call Shift form */}
-              <div style={{ background: "#fff", border: "2px solid #f59e0b", borderRadius: 12, padding: "18px 20px", marginBottom: 24 }}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: "#0f2942", marginBottom: 14 }}>📞 Add On-Call Shift</div>
+              <div style={{ background: "var(--d-surface, #fff)", border: "2px solid var(--d-warning-edge, #f59e0b)", borderRadius: 12, padding: "18px 20px", marginBottom: 24 }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: "var(--d-heading, #0f2942)", marginBottom: 14 }}>📞 Add On-Call Shift</div>
 
                 <div style={{ marginBottom: 10 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Officer</label>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Officer</label>
                   <select
                     id="oncall-officer"
                     value={ocOfficerId}
                     onChange={(e) => setOcOfficerId(e.target.value)}
-                    style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }}
+                    style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }}
                   >
                     <option value="">Select officer…</option>
                     {officers.map((o) => <option key={o.id} value={o.id}>{fullName(o)}{o.phone ? ` · ${o.phone}` : ""}</option>)}
@@ -624,85 +625,85 @@ export default function SchedulesPage() {
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Date</label>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Date</label>
                     <DateInput value={ocDate} onChange={(e) => setOcDate(e.target.value)}
-                      style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
+                      style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Shift Type</label>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Shift Type</label>
                     <select value={ocShiftType} onChange={(e) => setOcShiftType(e.target.value as ShiftType)}
-                      style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13 }}>
+                      style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13 }}>
                       {SHIFT_TYPES.map((t) => <option key={t}>{t}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Start Time</label>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Start Time</label>
                     <input type="time" value={ocStartTime} onChange={(e) => setOcStartTime(e.target.value)}
-                      style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
+                      style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>End Time</label>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>End Time</label>
                     <input type="time" value={ocEndTime} onChange={(e) => setOcEndTime(e.target.value)}
-                      style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
+                      style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
                   </div>
                 </div>
 
                 <div style={{ marginBottom: 14 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 3 }}>Notes (optional)</label>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "var(--d-text-secondary, #555)", display: "block", marginBottom: 3 }}>Notes (optional)</label>
                   <input type="text" value={ocNotes} onChange={(e) => setOcNotes(e.target.value)}
                     placeholder="Holiday, special event, etc."
-                    style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
+                    style={{ width: "100%", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" }} />
                 </div>
 
                 <button onClick={handleSaveOnCall} disabled={ocSaving || !ocOfficerId}
                   style={{
-                    width: "100%", background: ocSaving || !ocOfficerId ? "#9ca3af" : "#f59e0b",
+                    width: "100%", background: ocSaving || !ocOfficerId ? "var(--d-neutral-fill, #9ca3af)" : "var(--d-warning-fill, #f59e0b)",
                     color: "#fff", border: "none", borderRadius: 8, padding: "11px 0",
                     fontWeight: 800, fontSize: 14, cursor: ocSaving || !ocOfficerId ? "not-allowed" : "pointer",
                   }}>
                   {ocSaving ? "Saving…" : "✓ Save On-Call Shift"}
                 </button>
 
-                {ocMsg   && <div style={{ marginTop: 8, color: "#16a34a", fontWeight: 700, fontSize: 13 }}>✓ {ocMsg}</div>}
-                {ocError && <div style={{ marginTop: 8, color: "#dc2626", fontSize: 13 }}>⚠ {ocError}</div>}
+                {ocMsg   && <div style={{ marginTop: 8, color: "var(--d-success-fg, #16a34a)", fontWeight: 700, fontSize: 13 }}>✓ {ocMsg}</div>}
+                {ocError && <div style={{ marginTop: 8, color: "var(--d-danger-fg, #dc2626)", fontSize: 13 }}>⚠ {ocError}</div>}
               </div>
 
               {/* Upcoming 30-day list */}
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#0f2942", marginBottom: 10 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--d-heading, #0f2942)", marginBottom: 10 }}>
                   Upcoming On-Call ({upcomingOnCall.length})
                 </div>
                 {upcomingOnCall.length === 0 ? (
-                  <div style={{ color: "#888", fontSize: 13, fontStyle: "italic" }}>No on-call shifts scheduled.</div>
+                  <div style={{ color: "var(--d-text-muted, #888)", fontSize: 13, fontStyle: "italic" }}>No on-call shifts scheduled.</div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {upcomingOnCall.map((ov) => {
                       const sty = shiftStyle(ov.shift_type);
                       return (
-                        <div key={ov.id} style={{ border: `1px solid ${sty.border}`, borderRadius: 8, padding: "10px 12px", background: sty.bg }}>
+                        <div key={ov.id} style={{ border: `1px solid ${edgeColor(sty.border)}`, borderRadius: 8, padding: "10px 12px", background: bgColor(sty.bg) }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                             <div>
-                              <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2942" }}>
+                              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-heading, #0f2942)" }}>
                                 {ov.officer_name || officers.find((o) => o.id === ov.officer_id)?.first_name || "Officer"}
                               </div>
-                              <div style={{ fontSize: 12, color: "#555", marginTop: 1 }}>
+                              <div style={{ fontSize: 12, color: "var(--d-text-secondary, #555)", marginTop: 1 }}>
                                 {displayDate(ov.override_date)}
                                 {ov.start_time && ov.end_time && ` · ${fmt12(ov.start_time)}–${fmt12(ov.end_time)}`}
                               </div>
                               <div style={{ marginTop: 4 }}>{shiftBadge(ov.shift_type)}</div>
-                              {ov.reason && <div style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>{ov.reason}</div>}
+                              {ov.reason && <div style={{ fontSize: 11, color: "var(--d-text-muted, #64748b)", marginTop: 3 }}>{ov.reason}</div>}
                             </div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 }}>
                               <button
                                 onClick={() => { prefillFromCalendar(nextSameDow(ov.override_date)); setOcOfficerId(ov.officer_id); setOcShiftType((ov.shift_type as ShiftType) ?? "On-Call"); if (ov.start_time) setOcStartTime(ov.start_time); if (ov.end_time) setOcEndTime(ov.end_time); if (ov.reason) setOcNotes(ov.reason); handleCopyToNextWeek(ov); }}
-                                style={{ background: "#fff", border: "1px solid #d1d5db", borderRadius: 5, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontWeight: 600, color: "#374151" }}
+                                style={{ background: "var(--d-surface, #fff)", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 5, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontWeight: 600, color: "var(--d-text-secondary, #374151)" }}
                                 title="Copy to next week (same day)"
                               >
                                 ↻ Copy +7
                               </button>
                               <button
                                 onClick={() => ov.id && handleDeleteOnCall(ov.id)}
-                                style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 5, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontWeight: 600, color: "#b91c1c" }}
+                                style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 5, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontWeight: 600, color: "var(--d-danger-fg, #b91c1c)" }}
                               >
                                 Delete
                               </button>
@@ -721,10 +722,10 @@ export default function SchedulesPage() {
               {/* Calendar header */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                 <button onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1); } else setCalMonth((m) => m - 1); }}
-                  style={{ background: "#f0f4f8", border: "1px solid #d1d5db", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontWeight: 700 }}>←</button>
-                <div style={{ fontWeight: 700, fontSize: 16, color: "#0f2942" }}>{calMonthLabel}</div>
+                  style={{ background: "var(--d-surface-alt, #f0f4f8)", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontWeight: 700 }}>←</button>
+                <div style={{ fontWeight: 700, fontSize: 16, color: "var(--d-heading, #0f2942)" }}>{calMonthLabel}</div>
                 <button onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear((y) => y + 1); } else setCalMonth((m) => m + 1); }}
-                  style={{ background: "#f0f4f8", border: "1px solid #d1d5db", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontWeight: 700 }}>→</button>
+                  style={{ background: "var(--d-surface-alt, #f0f4f8)", border: "1px solid var(--d-border, #d1d5db)", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontWeight: 700 }}>→</button>
               </div>
 
               {/* Calendar grid */}
@@ -732,7 +733,7 @@ export default function SchedulesPage() {
                 <thead>
                   <tr>
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
-                      <th key={d} style={{ padding: "6px 0", textAlign: "center", fontSize: 11, fontWeight: 700, color: i === 0 || i === 6 ? "#d97706" : "#64748b", borderBottom: "2px solid #e2e8f0" }}>{d}</th>
+                      <th key={d} style={{ padding: "6px 0", textAlign: "center", fontSize: 11, fontWeight: 700, color: i === 0 || i === 6 ? "var(--d-orange-fg, #d97706)" : "var(--d-text-muted, #64748b)", borderBottom: "2px solid var(--d-border, #e2e8f0)" }}>{d}</th>
                     ))}
                   </tr>
                 </thead>
@@ -740,7 +741,7 @@ export default function SchedulesPage() {
                   {Array.from({ length: calCells.length / 7 }, (_, weekIdx) => (
                     <tr key={weekIdx}>
                       {calCells.slice(weekIdx * 7, weekIdx * 7 + 7).map((dateStr, dowIdx) => {
-                        if (!dateStr) return <td key={dowIdx} style={{ padding: 4, background: "#fafafa", border: "1px solid #f0f0f0" }} />;
+                        if (!dateStr) return <td key={dowIdx} style={{ padding: 4, background: "var(--d-surface-alt, #fafafa)", border: "1px solid var(--d-border-light, #f0f0f0)" }} />;
                         const isToday = dateStr === todayStr;
                         const isWeekend = dowIdx === 0 || dowIdx === 6;
                         const isPast = dateStr < todayStr;
@@ -754,19 +755,19 @@ export default function SchedulesPage() {
                               padding: "4px 4px 6px",
                               verticalAlign: "top",
                               cursor: isPast ? "default" : "pointer",
-                              background: isToday ? "#eff6ff" : isWeekend ? "#fffbeb" : "#fff",
-                              border: isToday ? "2px solid #3b82f6" : "1px solid #e5e7eb",
+                              background: isToday ? "var(--d-info-bg, #eff6ff)" : isWeekend ? "var(--d-warning-bg, #fffbeb)" : "var(--d-surface, #fff)",
+                              border: isToday ? "2px solid var(--d-info-edge, #3b82f6)" : "1px solid var(--d-border, #e5e7eb)",
                               minHeight: 60,
-                              opacity: isPast ? 0.5 : 1,
+                              opacity: isPast ? "var(--d-fade, 0.5)" : 1,
                             }}
                           >
-                            <div style={{ fontSize: 12, fontWeight: isToday ? 800 : 500, color: isToday ? "#1d4ed8" : isWeekend ? "#d97706" : "#374151", marginBottom: 3 }}>
+                            <div style={{ fontSize: 12, fontWeight: isToday ? 800 : 500, color: isToday ? "var(--d-info-fg, #1d4ed8)" : isWeekend ? "var(--d-orange-fg, #d97706)" : "var(--d-text-secondary, #374151)", marginBottom: 3 }}>
                               {day}
                             </div>
                             {dayShifts.map((s, i) => {
                               const sty = shiftStyle(s.shift_type);
                               return (
-                                <div key={i} style={{ fontSize: 9, background: sty.bg, color: sty.color, borderRadius: 3, padding: "1px 3px", marginBottom: 2, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`${s.officer_name} · ${s.shift_type}`}>
+                                <div key={i} style={{ fontSize: 9, background: bgColor(sty.bg), color: fgColor(sty.color), borderRadius: 3, padding: "1px 3px", marginBottom: 2, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`${s.officer_name} · ${s.shift_type}`}>
                                   {(s.officer_name ?? "?").split(" ")[0]}
                                 </div>
                               );
@@ -788,12 +789,12 @@ export default function SchedulesPage() {
                   const sty = SHIFT_STYLE[t];
                   return (
                     <span key={t} style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
-                      <span style={{ width: 10, height: 10, borderRadius: 2, background: sty.bg, border: `1px solid ${sty.border}`, display: "inline-block" }} />
-                      <span style={{ color: sty.color, fontWeight: 600 }}>{t}</span>
+                      <span style={{ width: 10, height: 10, borderRadius: 2, background: bgColor(sty.bg), border: `1px solid ${edgeColor(sty.border)}`, display: "inline-block" }} />
+                      <span style={{ color: fgColor(sty.color), fontWeight: 600 }}>{t}</span>
                     </span>
                   );
                 })}
-                <span style={{ fontSize: 11, color: "#d97706", fontWeight: 600 }}>🟡 Weekend</span>
+                <span style={{ fontSize: 11, color: "var(--d-orange-fg, #d97706)", fontWeight: 600 }}>🟡 Weekend</span>
               </div>
             </div>
           </div>

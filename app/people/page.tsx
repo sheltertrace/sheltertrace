@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -385,7 +386,7 @@ export default function SearchPage() {
                       <tr key={p.id} onClick={() => router.push(`/people/${p.id}`)} style={{ cursor: "pointer" }}>
                         <td style={{ fontFamily: "monospace", fontSize: 11 }}>{p.pid}</td>
                         <td style={{ fontWeight: 700 }}>{p.first_name} {p.last_name}</td>
-                        <td><span className="badge" style={{ background: "#f1f5f9", color: "#475569" }}>{p.role}</span></td>
+                        <td><span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" }}>{p.role}</span></td>
                         <td style={{ fontSize: 12 }}>{p.phone || "—"}</td>
                         <td style={{ fontSize: 12 }}>{p.email || "—"}</td>
                         <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{[p.address, p.city, p.state].filter(Boolean).join(", ") || "—"}</td>
@@ -468,7 +469,7 @@ export default function SearchPage() {
                       <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 1 }}>{r.sub}</div>
                     </div>
                     {r.badge && (
-                      <span className="badge" style={{ background: r.badgeColor || "#f1f5f9", color: "#374151", flexShrink: 0 }}>{r.badge}</span>
+                      <span className="badge" style={{ background: bgColor(r.badgeColor || "#f1f5f9"), color: "var(--d-text-secondary, #374151)", flexShrink: 0 }}>{r.badge}</span>
                     )}
                     <div style={{ fontSize: 11, color: "var(--text-muted)", flexShrink: 0 }}>
                       {r.kind === "person" ? "Person" : r.kind === "call" ? "Dispatch Call" : r.kind === "animal" ? "Animal" : "Citation"}
@@ -520,7 +521,7 @@ export default function SearchPage() {
                       <td style={{ fontSize: 12 }}>{a.breed || "—"}</td>
                       <td style={{ fontSize: 12, fontFamily: "monospace" }}>{a.microchip || "—"}</td>
                       <td style={{ fontSize: 12 }}>{a.rabies_tag || "—"}</td>
-                      <td><span className="badge" style={{ background: "#f1f5f9", color: "#475569" }}>{a.status}</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)" }}>{a.status}</span></td>
                       <td style={{ fontSize: 12 }}>{a.kennel || "—"}</td>
                     </tr>
                   ))}
@@ -580,7 +581,7 @@ export default function SearchPage() {
                       <td style={{ fontSize: 12 }}>{c.address || "—"}</td>
                       <td style={{ fontSize: 12 }}>{c.city || "—"}</td>
                       <td style={{ fontSize: 12 }}>{c.caller || "Anonymous"}</td>
-                      <td><span className="badge" style={{ background: "#e0f2fe", color: "#0369a1" }}>{c.status}</span></td>
+                      <td><span className="badge" style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)" }}>{c.status}</span></td>
                       <td style={{ fontSize: 12 }}>{(c.assigned_officers || []).map((o) => o.name).join(", ") || "—"}</td>
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{formatDate(c.date_reported)}</td>
                     </tr>
@@ -620,7 +621,7 @@ export default function SearchPage() {
                 <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>or fill in manually below</span>
               </div>
               {npScanSuccess && (
-                <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 13, color: "#15803d", display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6, padding: "8px 12px", marginBottom: 12, fontSize: 13, color: "var(--d-success-fg, #15803d)", display: "flex", alignItems: "center", gap: 8 }}>
                   ✓ License scanned successfully — please verify the information below
                 </div>
               )}
@@ -693,9 +694,9 @@ export default function SearchPage() {
                 <>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
                     <span style={{ fontSize: 18 }}>✅</span>
-                    <span style={{ fontWeight: 800, color: "#15803d", fontSize: 14 }}>Found in MCAS Registry</span>
+                    <span style={{ fontWeight: 800, color: "var(--d-success-fg, #15803d)", fontSize: 14 }}>Found in MCAS Registry</span>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "12px 16px", marginBottom: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "12px 16px", marginBottom: 10 }}>
                     {([
                       ["Owner",       chipResult.registration.owner_name],
                       ["Phone",       chipResult.registration.owner_phone],
@@ -719,9 +720,9 @@ export default function SearchPage() {
                 <>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
                     <span style={{ fontSize: 18 }}>🐾</span>
-                    <span style={{ fontWeight: 800, color: "#0f2942", fontSize: 14 }}>Found in Animals Table — no registry owner record</span>
+                    <span style={{ fontWeight: 800, color: "var(--d-heading, #0f2942)", fontSize: 14 }}>Found in Animals Table — no registry owner record</span>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "#f0f7ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "12px 16px", marginBottom: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "var(--d-info-bg, #f0f7ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 8, padding: "12px 16px", marginBottom: 10 }}>
                     {([["Name", chipResult.animal.name], ["ID", chipResult.animal.id], ["Species", chipResult.animal.species], ["Breed", chipResult.animal.breed], ["Status", chipResult.animal.status]] as [string, string | undefined][]).map(([l, v]) => v ? (
                       <div key={l} style={{ fontSize: 13 }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", display: "block" }}>{l}</span>
@@ -734,14 +735,14 @@ export default function SearchPage() {
               ) : (
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: 18 }}>❌</span>
-                  <span style={{ fontWeight: 700, color: "#6b7280", fontSize: 14 }}>Not found in MCAS records</span>
+                  <span style={{ fontWeight: 700, color: "var(--d-text-muted, #6b7280)", fontSize: 14 }}>Not found in MCAS records</span>
                 </div>
               )}
 
               {/* Manufacturer call-to-action for non-MCAS chips */}
               {!chipResult.registration && (
-                <div style={{ marginTop: 14, padding: "12px 14px", background: "#fffbeb", border: "1px solid #fbbf24", borderRadius: 8 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#92400e", marginBottom: 6 }}>
+                <div style={{ marginTop: 14, padding: "12px 14px", background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fbbf24)", borderRadius: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--d-orange-fg, #92400e)", marginBottom: 6 }}>
                     Call the manufacturer to get owner information:
                   </div>
                   <MicrochipBadge chip={chipQuery} />
@@ -760,7 +761,7 @@ export default function SearchPage() {
               {/* Checking / proxy running */}
               {nationalStatus === "checking" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--text-secondary)", fontSize: 13 }}>
-                  <div style={{ width: 16, height: 16, border: "2px solid #cbd5e1", borderTopColor: "var(--teal)", borderRadius: "50%", animation: "spin 0.8s linear infinite", flexShrink: 0 }} />
+                  <div style={{ width: 16, height: 16, border: "2px solid var(--d-border, #cbd5e1)", borderTopColor: "var(--teal)", borderRadius: "50%", animation: "spin 0.8s linear infinite", flexShrink: 0 }} />
                   <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                   Querying national microchip registries…
                 </div>
@@ -771,7 +772,7 @@ export default function SearchPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ fontSize: 20 }}>✅</span>
                   <div>
-                    <div style={{ fontWeight: 800, color: "#15803d", fontSize: 14 }}>
+                    <div style={{ fontWeight: 800, color: "var(--d-success-fg, #15803d)", fontSize: 14 }}>
                       Found in national registry{proxyResult.registry ? `: ${proxyResult.registry}` : ""}
                     </div>
                     {proxyResult.message && (
@@ -785,7 +786,7 @@ export default function SearchPage() {
               {nationalStatus === "iframe_try" && (
                 <>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--text-secondary)", fontSize: 13, marginBottom: 8 }}>
-                    <div style={{ width: 16, height: 16, border: "2px solid #cbd5e1", borderTopColor: "#f59e0b", borderRadius: "50%", animation: "spin 0.8s linear infinite", flexShrink: 0 }} />
+                    <div style={{ width: 16, height: 16, border: "2px solid var(--d-border, #cbd5e1)", borderTopColor: "var(--d-warning-edge, #f59e0b)", borderRadius: "50%", animation: "spin 0.8s linear infinite", flexShrink: 0 }} />
                     Trying embedded lookup…
                   </div>
                   {/* Hidden iframe — attempting load; onLoad fires when it resolves (or is blocked) */}
@@ -803,12 +804,12 @@ export default function SearchPage() {
               {/* Blocked / fallback panel */}
               {nationalStatus === "blocked" && (
                 <div>
-                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "16px 18px", marginBottom: 12 }}>
+                  <div style={{ background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--d-border, #e2e8f0)", borderRadius: 10, padding: "16px 18px", marginBottom: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
                       Chip number to paste:
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                      <code style={{ flex: 1, padding: "8px 12px", background: "#fff", border: "1px solid var(--border)", borderRadius: 6, fontSize: 16, fontFamily: "monospace", letterSpacing: "0.06em", color: "var(--text)" }}>
+                      <code style={{ flex: 1, padding: "8px 12px", background: "var(--d-surface, #fff)", border: "1px solid var(--border)", borderRadius: 6, fontSize: 16, fontFamily: "monospace", letterSpacing: "0.06em", color: "var(--text)" }}>
                         {chipQuery.trim()}
                       </code>
                       <button
@@ -822,7 +823,7 @@ export default function SearchPage() {
 
                     <button
                       onClick={copyChipAndOpen}
-                      style={{ width: "100%", padding: "12px 0", background: "#0f2942", color: "#fff", border: "none", borderRadius: 8, fontWeight: 800, fontSize: 15, cursor: "pointer" }}
+                      style={{ width: "100%", padding: "12px 0", background: "var(--d-navy-fill, #0f2942)", color: "#fff", border: "none", borderRadius: 8, fontWeight: 800, fontSize: 15, cursor: "pointer" }}
                     >
                       🔍 Open AAHA Universal Lookup ↗
                     </button>

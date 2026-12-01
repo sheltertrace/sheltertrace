@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -698,8 +699,8 @@ export default function CourtPage() {
           { label: "Dismissed", value: citations.filter((c) => c.status === "Dismissed").length, color: "#64748b", icon: "❌" },
         ].map(({ label, value, color, icon }) => (
           <div key={label} className="stat-card">
-            <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -727,7 +728,7 @@ export default function CourtPage() {
                 : filtered.map((c) => {
                   const vios = Array.isArray(c.violations) ? c.violations : [];
                   return (
-                    <tr key={c.id} onClick={() => setSelected(selected?.id === c.id ? null : c)} style={{ background: selected?.id === c.id ? "#f0fdfa" : undefined }}>
+                    <tr key={c.id} onClick={() => setSelected(selected?.id === c.id ? null : c)} style={{ background: selected?.id === c.id ? "var(--d-teal-bg, #f0fdfa)" : undefined }}>
                       <td style={{ fontFamily: "monospace", fontSize: 11, fontWeight: 700 }}>{c.citation_number || "—"}</td>
                       <td style={{ fontSize: 12 }}>{c.date ? formatDate(c.date) : "—"}</td>
                       <td style={{ fontWeight: 600 }}>{c.violator_name || "—"}</td>
@@ -767,7 +768,7 @@ export default function CourtPage() {
             <div style={{ marginBottom: 14 }}>
               <button
                 className="btn btn-sm"
-                style={{ width: "100%", background: selected.court_notified ? "#f1f5f9" : "#eff6ff", color: selected.court_notified ? "#64748b" : "#1d4ed8", border: `1px solid ${selected.court_notified ? "#e2e8f0" : "#bfdbfe"}` }}
+                style={{ width: "100%", background: selected.court_notified ? "var(--d-surface-alt, #f1f5f9)" : "var(--d-info-bg, #eff6ff)", color: selected.court_notified ? "var(--d-text-muted, #64748b)" : "var(--d-info-fg, #1d4ed8)", border: `1px solid ${selected.court_notified ? "var(--d-border, #e2e8f0)" : "var(--d-info-edge, #bfdbfe)"}` }}
                 onClick={() => handleNotifyCourt(selected)}
                 title={selected.court_notified_at ? `Last notified: ${new Date(selected.court_notified_at).toLocaleString()}` : "Send court notification email"}
               >
@@ -831,7 +832,7 @@ export default function CourtPage() {
                   <div style={{ position: "absolute", left: 6, top: 0, bottom: 0, width: 2, background: "var(--border)" }} />
                   {([...selected.disposition_history]).reverse().map((entry, i) => (
                     <div key={i} style={{ marginBottom: 10, position: "relative" }}>
-                      <div style={{ position: "absolute", left: -14, top: 4, width: 10, height: 10, borderRadius: "50%", background: "var(--teal)", border: "2px solid var(--surface)" }} />
+                      <div style={{ position: "absolute", left: -14, top: 4, width: 10, height: 10, borderRadius: "50%", background: "var(--teal-fill)", border: "2px solid var(--surface)" }} />
                       <div style={{ background: "var(--surface-alt)", border: "1px solid var(--border-light)", borderRadius: 6, padding: "6px 10px" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
                           <CitationStatusBadge status={entry.status} />
@@ -839,7 +840,7 @@ export default function CourtPage() {
                         </div>
                         {entry.judgeName && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Judge: {entry.judgeName}</div>}
                         {entry.fineAmount && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Fine: ${entry.fineAmount}</div>}
-                        {entry.amountPaid && <div style={{ fontSize: 11, color: "#15803d" }}>Paid: ${entry.amountPaid} · {entry.paymentMethod}</div>}
+                        {entry.amountPaid && <div style={{ fontSize: 11, color: "var(--d-success-fg, #15803d)" }}>Paid: ${entry.amountPaid} · {entry.paymentMethod}</div>}
                         {entry.dismissedReason && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Reason: {entry.dismissedReason}</div>}
                         {entry.newCourtDate && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Rescheduled: {entry.newCourtDate}</div>}
                         {entry.communityServiceHours && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Community Service: {entry.communityServiceHours} hrs</div>}

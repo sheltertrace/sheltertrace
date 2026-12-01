@@ -151,11 +151,11 @@ export default function ReturnIntakeForm({ animal, onSuccess, onCancel }: Props)
 
       <div className="card">
         {/* Existing animal summary */}
-        <div style={{ display: "flex", gap: 14, alignItems: "center", background: "#f0fdfa", border: "1px solid #86efac", borderRadius: 10, padding: "12px 16px", marginBottom: 20 }}>
+        <div style={{ display: "flex", gap: 14, alignItems: "center", background: "var(--d-teal-bg, #f0fdfa)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 10, padding: "12px 16px", marginBottom: 20 }}>
           {animal.photo_url ? (
             <img src={animal.photo_url} alt="" style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover" }} />
           ) : (
-            <div style={{ width: 56, height: 56, borderRadius: 10, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            <div style={{ width: 56, height: 56, borderRadius: 10, background: "var(--d-surface-alt, #f1f5f9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
               {animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾"}
             </div>
           )}
@@ -192,7 +192,7 @@ export default function ReturnIntakeForm({ animal, onSuccess, onCancel }: Props)
           </F>
         </div>
         {isUrgent && (
-          <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", color: "#991b1b", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 600, marginBottom: 12 }}>
+          <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 600, marginBottom: 12 }}>
             ⚠ This return reason will flag a popup note for staff.
           </div>
         )}
@@ -274,13 +274,13 @@ export default function ReturnIntakeForm({ animal, onSuccess, onCancel }: Props)
 
         <F label="Photos on Return">
           <input type="file" accept={PHOTO_ACCEPT} multiple onChange={handlePhotos} />
-          {fileError && <div style={{ fontSize: 11, color: "#dc2626", marginTop: 4 }}>{fileError}</div>}
+          {fileError && <div style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)", marginTop: 4 }}>{fileError}</div>}
           {photoPreviews.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
               {photoPreviews.map((src, i) => (
                 <div key={i} style={{ position: "relative" }}>
                   <img src={src} alt="" style={{ width: 72, height: 72, borderRadius: 8, objectFit: "cover", border: "1px solid var(--border)" }} />
-                  <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: -6, right: -6, width: 20, height: 20, borderRadius: "50%", background: "#dc2626", color: "#fff", border: "none", fontSize: 11, cursor: "pointer" }}>✕</button>
+                  <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: -6, right: -6, width: 20, height: 20, borderRadius: "50%", background: "var(--d-danger-fill, #dc2626)", color: "#fff", border: "none", fontSize: 11, cursor: "pointer" }}>✕</button>
                 </div>
               ))}
             </div>

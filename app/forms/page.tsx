@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { fetchForms, fetchAnimals, fetchPeopleForAnimal, fetchEuthanasiaLog } from "@/lib/data";
@@ -212,9 +213,9 @@ export default function FormsPage() {
     <AppShell title="${AGENCY_SHORT} Forms">
       {/* MCAS Animal Intake Form — not part of the generic form-history system; its
           data lives on the animal record itself, not a separately saved form entry. */}
-      <div className="card" style={{ padding: 20, borderTop: "4px solid #0f2942", marginBottom: 16 }}>
+      <div className="card" style={{ padding: 20, borderTop: "4px solid var(--d-heading, #0f2942)", marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
-          <div style={{ width: 48, height: 48, borderRadius: 10, background: "#eef2f7", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 10, background: "var(--d-surface-alt, #eef2f7)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
             🐾
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -228,7 +229,7 @@ export default function FormsPage() {
           <button className="btn btn-secondary btn-sm" onClick={() => printIntakeForm(null)}>
             🖨 Print Blank Form
           </button>
-          <button className="btn btn-primary btn-sm" style={{ background: "#0f2942", borderColor: "#0f2942" }} onClick={openIntakeAnimalPicker}>
+          <button className="btn btn-primary btn-sm" style={{ background: "var(--d-navy-fill, #0f2942)", borderColor: "var(--d-heading, #0f2942)" }} onClick={openIntakeAnimalPicker}>
             🔍 Generate from Animal Record
           </button>
         </div>
@@ -243,10 +244,10 @@ export default function FormsPage() {
           <div
             key={card.type}
             className="card"
-            style={{ padding: 20, borderTop: `4px solid ${card.color}`, cursor: "default" }}
+            style={{ padding: 20, borderTop: `4px solid ${edgeColor(card.color)}`, cursor: "default" }}
           >
             <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
-              <div style={{ width: 48, height: 48, borderRadius: 10, background: card.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
+              <div style={{ width: 48, height: 48, borderRadius: 10, background: bgColor(card.bg), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
                 {card.icon}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -257,7 +258,7 @@ export default function FormsPage() {
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button
                 className="btn btn-primary btn-sm"
-                style={{ flex: 1, background: card.color, borderColor: card.color }}
+                style={{ flex: 1, background: bgColor(card.color), borderColor: edgeColor(card.color) }}
                 onClick={() => setActiveFormType(card.type)}
               >
                 + New {card.title.replace("Acknowledgement", "").trim()}
@@ -285,7 +286,7 @@ export default function FormsPage() {
               <button
                 key={c.type}
                 className={`btn btn-sm ${historyFilter === c.type ? "btn-primary" : "btn-secondary"}`}
-                style={historyFilter === c.type ? { background: c.color, borderColor: c.color } : {}}
+                style={historyFilter === c.type ? { background: bgColor(c.color), borderColor: edgeColor(c.color) } : {}}
                 onClick={() => setHistoryFilter(c.type)}
               >
                 {c.icon} {c.title.split(" ").slice(0, 2).join(" ")}
@@ -319,8 +320,8 @@ export default function FormsPage() {
                     key={f.id}
                     style={{
                       cursor: "pointer",
-                      background: isHighlighted ? "#fef9c3" : undefined,
-                      outline: isHighlighted ? "2px solid #eab308" : undefined,
+                      background: isHighlighted ? "var(--d-warning-bg, #fef9c3)" : undefined,
+                      outline: isHighlighted ? "2px solid var(--d-warning-edge, #eab308)" : undefined,
                       transition: "background 0.5s",
                     }}
                     onClick={() => {
@@ -329,7 +330,7 @@ export default function FormsPage() {
                     }}
                   >
                     <td>
-                      <span className="badge" style={{ background: bc.bg, color: bc.color }}>
+                      <span className="badge" style={{ background: bgColor(bc.bg), color: fgColor(bc.color) }}>
                         {TYPE_LABELS[f.form_type]}
                       </span>
                     </td>
@@ -339,9 +340,9 @@ export default function FormsPage() {
                     <td style={{ fontSize: 12 }}>{f.officer || f.created_by || "—"}</td>
                     <td style={{ fontSize: 11 }}>
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                        {f.linked_call_id && <span className="badge" style={{ background: "#f0fdf4", color: "#15803d" }}>Call</span>}
-                        {f.linked_animal_id && <span className="badge" style={{ background: "#fdf4ff", color: "#9333ea" }}>Animal</span>}
-                        {f.linked_person_id && <span className="badge" style={{ background: "#eff6ff", color: "#1d4ed8" }}>Person</span>}
+                        {f.linked_call_id && <span className="badge" style={{ background: "var(--d-success-bg, #f0fdf4)", color: "var(--d-success-fg, #15803d)" }}>Call</span>}
+                        {f.linked_animal_id && <span className="badge" style={{ background: "var(--d-purple-bg, #fdf4ff)", color: "var(--d-purple-fg, #9333ea)" }}>Animal</span>}
+                        {f.linked_person_id && <span className="badge" style={{ background: "var(--d-info-bg, #eff6ff)", color: "var(--d-info-fg, #1d4ed8)" }}>Person</span>}
                         {!f.linked_call_id && !f.linked_animal_id && !f.linked_person_id && <span style={{ color: "var(--text-muted)" }}>—</span>}
                       </div>
                     </td>
@@ -403,7 +404,7 @@ export default function FormsPage() {
               ) : (
                 intakeAnimalMatches.map((a) => (
                   <div key={a.id} onClick={() => handleGenerateFilledIntakeForm(a)}
-                    style={{ padding: "10px 12px", borderRadius: 6, cursor: "pointer", marginBottom: 4, border: "1px solid var(--border)", fontSize: 13, opacity: generatingIntakeFor === a.id ? 0.6 : 1 }}
+                    style={{ padding: "10px 12px", borderRadius: 6, cursor: "pointer", marginBottom: 4, border: "1px solid var(--border)", fontSize: 13, opacity: generatingIntakeFor === a.id ? "var(--d-fade, 0.6)" : 1 }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-alt)")}
                     onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
                     <div style={{ fontWeight: 700 }}>{a.name} <span style={{ fontFamily: "monospace", fontWeight: 400, color: "var(--text-muted)", fontSize: 11 }}>{a.id}</span></div>

@@ -94,21 +94,21 @@ export default function MedicationsAdminPage() {
             <thead><tr><th>Name</th><th>Category</th><th>Concentration</th><th>Unit</th><th>Species</th><th>DEA</th><th>Active</th><th></th></tr></thead>
             <tbody>
               {filtered.map((m) => (
-                <tr key={m.id} style={{ opacity: m.active ? 1 : 0.45 }}>
+                <tr key={m.id} style={{ opacity: m.active ? 1 : "var(--d-fade, 0.45)" }}>
                   <td style={{ fontWeight: 600 }}>
                     {m.name}
-                    {isDea(m) && <span style={{ marginLeft: 6, fontSize: 10, color: "#dc2626", fontWeight: 700 }}>⚠️</span>}
+                    {isDea(m) && <span style={{ marginLeft: 6, fontSize: 10, color: "var(--d-danger-fg, #dc2626)", fontWeight: 700 }}>⚠️</span>}
                   </td>
                   <td style={{ fontSize: 12 }}>{m.category || "—"}</td>
                   <td style={{ fontSize: 12, fontFamily: "monospace" }}>{m.concentration || "—"}</td>
                   <td style={{ fontSize: 12 }}>{m.unit || "—"}</td>
                   <td style={{ fontSize: 11 }}>{m.species?.join(", ") || "All"}</td>
-                  <td style={{ fontSize: 12 }}>{m.dea_schedule && m.dea_schedule !== "None" ? <span style={{ fontWeight: 700, color: "#dc2626" }}>Sch {m.dea_schedule}</span> : "—"}</td>
-                  <td><span style={{ width: 10, height: 10, borderRadius: "50%", display: "inline-block", background: m.active ? "#22c55e" : "#d1d5db" }} /></td>
+                  <td style={{ fontSize: 12 }}>{m.dea_schedule && m.dea_schedule !== "None" ? <span style={{ fontWeight: 700, color: "var(--d-danger-fg, #dc2626)" }}>Sch {m.dea_schedule}</span> : "—"}</td>
+                  <td><span style={{ width: 10, height: 10, borderRadius: "50%", display: "inline-block", background: m.active ? "var(--d-success-fill, #22c55e)" : "var(--d-neutral-bg, #d1d5db)" }} /></td>
                   <td>
                     <div style={{ display: "flex", gap: 4 }}>
                       <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => openEdit(m)}>Edit</button>
-                      <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: m.active ? "#dc2626" : "#15803d" }} onClick={() => handleToggle(m)}>{m.active ? "Deactivate" : "Activate"}</button>
+                      <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: m.active ? "var(--d-danger-fg, #dc2626)" : "var(--d-success-fg, #15803d)" }} onClick={() => handleToggle(m)}>{m.active ? "Deactivate" : "Activate"}</button>
                     </div>
                   </td>
                 </tr>
@@ -158,7 +158,7 @@ export default function MedicationsAdminPage() {
                 </div>
               </F>
               <F label="Notes"><textarea className="form-textarea" rows={2} value={form.notes || ""} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} /></F>
-              {isDea(form) && <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 6, padding: "8px 12px", fontSize: 12, color: "#dc2626", fontWeight: 600 }}>⚠️ DEA Schedule {form.dea_schedule} Controlled Substance — requires drug log entries</div>}
+              {isDea(form) && <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 6, padding: "8px 12px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>⚠️ DEA Schedule {form.dea_schedule} Controlled Substance — requires drug log entries</div>}
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>

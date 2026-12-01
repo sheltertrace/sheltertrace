@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/app/providers";
@@ -127,7 +128,7 @@ function InvoicesContent() {
         ].map((s) => (
           <div key={s.label} className="card" style={{ padding: 12, display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontSize: 18 }}>{s.icon}</span>
-            <div><div style={{ fontSize: 17, fontWeight: 800, color: s.color }}>{s.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{s.label}</div></div>
+            <div><div style={{ fontSize: 17, fontWeight: 800, color: fgColor(s.color) }}>{s.value}</div><div style={{ fontSize: 10, color: "var(--text-secondary)" }}>{s.label}</div></div>
           </div>
         ))}
       </div>
@@ -150,17 +151,17 @@ function InvoicesContent() {
                   const sc = STATUS_COLORS[inv.status] || STATUS_COLORS.Draft;
                   const isOD = inv.status === "Sent" && inv.due_date && inv.due_date < today();
                   return (
-                    <tr key={inv.id} style={{ background: isOD ? "#fff5f5" : undefined }}>
+                    <tr key={inv.id} style={{ background: isOD ? "var(--d-danger-bg, #fff5f5)" : undefined }}>
                       <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 700 }}>{inv.invoice_number}</td>
                       <td style={{ fontSize: 12 }}>{clientName(inv.client_id)}</td>
                       <td style={{ fontSize: 12 }}>{inv.invoice_date}</td>
-                      <td style={{ fontSize: 12, color: isOD ? "#dc2626" : "inherit", fontWeight: isOD ? 700 : 400 }}>{inv.due_date}</td>
+                      <td style={{ fontSize: 12, color: isOD ? "var(--d-danger-fg, #dc2626)" : "inherit", fontWeight: isOD ? 700 : 400 }}>{inv.due_date}</td>
                       <td style={{ fontWeight: 700 }}>${(inv.total || 0).toFixed(2)}</td>
-                      <td><span className="badge" style={{ background: isOD ? "#fee2e2" : sc.bg, color: isOD ? "#dc2626" : sc.color, fontSize: 10 }}>{isOD ? "Overdue" : inv.status}</span></td>
+                      <td><span className="badge" style={{ background: isOD ? "var(--d-danger-bg, #fee2e2)" : bgColor(sc.bg), color: isOD ? "var(--d-danger-fg, #dc2626)" : fgColor(sc.color), fontSize: 10 }}>{isOD ? "Overdue" : inv.status}</span></td>
                       <td>
                         <div style={{ display: "flex", gap: 4 }}>
                           <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => settings && printClinicInvoice(inv, settings, clientObj(inv.client_id))}>🖨</button>
-                          {inv.status !== "Paid" && <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#15803d" }} onClick={() => { setShowPay(inv); setPayForm({ date: today(), amount: String(inv.total || ""), method: "Check", ref: "", notes: "" }); }}>💳 Pay</button>}
+                          {inv.status !== "Paid" && <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-success-fg, #15803d)" }} onClick={() => { setShowPay(inv); setPayForm({ date: today(), amount: String(inv.total || ""), method: "Check", ref: "", notes: "" }); }}>💳 Pay</button>}
                         </div>
                       </td>
                     </tr>
@@ -190,7 +191,7 @@ function InvoicesContent() {
 
               <div style={{ fontWeight: 700, fontSize: 13, color: "var(--teal)", margin: "12px 0 8px" }}>Line Items</div>
               <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 8 }}>
-                <thead><tr style={{ background: "#f8fafc" }}><th style={{ padding: "6px 8px", textAlign: "left", fontSize: 11 }}>Description</th><th style={{ padding: "6px 8px", width: 60, fontSize: 11 }}>Qty</th><th style={{ padding: "6px 8px", width: 90, fontSize: 11 }}>Unit Price</th><th style={{ padding: "6px 8px", width: 80, fontSize: 11 }}>Total</th><th style={{ width: 28 }}></th></tr></thead>
+                <thead><tr style={{ background: "var(--d-surface-alt, #f8fafc)" }}><th style={{ padding: "6px 8px", textAlign: "left", fontSize: 11 }}>Description</th><th style={{ padding: "6px 8px", width: 60, fontSize: 11 }}>Qty</th><th style={{ padding: "6px 8px", width: 90, fontSize: 11 }}>Unit Price</th><th style={{ padding: "6px 8px", width: 80, fontSize: 11 }}>Total</th><th style={{ width: 28 }}></th></tr></thead>
                 <tbody>
                   {(form.line_items as ClinicInvoiceLineItem[] || []).map((item, i) => (
                     <tr key={i}>
@@ -198,7 +199,7 @@ function InvoicesContent() {
                       <td style={{ padding: "4px 4px" }}><input className="form-input" style={{ fontSize: 12, textAlign: "right" }} type="number" min="1" value={item.quantity} onChange={(e) => updateLine(i, "quantity", Number(e.target.value))} /></td>
                       <td style={{ padding: "4px 4px" }}><input className="form-input" style={{ fontSize: 12, textAlign: "right" }} type="number" min="0" step="0.01" value={item.unit_price} onChange={(e) => updateLine(i, "unit_price", Number(e.target.value))} /></td>
                       <td style={{ padding: "4px 8px", fontWeight: 700, fontSize: 12 }}>${(item.total || 0).toFixed(2)}</td>
-                      <td><button onClick={() => removeLine(i)} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: 14 }}>✕</button></td>
+                      <td><button onClick={() => removeLine(i)} style={{ background: "none", border: "none", color: "var(--d-danger-fg, #dc2626)", cursor: "pointer", fontSize: 14 }}>✕</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -242,7 +243,7 @@ function InvoicesContent() {
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowPay(null)}>Cancel</button>
-              <button className="btn btn-primary" style={{ background: "#15803d", borderColor: "#15803d" }} onClick={handleMarkPaid}>Mark as Paid</button>
+              <button className="btn btn-primary" style={{ background: "var(--d-success-fill, #15803d)", borderColor: "var(--d-success-edge, #15803d)" }} onClick={handleMarkPaid}>Mark as Paid</button>
             </div>
           </div>
         </div>

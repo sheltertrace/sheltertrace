@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useRouter } from "next/navigation";
@@ -60,7 +61,7 @@ export default function WitnessStatementsPage() {
           { label: "Dismissed", value: counts.dismissed, color: "#64748b" },
         ].map(({ label, value, color }) => (
           <div key={label} className="stat-card">
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -114,7 +115,7 @@ export default function WitnessStatementsPage() {
                       <td style={{ fontSize: 12 }}>{s.incident_location || "—"}</td>
                       <td style={{ fontSize: 12 }}>{s.provided_case_number || "—"}</td>
                       <td>
-                        <span style={{ background: sc.bg, color: sc.color, borderRadius: 12, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>
+                        <span className="pill" style={{ background: bgColor(sc.bg), color: fgColor(sc.color), borderRadius: 12, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>
                           {s.status}
                         </span>
                       </td>

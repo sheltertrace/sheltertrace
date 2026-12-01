@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect } from "react";
 import { createForm, fetchPeople, fetchAnimals } from "@/lib/data";
 import { today } from "@/lib/utils";
@@ -371,7 +372,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
 
   const fieldStyle: React.CSSProperties = { padding: "5px 8px", border: "1px solid var(--border)", borderRadius: 4, fontSize: 13, background: "var(--surface)", color: "var(--text-primary)", width: "100%" };
   const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 3, display: "block" };
-  const sectionHead: React.CSSProperties = { background: MCAS_BLUE, color: "#fff", padding: "6px 12px", fontSize: 12, fontWeight: 700, textTransform: "uppercase", borderRadius: 4, marginBottom: 12, letterSpacing: 0.5 };
+  const sectionHead: React.CSSProperties = { background: bgColor(MCAS_BLUE), color: "#fff", padding: "6px 12px", fontSize: 12, fontWeight: 700, textTransform: "uppercase", borderRadius: 4, marginBottom: 12, letterSpacing: 0.5 };
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "24px 16px" }}>
@@ -380,7 +381,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
           <div>
-            <div style={{ fontWeight: 900, fontSize: 17, color: MCAS_BLUE }}>Pet Adoption Application</div>
+            <div style={{ fontWeight: 900, fontSize: 17, color: fgColor(MCAS_BLUE) }}>Pet Adoption Application</div>
             <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{AGENCY_NAME}</div>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "var(--text-secondary)" }}>✕</button>

@@ -18,7 +18,7 @@ const ORDINANCE_ARTICLES = Array.from(new Set(getCitableOrdinances().map((o) => 
 function F({ label, req, children }: { label: string; req?: boolean; children: React.ReactNode }) {
   return (
     <div className="form-group">
-      <label className="form-label">{label}{req && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}</label>
+      <label className="form-label">{label}{req && <span style={{ color: "var(--d-danger-fg, #dc2626)", marginLeft: 2 }}>*</span>}</label>
       {children}
     </div>
   );
@@ -301,8 +301,8 @@ function CitationNewInner() {
         {call && (
           <>
             <div style={{ width: 1, height: 20, background: "var(--border)" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 6, fontSize: 13 }}>
-              <span style={{ fontFamily: "monospace", fontWeight: 700, color: "#1d4ed8" }}>{call.id}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 6, fontSize: 13 }}>
+              <span style={{ fontFamily: "monospace", fontWeight: 700, color: "var(--d-info-fg, #1d4ed8)" }}>{call.id}</span>
               <span style={{ color: "var(--text-secondary)" }}>{call.type} · {call.address}{call.city ? `, ${call.city}` : ""}</span>
               <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Data pre-filled from dispatch call</span>
             </div>
@@ -317,10 +317,10 @@ function CitationNewInner() {
 
       {/* Sent confirmation banner */}
       {sentTo && (
-        <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 8, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <span style={{ fontWeight: 700, color: "#15803d" }}>✓ Citation #{citNumber} sent to {sentTo}</span>
-            <span style={{ fontSize: 12, color: "#16a34a", marginLeft: 10 }}>The violator will receive a digital copy via email.</span>
+            <span style={{ fontWeight: 700, color: "var(--d-success-fg, #15803d)" }}>✓ Citation #{citNumber} sent to {sentTo}</span>
+            <span style={{ fontSize: 12, color: "var(--d-success-fg, #16a34a)", marginLeft: 10 }}>The violator will receive a digital copy via email.</span>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-secondary btn-sm" onClick={() => { setSentTo(null); setSaving(false); }}>Resend Citation</button>
@@ -333,7 +333,7 @@ function CitationNewInner() {
 
       {/* Digital citation info banner */}
       {citType === "Digital" && !sentTo && (
-        <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "#1d4ed8" }}>
+        <div style={{ background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "var(--d-info-fg, #1d4ed8)" }}>
           <strong>Digital Citation</strong> — Violator email is required. The citation will be emailed to the violator upon issuing.
         </div>
       )}
@@ -346,7 +346,7 @@ function CitationNewInner() {
             <F label="Citation Number" req><input className="form-input" value={citNumber} onChange={(e) => setCitNumber(e.target.value)} /></F>
             {citType === "Physical" && <F label="Physical Citation #"><input className="form-input" value={physCitNumber} onChange={(e) => setPhysCitNumber(e.target.value)} /></F>}
             <F label="Animal Impound #"><input className="form-input" value={animalImpound} onChange={(e) => setAnimalImpound(e.target.value)} /></F>
-            {callId && <F label="Linked Call"><input className="form-input" value={callId} readOnly style={{ background: "#f8fafc", color: "var(--text-muted)" }} /></F>}
+            {callId && <F label="Linked Call"><input className="form-input" value={callId} readOnly style={{ background: "var(--d-surface-alt, #f8fafc)", color: "var(--text-muted)" }} /></F>}
           </div>
 
           {callId && (
@@ -376,10 +376,10 @@ function CitationNewInner() {
               </select>
 
               {showAddSceneAnimal && (
-                <div style={{ marginTop: 10, padding: "12px 14px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 8 }}>
+                <div style={{ marginTop: 10, padding: "12px 14px", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8 }}>
                   <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 10 }}>New Informational Scene Animal</div>
                   {sceneAnimalError && (
-                    <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "#dc2626", marginBottom: 10 }}>
+                    <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "8px 12px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 10 }}>
                       ⚠️ {sceneAnimalError}
                     </div>
                   )}
@@ -397,10 +397,10 @@ function CitationNewInner() {
 
           <SectionHeader title="Violator Information" />
           {linkedPerson?.photo_id_url && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "var(--d-info-bg, #eff6ff)", border: "1px solid var(--d-info-edge, #bfdbfe)", borderRadius: 8, marginBottom: 14 }}>
               <PhotoIdThumb url={linkedPerson.photo_id_url} name={`${linkedPerson.first_name} ${linkedPerson.last_name}`} size={52} />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 13, color: "#1d4ed8" }}>🪪 Photo ID on file</div>
+                <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-info-fg, #1d4ed8)" }}>🪪 Photo ID on file</div>
                 <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{linkedPerson.first_name} {linkedPerson.last_name} · {linkedPerson.pid}</div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>Click thumbnail to view full size</div>
               </div>
@@ -416,10 +416,10 @@ function CitationNewInner() {
                 type="email"
                 value={violatorEmail}
                 onChange={(e) => { setViolatorEmail(e.target.value); setEmailError(""); }}
-                style={emailError ? { borderColor: "#dc2626" } : {}}
+                style={emailError ? { borderColor: "var(--d-danger-edge, #dc2626)" } : {}}
                 placeholder={citType === "Digital" ? "Required for digital citation" : ""}
               />
-              {emailError && <div style={{ color: "#dc2626", fontSize: 11, marginTop: 3 }}>{emailError}</div>}
+              {emailError && <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 11, marginTop: 3 }}>{emailError}</div>}
             </F>
             <F label="Phone"><input className="form-input" value={violatorPhone} onChange={(e) => setViolatorPhone(e.target.value)} /></F>
             <F label="Driver's License"><input className="form-input" value={violatorDl} onChange={(e) => setViolatorDl(e.target.value)} /></F>
@@ -466,7 +466,7 @@ function CitationNewInner() {
                   <input className="form-input" type="number" min={1} value={v.count} style={{ fontSize: 12 }} title="Quantity — how many times this violation occurred" onChange={(e) => updateViolation(i, "count", parseInt(e.target.value) || 1)} />
                 </div>
                 {violations.length > 1
-                  ? <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626", padding: 4 }} onClick={() => setViolations((p) => p.filter((_, j) => j !== i))}>✕</button>
+                  ? <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)", padding: 4 }} onClick={() => setViolations((p) => p.filter((_, j) => j !== i))}>✕</button>
                   : <div />
                 }
               </div>
@@ -526,12 +526,12 @@ function CitationNewInner() {
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button className="btn btn-secondary btn-sm" onClick={() => photoIdRef.current?.click()} disabled={uploadingPhotoId}>Replace</button>
-                    <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setCitPhotoId(null)}>Remove</button>
+                    <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setCitPhotoId(null)}>Remove</button>
                   </div>
                 </div>
               </>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", border: "2px dashed #cbd5e1", borderRadius: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", border: "2px dashed var(--d-border, #cbd5e1)", borderRadius: 8 }}>
                 <span style={{ fontSize: 28 }}>🪪</span>
                 <div>
                   <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 6 }}>No photo ID on file</div>

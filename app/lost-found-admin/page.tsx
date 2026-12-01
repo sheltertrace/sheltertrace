@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import {
@@ -39,7 +40,7 @@ function ScoreBadge({ score }: { score?: number }) {
   const label = score >= 90 ? "Likely" : score >= 70 ? "Strong" : "Potential";
   const bg    = score >= 90 ? "#dc2626" : score >= 70 ? "#f59e0b" : "#3b82f6";
   return (
-    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 7px", borderRadius: 10, background: `${bg}20`, color: bg, border: `1px solid ${bg}50` }}>
+    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 7px", borderRadius: 10, background: bgColor(`${bg}20`), color: fgColor(bg), border: `1px solid ${edgeColor(`${bg}50`)}` }}>
       {label} ({score})
     </span>
   );
@@ -161,9 +162,9 @@ export default function LostFoundAdminPage() {
             { label: "Total Reports", value: reports.length,    color: "#0f2942", icon: "📋" },
           ].map(({ label, value, color, icon }) => (
             <div key={label} className="stat-card">
-              <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+              <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
               <div>
-                <div className="stat-value" style={{ color }}>{value}</div>
+                <div className="stat-value" style={{ color: fgColor(color) }}>{value}</div>
                 <div className="stat-label">{label}</div>
               </div>
             </div>
@@ -217,9 +218,9 @@ export default function LostFoundAdminPage() {
                   const sc = STATUS_COLORS[r.status ?? "active"] ?? STATUS_COLORS["active"];
                   const photos = safeArray(r.photo_urls);
                   return (
-                    <tr key={r.id} style={{ cursor: "pointer", background: selected?.id === r.id ? "#f0fdf4" : undefined }} onClick={() => openReport(r)}>
+                    <tr key={r.id} style={{ cursor: "pointer", background: selected?.id === r.id ? "var(--d-success-bg, #f0fdf4)" : undefined }} onClick={() => openReport(r)}>
                       <td>
-                        <span style={{ fontSize: 11, fontWeight: 800, padding: "2px 8px", borderRadius: 10, background: r.type === "lost" ? "#fee2e2" : "#dbeafe", color: r.type === "lost" ? "#b91c1c" : "#1d4ed8" }}>
+                        <span className="pill" style={{ fontSize: 11, fontWeight: 800, padding: "2px 8px", borderRadius: 10, background: r.type === "lost" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-info-bg, #dbeafe)", color: r.type === "lost" ? "var(--d-danger-fg, #b91c1c)" : "var(--d-info-fg, #1d4ed8)" }}>
                           {r.type.toUpperCase()}
                         </span>
                       </td>
@@ -236,7 +237,7 @@ export default function LostFoundAdminPage() {
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{r.location_city || "—"}</td>
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{fmtDate(r.date_lost_found)}</td>
                       <td>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: sc.bg, color: sc.color }}>
+                        <span className="pill" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: bgColor(sc.bg), color: fgColor(sc.color) }}>
                           {(r.status ?? "active").toUpperCase()}
                         </span>
                       </td>
@@ -256,7 +257,7 @@ export default function LostFoundAdminPage() {
               <div className="card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                   <div>
-                    <span style={{ fontSize: 11, fontWeight: 800, padding: "2px 10px", borderRadius: 10, background: selected.type === "lost" ? "#fee2e2" : "#dbeafe", color: selected.type === "lost" ? "#b91c1c" : "#1d4ed8", marginRight: 8 }}>
+                    <span className="pill" style={{ fontSize: 11, fontWeight: 800, padding: "2px 10px", borderRadius: 10, background: selected.type === "lost" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-info-bg, #dbeafe)", color: selected.type === "lost" ? "var(--d-danger-fg, #b91c1c)" : "var(--d-info-fg, #1d4ed8)", marginRight: 8 }}>
                       {selected.type.toUpperCase()}
                     </span>
                     <span style={{ fontWeight: 800, fontSize: 16 }}>
@@ -321,8 +322,8 @@ export default function LostFoundAdminPage() {
                       <div style={{ display: "flex", gap: 6 }}>
                         {m.status === "pending" && (
                           <>
-                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#16a34a" }} onClick={() => updateLostFoundMatch(m.id!, { status: "confirmed" }).then(load)}>✓ Confirm</button>
-                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "#dc2626" }} onClick={() => updateLostFoundMatch(m.id!, { status: "dismissed" }).then(load)}>✕</button>
+                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-success-fg, #16a34a)" }} onClick={() => updateLostFoundMatch(m.id!, { status: "confirmed" }).then(load)}>✓ Confirm</button>
+                            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: "var(--d-danger-fg, #dc2626)" }} onClick={() => updateLostFoundMatch(m.id!, { status: "dismissed" }).then(load)}>✕</button>
                           </>
                         )}
                         {m.status !== "pending" && <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{m.status}</span>}
@@ -342,7 +343,7 @@ export default function LostFoundAdminPage() {
                   <button className="btn btn-primary btn-sm" onClick={handleSaveNotes} disabled={saving}>Save Notes</button>
                   {selected.status === "active" && (
                     <>
-                      <button className="btn btn-sm" style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a" }} onClick={() => setShowReunite(true)} disabled={saving}>🏠 Mark Reunited</button>
+                      <button className="btn btn-sm" style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)" }} onClick={() => setShowReunite(true)} disabled={saving}>🏠 Mark Reunited</button>
                       <button className="btn btn-secondary btn-sm" onClick={() => handleUpdateStatus("archived")} disabled={saving}>Archive</button>
                     </>
                   )}
@@ -354,7 +355,7 @@ export default function LostFoundAdminPage() {
 
               {/* Reunite form */}
               {showReunite && (
-                <div className="card" style={{ border: "2px solid #16a34a" }}>
+                <div className="card" style={{ border: "2px solid var(--d-success-edge, #16a34a)" }}>
                   <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 10 }}>🏠 Mark as Reunited</div>
                   <div className="form-group">
                     <label className="form-label">Reunion Notes</label>
@@ -362,7 +363,7 @@ export default function LostFoundAdminPage() {
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button className="btn btn-secondary btn-sm" onClick={() => setShowReunite(false)}>Cancel</button>
-                    <button className="btn btn-primary btn-sm" style={{ background: "#16a34a", borderColor: "#16a34a" }} onClick={handleReunite} disabled={saving}>
+                    <button className="btn btn-primary btn-sm" style={{ background: "var(--d-success-fill, #16a34a)", borderColor: "var(--d-success-edge, #16a34a)" }} onClick={handleReunite} disabled={saving}>
                       {saving ? "Saving…" : "Confirm Reunion"}
                     </button>
                   </div>

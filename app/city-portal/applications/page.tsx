@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { fetchApplications } from "@/lib/cityLicenseData";
@@ -67,9 +68,9 @@ export default function ApplicationsPage() {
                     </td>
                     <td style={{ fontSize: 12 }}>{(a.animals as unknown[]).length} dog{(a.animals as unknown[]).length !== 1 ? "s" : ""}</td>
                     <td style={{ fontSize: 12 }}>{a.submitted_at ? new Date(a.submitted_at).toLocaleDateString() : "—"}</td>
-                    <td><span style={{ fontWeight: 700, color: days > 5 ? "#dc2626" : "inherit" }}>{days}d</span></td>
-                    <td><span className="badge" style={{ background: "#f1f5f9", color: "#475569", fontSize: 10, textTransform: "capitalize" }}>{a.submission_type?.replace("_", " ")}</span></td>
-                    <td><span className="badge" style={{ background: statusBg, color: statusColor, textTransform: "capitalize" }}>{a.status}</span></td>
+                    <td><span style={{ fontWeight: 700, color: days > 5 ? "var(--d-danger-fg, #dc2626)" : "inherit" }}>{days}d</span></td>
+                    <td><span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", fontSize: 10, textTransform: "capitalize" }}>{a.submission_type?.replace("_", " ")}</span></td>
+                    <td><span className="badge" style={{ background: bgColor(statusBg), color: fgColor(statusColor), textTransform: "capitalize" }}>{a.status}</span></td>
                     <td><Link href={`/city-portal/applications/${a.id}`} className="btn btn-ghost btn-sm" style={{ fontSize: 11, textDecoration: "none" }}>Review →</Link></td>
                   </tr>
                 );

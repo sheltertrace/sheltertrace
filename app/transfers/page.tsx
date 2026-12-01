@@ -1,4 +1,5 @@
 "use client";
+import { fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import {
@@ -172,7 +173,7 @@ export default function TransfersPage() {
               <input className="form-input" style={{ paddingLeft: 32 }} placeholder="Search name, contact, city…" value={groupSearch} onChange={(e) => setGroupSearch(e.target.value)} />
             </div>
             {groups.some((g) => licenseStatus(g)) && (
-              <div style={{ fontSize: 12, color: "#dc2626", fontWeight: 700 }}>
+              <div style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", fontWeight: 700 }}>
                 ⚠️ {groups.filter((g) => { const s = licenseStatus(g); return s?.color === "#dc2626"; }).length} expired / {groups.filter((g) => { const s = licenseStatus(g); return s?.color === "#f59e0b"; }).length} expiring soon
               </div>
             )}
@@ -202,7 +203,7 @@ export default function TransfersPage() {
                       <td style={{ fontSize: 12, fontFamily: "monospace" }}>{g.license_number || "—"}</td>
                       <td style={{ fontSize: 12 }}>
                         {g.license_expiration ? (
-                          <span style={{ color: ws ? ws.color : "inherit", fontWeight: ws ? 700 : 400 }}>
+                          <span style={{ color: ws ? fgColor(ws.color) : "inherit", fontWeight: ws ? 700 : 400 }}>
                             {ws ? "⚠️ " : ""}{formatDate(g.license_expiration)}{ws ? ` (${ws.label})` : ""}
                           </span>
                         ) : "—"}
@@ -211,7 +212,7 @@ export default function TransfersPage() {
                         <div style={{ display: "flex", gap: 4 }}>
                           <button className="btn btn-primary btn-sm" onClick={() => { setWizardGroup(g.id); setShowWizard(true); }}>Transfer Animals</button>
                           <button className="btn btn-secondary btn-sm" onClick={() => openEditGroup(g)}>Edit</button>
-                          <button className="btn btn-sm" style={{ background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }} onClick={() => handleDeleteGroup(g)}>✕</button>
+                          <button className="btn btn-sm" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", border: "1px solid var(--d-danger-edge, #fca5a5)" }} onClick={() => handleDeleteGroup(g)}>✕</button>
                         </div>
                       </td>
                     </tr>
@@ -266,9 +267,9 @@ export default function TransfersPage() {
             const group = groups.find((g) => g.id === t.rescue_group_id);
             return (
               <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden" }}>
-                <div style={{ background: "#1e3a5f", color: "#fff", padding: "8px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ background: "var(--d-navy-fill, #1e3a5f)", color: "#fff", padding: "8px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontWeight: 700 }}>Transfer Details — {t.transfer_number}</span>
-                  <button className="btn btn-ghost btn-sm" style={{ color: "rgba(255,255,255,0.6)" }} onClick={() => setSelectedTransfer(null)}>✕</button>
+                  <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-on-fill, rgba(255,255,255,0.6))" }} onClick={() => setSelectedTransfer(null)}>✕</button>
                 </div>
                 <div style={{ padding: 16 }}>
                   {group && (

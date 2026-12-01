@@ -91,12 +91,12 @@ export default function MedicalPage() {
     <AppShell title="Medical Records" action={<button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Medical Record</button>}>
       {/* Alerts */}
       {overdueCount > 0 && (
-        <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#dc2626", fontWeight: 600 }}>
+        <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
           ⚠️ {overdueCount} overdue medical treatment{overdueCount !== 1 ? "s" : ""}
         </div>
       )}
       {dueSoonCount > 0 && (
-        <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#92400e", fontWeight: 600 }}>
+        <div style={{ background: "var(--d-warning-bg, #fef3c7)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--d-orange-fg, #92400e)", fontWeight: 600 }}>
           🔔 {dueSoonCount} treatment{dueSoonCount !== 1 ? "s" : ""} due within 7 days
         </div>
       )}
@@ -131,7 +131,7 @@ export default function MedicalPage() {
                     <td onClick={(e) => { e.stopPropagation(); router.push(`/animals/${m.animal_id}`); }}>
                       <span style={{ fontWeight: 700, color: "var(--teal)", textDecoration: "underline" }}>{m.animal_name}</span>
                     </td>
-                    <td><span className="badge" style={{ background: "#e0f2fe", color: "#0369a1" }}>{m.type}</span></td>
+                    <td><span className="badge" style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)" }}>{m.type}</span></td>
                     <td style={{ fontWeight: 600 }}>
                       {m.description}
                       {m.updated_at && <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 400 }}>Updated {formatDate(m.updated_at.slice(0, 10))}</div>}
@@ -140,7 +140,7 @@ export default function MedicalPage() {
                     <td style={{ fontSize: 12 }}>{m.vet || "—"}</td>
                     <td style={{ fontSize: 12 }}>
                       {m.next_due ? (
-                        <span style={{ color: isOverdue ? "#dc2626" : isDueSoon ? "#f59e0b" : "var(--text-secondary)", fontWeight: isOverdue || isDueSoon ? 700 : 400 }}>
+                        <span style={{ color: isOverdue ? "var(--d-danger-fg, #dc2626)" : isDueSoon ? "var(--d-warning-fg, #f59e0b)" : "var(--text-secondary)", fontWeight: isOverdue || isDueSoon ? 700 : 400 }}>
                           {isOverdue ? "⚠️ " : isDueSoon ? "🔔 " : ""}{formatDate(m.next_due)}
                         </span>
                       ) : "—"}
@@ -239,7 +239,7 @@ export default function MedicalPage() {
                 <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <span style={{ flex: 1, fontSize: 13 }}>{t}</span>
                   {medTypes.length > 1 && (
-                    <button className="btn btn-ghost btn-sm" style={{ color: "#dc2626" }} onClick={() => setMedTypes((prev) => prev.filter((_, j) => j !== i))}>Remove</button>
+                    <button className="btn btn-ghost btn-sm" style={{ color: "var(--d-danger-fg, #dc2626)" }} onClick={() => setMedTypes((prev) => prev.filter((_, j) => j !== i))}>Remove</button>
                   )}
                 </div>
               ))}

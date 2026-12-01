@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -57,14 +58,14 @@ function PermButtons({ perms, onChange }: { perms: string[]; onChange: (p: strin
           onClick={() => onChange(isAll ? [] : ["all"])}
           style={{
             padding: "4px 14px", borderRadius: 20,
-            border: `2px solid ${isAll ? "#ef4444" : "var(--border)"}`,
-            background: isAll ? "#fef2f2" : "#fff",
-            color: isAll ? "#ef4444" : "var(--text-secondary)",
+            border: `2px solid ${isAll ? "var(--d-danger-edge, #ef4444)" : "var(--border)"}`,
+            background: isAll ? "var(--d-danger-bg, #fef2f2)" : "var(--d-surface, #fff)",
+            color: isAll ? "var(--d-danger-fg, #ef4444)" : "var(--text-secondary)",
             cursor: "pointer", fontSize: 12, fontWeight: isAll ? 700 : 400,
           }}>
           {isAll ? "★ All Access (Admin)" : "☆ All Access (Admin)"}
         </button>
-        {isAll && <span style={{ fontSize: 11, color: "#ef4444", marginLeft: 10, fontStyle: "italic" }}>Full admin access — overrides individual permissions</span>}
+        {isAll && <span style={{ fontSize: 11, color: "var(--d-danger-fg, #ef4444)", marginLeft: 10, fontStyle: "italic" }}>Full admin access — overrides individual permissions</span>}
       </div>
       {!isAll && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -72,7 +73,7 @@ function PermButtons({ perms, onChange }: { perms: string[]; onChange: (p: strin
             const active = perms.includes(p);
             return (
               <button key={p} type="button" onClick={() => toggle(p)}
-                style={{ padding: "4px 12px", borderRadius: 20, border: `1px solid ${active ? "var(--teal)" : "var(--border)"}`, background: active ? "#f0fdfa" : "#fff", color: active ? "var(--teal)" : "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontWeight: active ? 700 : 400 }}>
+                style={{ padding: "4px 12px", borderRadius: 20, border: `1px solid ${active ? "var(--teal)" : "var(--border)"}`, background: active ? "var(--d-teal-bg, #f0fdfa)" : "var(--d-surface, #fff)", color: active ? "var(--teal)" : "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontWeight: active ? 700 : 400 }}>
                 {PERM_LABELS[p]}
               </button>
             );
@@ -400,8 +401,8 @@ export default function AdminPage() {
               { label: "Roles", value: new Set(staff.map((s) => s.role)).size, color: "#f59e0b", icon: "🏷️" },
             ].map(({ label, value, color, icon }) => (
               <div key={label} className="stat-card">
-                <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-                <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+                <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+                <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
               </div>
             ))}
           </div>
@@ -413,9 +414,9 @@ export default function AdminPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14 }}>
             {loading ? <div style={{ color: "var(--text-muted)", padding: 20 }}>Loading…</div>
               : staff.map((s) => (
-                <div key={s.id} className="card" style={{ padding: 16, opacity: s.active === false ? 0.6 : 1 }}>
+                <div key={s.id} className="card" style={{ padding: 16, opacity: s.active === false ? "var(--d-fade, 0.6)" : 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: "50%", background: roleColor(s.role), color: "#fff", fontSize: 16, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: "50%", background: bgColor(roleColor(s.role)), color: "#fff", fontSize: 16, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       {getInitials(s)}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -424,12 +425,12 @@ export default function AdminPage() {
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => { setSelected(s); setEditData({ ...s, newPassword: "" }); setShowEdit(true); }}>Edit</button>
-                      <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: s.active === false ? "#22c55e" : "#ef4444" }} onClick={() => handleToggleActive(s)}>
+                      <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, color: s.active === false ? "var(--d-success-fg, #22c55e)" : "var(--d-danger-fg, #ef4444)" }} onClick={() => handleToggleActive(s)}>
                         {s.active === false ? "Enable" : "Disable"}
                       </button>
                       <button
                         className="btn btn-ghost btn-sm"
-                        style={{ fontSize: 11, color: "#ef4444" }}
+                        style={{ fontSize: 11, color: "var(--d-danger-fg, #ef4444)" }}
                         disabled={s.id === currentUser?.id}
                         title={s.id === currentUser?.id ? "Cannot delete yourself" : `Delete ${s.first_name || s.firstName}`}
                         onClick={() => handleDelete(s)}
@@ -439,15 +440,15 @@ export default function AdminPage() {
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <span className="badge" style={{ background: `${roleColor(s.role)}20`, color: roleColor(s.role), fontSize: 11 }}>{s.role}</span>
-                    {s.badge && <span className="badge" style={{ background: "#f1f5f9", color: "#475569", fontSize: 11 }}>#{s.badge}</span>}
-                    {s.active === false && <span className="badge" style={{ background: "#fee2e2", color: "#991b1b", fontSize: 11 }}>Inactive</span>}
+                    <span className="badge" style={{ background: bgColor(`${roleColor(s.role)}20`), color: fgColor(roleColor(s.role)), fontSize: 11 }}>{s.role}</span>
+                    {s.badge && <span className="badge" style={{ background: "var(--d-surface-alt, #f1f5f9)", color: "var(--d-text-secondary, #475569)", fontSize: 11 }}>#{s.badge}</span>}
+                    {s.active === false && <span className="badge" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #991b1b)", fontSize: 11 }}>Inactive</span>}
                   </div>
                   {(s.email) && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>{s.email}</div>}
                   {Array.isArray(s.permissions) && s.permissions.length > 0 && (
                     <div style={{ marginTop: 8, display: "flex", gap: 4, flexWrap: "wrap" }}>
                       {(s.permissions as string[]).slice(0, 5).map((p) => (
-                        <span key={p} style={{ fontSize: 10, background: "#f0fdfa", color: "#0f766e", padding: "1px 6px", borderRadius: 10, border: "1px solid #99f6e4" }}>{PERM_LABELS[p] || p}</span>
+                        <span key={p} style={{ fontSize: 10, background: "var(--d-teal-bg, #f0fdfa)", color: "var(--d-teal-fg, #0f766e)", padding: "1px 6px", borderRadius: 10, border: "1px solid var(--d-teal-edge, #99f6e4)" }}>{PERM_LABELS[p] || p}</span>
                       ))}
                       {(s.permissions as string[]).length > 5 && <span style={{ fontSize: 10, color: "var(--text-muted)" }}>+{(s.permissions as string[]).length - 5}</span>}
                     </div>
@@ -488,7 +489,7 @@ export default function AdminPage() {
               <button className="btn btn-primary" onClick={handleSaveShelterSettings} disabled={shelterSaving}>
                 {shelterSaving ? "Saving…" : "Save Shelter Settings"}
               </button>
-              {shelterSaved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+              {shelterSaved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
             </div>
           </div>
         </div>
@@ -541,13 +542,13 @@ export default function AdminPage() {
                 {courtSaving ? "Saving…" : "Save Court Settings"}
               </button>
               {courtSaved && (
-                <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>
+                <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>
               )}
             </div>
           </div>
-          <div className="card" style={{ padding: 16, marginTop: 16, background: "#fffbeb", border: "1px solid #fcd34d" }}>
-            <div style={{ fontWeight: 700, fontSize: 13, color: "#92400e", marginBottom: 6 }}>📬 How Court Notifications Work</div>
-            <div style={{ fontSize: 13, color: "#78350f", lineHeight: 1.6 }}>
+          <div className="card" style={{ padding: 16, marginTop: 16, background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fcd34d)" }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginBottom: 6 }}>📬 How Court Notifications Work</div>
+            <div style={{ fontSize: 13, color: "var(--d-orange-fg, #78350f)", lineHeight: 1.6 }}>
               When an officer clicks <strong>"Notify Court"</strong> on a citation, their default email client opens with a pre-filled message addressed to the appropriate court. The officer reviews and clicks Send. The citation is then marked as <strong>"Court Notified"</strong> with a timestamp.
             </div>
           </div>
@@ -571,7 +572,7 @@ export default function AdminPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {/* Animals */}
               <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-                <div style={{ padding: "10px 14px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
+                <div style={{ padding: "10px 14px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
                   🐾 Animals Found at This Address ({addrAnimals.length})
                 </div>
                 {addrAnimals.length === 0 ? (
@@ -597,7 +598,7 @@ export default function AdminPage() {
 
               {/* Dispatch Calls */}
               <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-                <div style={{ padding: "10px 14px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
+                <div style={{ padding: "10px 14px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
                   📡 Dispatch Calls from This Address ({addrCalls.length})
                 </div>
                 {addrCalls.length === 0 ? (
@@ -623,7 +624,7 @@ export default function AdminPage() {
 
               {/* People */}
               <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-                <div style={{ padding: "10px 14px", background: "#f8fafc", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
+                <div style={{ padding: "10px 14px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: 13 }}>
                   👤 Contacts at This Address ({addrPeople.length})
                 </div>
                 {addrPeople.length === 0 ? (
@@ -660,7 +661,7 @@ export default function AdminPage() {
           {/* IDEXX Configuration */}
           <div className="card" style={{ padding: 20, marginBottom: 20 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <div style={{ background: "#1a3a6b", color: "#fff", borderRadius: 8, padding: "4px 10px", fontSize: 13, fontWeight: 800, letterSpacing: 0.5 }}>
+              <div style={{ background: "var(--d-navy-fill, #1a3a6b)", color: "#fff", borderRadius: 8, padding: "4px 10px", fontSize: 13, fontWeight: 800, letterSpacing: 0.5 }}>
                 IDEXX
               </div>
               <div>
@@ -668,28 +669,28 @@ export default function AdminPage() {
                 <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>Automatic result sync via IDEXX VetConnect Agent. Results from your in-house analyzer sync automatically to ShelterTrace as soon as each test completes.</div>
               </div>
               {IS_DEMO && (
-                <span style={{ marginLeft: "auto", background: "#fef3c7", color: "#92400e", border: "1px solid #fde68a", borderRadius: 6, padding: "3px 10px", fontSize: 11, fontWeight: 700 }}>
+                <span style={{ marginLeft: "auto", background: "var(--d-warning-bg, #fef3c7)", color: "var(--d-orange-fg, #92400e)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 6, padding: "3px 10px", fontSize: 11, fontWeight: 700 }}>
                   DEMO — Read-only credentials
                 </span>
               )}
             </div>
 
             {/* Connection status */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, padding: "8px 12px", background: "#f8fafc", borderRadius: 6 }}>
-              <div style={{ width: 10, height: 10, borderRadius: "50%", background: idexxTesting ? "#f59e0b" : (IS_DEMO || idexxServerStatus?.vetconnect) ? "#22c55e" : "#dc2626", flexShrink: 0 }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, padding: "8px 12px", background: "var(--d-surface-alt, #f8fafc)", borderRadius: 6 }}>
+              <div style={{ width: 10, height: 10, borderRadius: "50%", background: idexxTesting ? "var(--d-warning-fill, #f59e0b)" : (IS_DEMO || idexxServerStatus?.vetconnect) ? "var(--d-success-fill, #22c55e)" : "var(--d-danger-fill, #dc2626)", flexShrink: 0 }} />
               <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                 {idexxTesting ? "Connecting…" : (IS_DEMO || idexxServerStatus?.vetconnect) ? "Credentials configured on the server" : "Not configured — set the IDEXX environment variables in Vercel (see below)"}
               </span>
               {idexxTestResult && (
-                <span style={{ fontSize: 11, marginLeft: "auto", color: idexxTestResult.ok ? "#15803d" : "#dc2626", fontWeight: 600 }}>
+                <span style={{ fontSize: 11, marginLeft: "auto", color: idexxTestResult.ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
                   {idexxTestResult.ok ? "✓ Connected" : "✗ Failed"}
                 </span>
               )}
             </div>
 
             {/* Credentials: server environment variables only */}
-            <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: 14, marginBottom: 14 }}>
-              <div style={{ fontWeight: 700, fontSize: 12, color: "#0369a1", marginBottom: 4 }}>Credentials (stored securely on the server)</div>
+            <div style={{ background: "var(--d-info-bg, #f0f9ff)", border: "1px solid var(--d-info-edge, #bae6fd)", borderRadius: 8, padding: 14, marginBottom: 14 }}>
+              <div style={{ fontWeight: 700, fontSize: 12, color: "var(--d-info-fg, #0369a1)", marginBottom: 4 }}>Credentials (stored securely on the server)</div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 10, lineHeight: 1.5 }}>
                 For security, IDEXX logins and the webhook secret are no longer entered or stored in ShelterTrace. They are set as
                 environment variables in Vercel (Project → Settings → Environment Variables), then the site is redeployed.
@@ -702,9 +703,9 @@ export default function AdminPage() {
                     ["IDEXX_WEBHOOK_SECRET", "Shared with IDEXX so result webhooks can be verified", idexxServerStatus?.webhook_secret],
                   ] as [string, string, boolean | undefined][]).map(([name, desc, ok]) => (
                     <tr key={name}>
-                      <td style={{ padding: "4px 8px 4px 0", verticalAlign: "top" }}><code style={{ background: "#e0f2fe", color: "#0369a1", padding: "1px 5px", borderRadius: 3, fontSize: 11 }}>{name}</code></td>
+                      <td style={{ padding: "4px 8px 4px 0", verticalAlign: "top" }}><code style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)", padding: "1px 5px", borderRadius: 3, fontSize: 11 }}>{name}</code></td>
                       <td style={{ padding: "4px 8px", color: "var(--text-muted)" }}>{desc}</td>
-                      <td style={{ padding: "4px 0", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: IS_DEMO || ok ? "#15803d" : "#dc2626" }}>{IS_DEMO || ok ? "✓ set" : "✗ not set"}</td>
+                      <td style={{ padding: "4px 0", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: IS_DEMO || ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)" }}>{IS_DEMO || ok ? "✓ set" : "✗ not set"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -739,14 +740,14 @@ export default function AdminPage() {
             {/* Webhook */}
             <div className="form-group" style={{ marginBottom: 16 }}>
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
-                Webhook URL for IDEXX to push results: <code style={{ background: "#f1f5f9", padding: "1px 5px", borderRadius: 3 }}>{typeof window !== "undefined" ? window.location.origin : ""}/api/idexx/webhook</code>
+                Webhook URL for IDEXX to push results: <code style={{ background: "var(--d-surface-alt, #f1f5f9)", padding: "1px 5px", borderRadius: 3 }}>{typeof window !== "undefined" ? window.location.origin : ""}/api/idexx/webhook</code>
                 {" "}— requests must be signed with the secret in <code>IDEXX_WEBHOOK_SECRET</code>; unsigned requests are refused.
               </div>
             </div>
 
             {/* Test result banner */}
             {idexxTestResult && (
-              <div style={{ background: idexxTestResult.ok ? "#f0fdf4" : "#fee2e2", border: `1px solid ${idexxTestResult.ok ? "#86efac" : "#fca5a5"}`, borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: idexxTestResult.ok ? "#15803d" : "#dc2626", fontWeight: 600 }}>
+              <div style={{ background: idexxTestResult.ok ? "var(--d-success-bg, #f0fdf4)" : "var(--d-danger-bg, #fee2e2)", border: `1px solid ${idexxTestResult.ok ? "var(--d-success-edge, #86efac)" : "var(--d-danger-edge, #fca5a5)"}`, borderRadius: 7, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: idexxTestResult.ok ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
                 {idexxTestResult.ok ? "✅" : "⚠️"} {idexxTestResult.message}
               </div>
             )}
@@ -763,18 +764,18 @@ export default function AdminPage() {
                   {idexxSaving ? "Saving…" : "Save IDEXX Settings"}
                 </button>
               )}
-              {idexxSaved && <span style={{ fontSize: 13, color: "#15803d", fontWeight: 600 }}>✓ Saved</span>}
+              {idexxSaved && <span style={{ fontSize: 13, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>✓ Saved</span>}
             </div>
           </div>
 
           {/* Test Code Reference */}
-          <div className="card" style={{ padding: 16, marginBottom: 20, background: "#f8fafc" }}>
+          <div className="card" style={{ padding: 16, marginBottom: 20, background: "var(--d-surface-alt, #f8fafc)" }}>
             <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10, color: "var(--teal)" }}>🧪 IDEXX SNAP Test Code Mapping</div>
             <table className="data-table">
               <thead><tr><th>ShelterTrace Test Type</th><th>IDEXX Test Code</th></tr></thead>
               <tbody>
                 {Object.entries(IDEXX_TEST_CODES).map(([type, code]) => (
-                  <tr key={type}><td>{type}</td><td><code style={{ background: "#e0f2fe", color: "#0369a1", padding: "1px 6px", borderRadius: 4, fontSize: 11 }}>{code}</code></td></tr>
+                  <tr key={type}><td>{type}</td><td><code style={{ background: "var(--d-info-bg, #e0f2fe)", color: "var(--d-info-fg, #0369a1)", padding: "1px 6px", borderRadius: 4, fontSize: 11 }}>{code}</code></td></tr>
                 ))}
                 <tr><td style={{ color: "var(--text-muted)" }}>Fecal Test, Urinalysis</td><td style={{ color: "var(--text-muted)" }}>Manual code entry in order form</td></tr>
               </tbody>
@@ -783,12 +784,12 @@ export default function AdminPage() {
 
           {/* Order History */}
           <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-            <div style={{ padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div style={{ padding: "12px 16px", background: "var(--d-surface-alt, #f8fafc)", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div style={{ fontWeight: 700, fontSize: 13 }}>📋 IDEXX Order History</div>
               <div style={{ display: "flex", gap: 6 }}>
                 {(["all", "Pending", "Resulted", "Error"] as const).map((f) => (
                   <button key={f} onClick={() => setIdexxOrderFilter(f)}
-                    style={{ padding: "3px 12px", borderRadius: 20, border: "1px solid var(--border)", background: idexxOrderFilter === f ? "#0f2942" : "#fff", color: idexxOrderFilter === f ? "#fff" : "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontWeight: idexxOrderFilter === f ? 700 : 400 }}>
+                    style={{ padding: "3px 12px", borderRadius: 20, border: "1px solid var(--border)", background: idexxOrderFilter === f ? "var(--d-navy-fill, #0f2942)" : "var(--d-surface, #fff)", color: idexxOrderFilter === f ? "#fff" : "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontWeight: idexxOrderFilter === f ? 700 : 400 }}>
                     {f === "all" ? "All" : f}
                   </button>
                 ))}
@@ -833,11 +834,11 @@ export default function AdminPage() {
                           <td style={{ fontSize: 12 }}>{r.type}</td>
                           <td style={{ fontFamily: "monospace", fontSize: 11 }}>{r.idexx_accession_number || "—"}</td>
                           <td>
-                            <span style={{ background: statusBg, color: statusColor, padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>
+                            <span className="pill" style={{ background: bgColor(statusBg), color: fgColor(statusColor), padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>
                               {r.idexx_status || "Pending"}
                             </span>
                           </td>
-                          <td style={{ fontWeight: 700, color: resultColor, fontSize: 12 }}>
+                          <td style={{ fontWeight: 700, color: fgColor(resultColor), fontSize: 12 }}>
                             {r.test_result || "—"}
                           </td>
                           <td>
@@ -909,10 +910,10 @@ export default function AdminPage() {
                   <option value="city">City of Madison Staff</option>
                 </select>
                 {(editData as Record<string, unknown>).account_type === "clinic" && (
-                  <div style={{ fontSize: 11, color: "#0369a1", marginTop: 4 }}>This account will see the Clinic Portal instead of the shelter dashboard.</div>
+                  <div style={{ fontSize: 11, color: "var(--d-info-fg, #0369a1)", marginTop: 4 }}>This account will see the Clinic Portal instead of the shelter dashboard.</div>
                 )}
                 {(editData as Record<string, unknown>).account_type === "city" && (
-                  <div style={{ fontSize: 11, color: "#1B3A5C", marginTop: 4 }}>This account will see the City of Madison Pet Licensing Portal.</div>
+                  <div style={{ fontSize: 11, color: "var(--d-heading, #1B3A5C)", marginTop: 4 }}>This account will see the City of Madison Pet Licensing Portal.</div>
                 )}
               </div>
               <div className="form-group" style={{ marginTop: 8 }}>

@@ -50,7 +50,7 @@ export default function ClinicAnimalsPage() {
           <h1 style={{ fontSize: 20, fontWeight: 800 }}>
             🐾 {isShelterMode ? "Shelter Animals" : "Animals"}
           </h1>
-          {isShelterMode && <div style={{ fontSize: 12, color: "#15803d", fontWeight: 600 }}>Viewing linked shelter animals — medical access</div>}
+          {isShelterMode && <div style={{ fontSize: 12, color: "var(--d-success-fg, #15803d)", fontWeight: 600 }}>Viewing linked shelter animals — medical access</div>}
         </div>
         {!isShelterMode && (
           <button className="btn btn-primary btn-sm" onClick={() => setShowAdd(true)}>+ Add Animal</button>
@@ -98,7 +98,7 @@ export default function ClinicAnimalsPage() {
                       <a href={href} style={{ color: "var(--teal)", textDecoration: "none" }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(href); }}>
                         {a.name || "—"}
                       </a>
-                      {a._source === "shelter" && <span style={{ marginLeft: 6, fontSize: 9, background: "#dcfce7", color: "#15803d", padding: "1px 5px", borderRadius: 4, fontWeight: 700 }}>SHELTER</span>}
+                      {a._source === "shelter" && <span className="pill" style={{ marginLeft: 6, fontSize: 9, background: "var(--d-success-bg, #dcfce7)", color: "var(--d-success-fg, #15803d)", padding: "1px 5px", borderRadius: 4, fontWeight: 700 }}>SHELTER</span>}
                     </td>
                     <td style={{ fontFamily: "monospace", fontSize: 11 }}>{a.id}</td>
                     <td style={{ fontSize: 12 }}>{a.species || "—"}</td>

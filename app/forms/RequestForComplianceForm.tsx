@@ -182,7 +182,7 @@ export default function RequestForComplianceForm({ onSave, onClose, prefill }: P
           <div className="form-group" style={{ marginBottom: 14 }}>
             <label className="form-label">Linked Person (optional — auto-fills name & address)</label>
             {selectedPerson ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6 }}>
                 <span style={{ fontWeight: 700 }}>{selectedPerson.first_name} {selectedPerson.last_name}</span>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{selectedPerson.pid}</span>
                 <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setSelectedPerson(null)}>✕</button>

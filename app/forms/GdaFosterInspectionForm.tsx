@@ -251,7 +251,7 @@ export default function GdaFosterInspectionForm({ onSave, onClose, prefill }: Pr
           <div className="form-group" style={{ marginBottom: 14 }}>
             <label className="form-label">Foster Home/Agent (search contacts)</label>
             {selectedPerson ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 6 }}>
                 <span style={{ fontWeight: 700 }}>{selectedPerson.first_name} {selectedPerson.last_name}</span>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{selectedPerson.pid}</span>
                 <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setSelectedPerson(null)}>✕</button>
@@ -323,7 +323,7 @@ export default function GdaFosterInspectionForm({ onSave, onClose, prefill }: Pr
           <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: 8 }}>
             13-Point Inspection Checklist
             {overall && (
-              <span style={{ marginLeft: 16, padding: "2px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800, background: overall === "PASS" ? "#dcfce7" : "#fee2e2", color: overall === "PASS" ? "#166534" : "#991b1b" }}>
+              <span className="pill" style={{ marginLeft: 16, padding: "2px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800, background: overall === "PASS" ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)", color: overall === "PASS" ? "var(--d-success-fg, #166534)" : "var(--d-danger-fg, #991b1b)" }}>
                 Overall: {overall}
               </span>
             )}
@@ -345,7 +345,7 @@ export default function GdaFosterInspectionForm({ onSave, onClose, prefill }: Pr
                   const val = checklist[item.num] || "";
                   const forceNA = item.outdoorNA && isOutdoor && !housing.includes("Indoor Animal Housing");
                   return (
-                    <tr key={item.num} style={{ borderTop: "1px solid var(--border-light)", background: val === "fail" ? "#fff5f5" : "transparent" }}>
+                    <tr key={item.num} style={{ borderTop: "1px solid var(--border-light)", background: val === "fail" ? "var(--d-danger-bg, #fff5f5)" : "transparent" }}>
                       <td style={{ padding: "7px 10px", fontSize: 12, fontWeight: 700 }}>{item.num}</td>
                       <td style={{ padding: "7px 10px", fontSize: 13 }}>{item.label}{item.outdoorNA && " *"}</td>
                       <td style={{ padding: "7px 10px", fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" }}>{item.ref}</td>
@@ -358,10 +358,10 @@ export default function GdaFosterInspectionForm({ onSave, onClose, prefill }: Pr
                               onClick={() => setCheck(item.num, val === opt ? "" : opt)}
                               style={{
                                 padding: "3px 12px", borderRadius: 4, fontSize: 11, fontWeight: 700, cursor: "pointer",
-                                border: `1.5px solid ${opt === "pass" ? "#86efac" : opt === "fail" ? "#fca5a5" : "#cbd5e1"}`,
-                                background: val === opt ? (opt === "pass" ? "#dcfce7" : opt === "fail" ? "#fee2e2" : "#f1f5f9") : "transparent",
-                                color: val === opt ? (opt === "pass" ? "#166534" : opt === "fail" ? "#991b1b" : "#475569") : "var(--text-secondary)",
-                                opacity: forceNA && opt !== "n/a" ? 0.3 : 1,
+                                border: `1.5px solid ${opt === "pass" ? "var(--d-success-edge, #86efac)" : opt === "fail" ? "var(--d-danger-edge, #fca5a5)" : "var(--d-border, #cbd5e1)"}`,
+                                background: val === opt ? (opt === "pass" ? "var(--d-success-bg, #dcfce7)" : opt === "fail" ? "var(--d-danger-bg, #fee2e2)" : "var(--d-surface-alt, #f1f5f9)") : "transparent",
+                                color: val === opt ? (opt === "pass" ? "var(--d-success-fg, #166534)" : opt === "fail" ? "var(--d-danger-fg, #991b1b)" : "var(--d-text-secondary, #475569)") : "var(--text-secondary)",
+                                opacity: forceNA && opt !== "n/a" ? "var(--d-fade, 0.3)" : 1,
                               }}
                             >
                               {opt === "n/a" ? "N/A" : opt.toUpperCase()}
@@ -379,10 +379,10 @@ export default function GdaFosterInspectionForm({ onSave, onClose, prefill }: Pr
           {/* Failure explanations */}
           {failedItems.length > 0 && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, color: "#dc2626", marginBottom: 10 }}>Page 2 — Explanation of Failed Items</div>
+              <div style={{ fontWeight: 700, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", marginBottom: 10 }}>Page 2 — Explanation of Failed Items</div>
               {failedItems.map((item) => (
                 <div key={item.num} className="form-group" style={{ marginBottom: 10 }}>
-                  <label className="form-label" style={{ color: "#dc2626" }}>{item.num}. {item.label} — FAIL</label>
+                  <label className="form-label" style={{ color: "var(--d-danger-fg, #dc2626)" }}>{item.num}. {item.label} — FAIL</label>
                   <textarea className="form-textarea" rows={2} value={failureNotes[item.num] || ""} onChange={(e) => setFailureNotes((prev) => ({ ...prev, [item.num]: e.target.value }))} placeholder="Explain reason for failure…" />
                 </div>
               ))}

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { bg as bgColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import {
@@ -226,8 +227,8 @@ export default function PetLicensesPage() {
             { label: "Total on File",      value: stats.total,    color: "#0f2942", icon: "🪪" },
           ].map(({ label, value, color, icon }) => (
             <div key={label} className="stat-card">
-              <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-              <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+              <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+              <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
             </div>
           ))}
         </div>
@@ -281,11 +282,11 @@ export default function PetLicensesPage() {
                       <td style={{ fontSize: 12 }}>{[lic.species, lic.breed].filter(Boolean).join(" · ") || "—"}</td>
                       <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{[lic.owner_address, lic.owner_city].filter(Boolean).join(", ") || "—"}</td>
                       <td style={{ fontSize: 12 }}>{lic.issue_date ? formatDate(lic.issue_date) : "—"}</td>
-                      <td style={{ fontSize: 12, color: st.label === "Expired" ? "#dc2626" : st.label === "Expiring" ? "#d97706" : "inherit", fontWeight: st.label !== "Active" ? 700 : 400 }}>
+                      <td style={{ fontSize: 12, color: st.label === "Expired" ? "var(--d-danger-fg, #dc2626)" : st.label === "Expiring" ? "var(--d-orange-fg, #d97706)" : "inherit", fontWeight: st.label !== "Active" ? 700 : 400 }}>
                         {lic.expiration_date ? formatDate(lic.expiration_date) : "—"}
                       </td>
                       <td>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: st.bg, color: st.color }}>{st.label}</span>
+                        <span className="pill" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: bgColor(st.bg), color: fgColor(st.color) }}>{st.label}</span>
                       </td>
                       <td>
                         <button className="btn btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(lic); }}>Edit</button>
@@ -316,10 +317,10 @@ export default function PetLicensesPage() {
                 return (
                   <div>
                     <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 10, background: st.bg, color: st.color }}>{st.label}</span>
+                      <span className="pill" style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 10, background: bgColor(st.bg), color: fgColor(st.color) }}>{st.label}</span>
                       {detail.issuing_authority && <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{detail.issuing_authority}</span>}
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, padding: "14px 16px", marginBottom: 14 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", background: "var(--d-surface-alt, #f9fafb)", border: "1px solid var(--d-border, #e5e7eb)", borderRadius: 8, padding: "14px 16px", marginBottom: 14 }}>
                       {([
                         ["Issued",        detail.issue_date ? formatDate(detail.issue_date) : null],
                         ["Expires",       detail.expiration_date ? formatDate(detail.expiration_date) : null],
@@ -342,7 +343,7 @@ export default function PetLicensesPage() {
                         ["Person ID",     detail.person_id],
                       ] as [string,string|null][]).map(([l, v]) => v ? (
                         <div key={l}>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: "#6b7280", display: "block", textTransform: "uppercase", letterSpacing: "0.4px" }}>{l}</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "var(--d-text-muted, #6b7280)", display: "block", textTransform: "uppercase", letterSpacing: "0.4px" }}>{l}</span>
                           <span style={{ fontSize: 13 }}>{v}</span>
                         </div>
                       ) : null)}
@@ -354,7 +355,7 @@ export default function PetLicensesPage() {
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setDetail(null)}>Close</button>
-              <button className="btn btn-sm" style={{ background: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5" }} onClick={() => detail.id && handleDelete(detail.id)}>Delete</button>
+              <button className="btn btn-sm" style={{ background: "var(--d-danger-bg, #fee2e2)", color: "var(--d-danger-fg, #dc2626)", border: "1px solid var(--d-danger-edge, #fca5a5)" }} onClick={() => detail.id && handleDelete(detail.id)}>Delete</button>
               {detail.animal_id && <a href={`/animals/${detail.animal_id}`} className="btn btn-ghost btn-sm">→ View Animal</a>}
               {detail.person_id && <a href={`/people/${detail.person_id}`} className="btn btn-ghost btn-sm">→ View Owner</a>}
             </div>
@@ -441,7 +442,7 @@ export default function PetLicensesPage() {
                 <textarea className="form-input" rows={2} value={f.notes ?? ""} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} style={{ resize: "vertical" }} />
               </div>
 
-              {formError && <div style={{ color: "#dc2626", fontSize: 13, marginBottom: 6 }}>⚠ {formError}</div>}
+              {formError && <div style={{ color: "var(--d-danger-fg, #dc2626)", fontSize: 13, marginBottom: 6 }}>⚠ {formError}</div>}
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>
@@ -489,7 +490,7 @@ export default function PetLicensesPage() {
                   </div>
                 </>
               )}
-              {importMsg && <div style={{ fontSize: 13, color: "#16a34a", fontWeight: 700, marginBottom: 8 }}>{importMsg}</div>}
+              {importMsg && <div style={{ fontSize: 13, color: "var(--d-success-fg, #16a34a)", fontWeight: 700, marginBottom: 8 }}>{importMsg}</div>}
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => { setShowImport(false); setImportRows([]); setImportMsg(""); }}>Close</button>

@@ -1,4 +1,5 @@
 "use client";
+import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -113,8 +114,8 @@ function DispatchPageInner() {
           { label: "Resolved Today", value: resolvedToday, color: "#22c55e", icon: "✅" },
         ].map(({ label, value, color, icon }) => (
           <div key={label} className="stat-card">
-            <div className="stat-icon" style={{ background: `${color}20` }}><span style={{ fontSize: 20 }}>{icon}</span></div>
-            <div><div className="stat-value" style={{ color }}>{value}</div><div className="stat-label">{label}</div></div>
+            <div className="stat-icon" style={{ background: bgColor(`${color}20`) }}><span style={{ fontSize: 20 }}>{icon}</span></div>
+            <div><div className="stat-value" style={{ color: fgColor(color) }}>{value}</div><div className="stat-label">{label}</div></div>
           </div>
         ))}
       </div>
@@ -137,7 +138,7 @@ function DispatchPageInner() {
           <input className="form-input" style={{ flex: "1 1 200px", maxWidth: 260 }} placeholder="Search calls…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <button className="btn btn-primary" onClick={() => router.push("/dispatch/new")}>+ New Call</button>
           {["All", ...CALL_PRIORITIES].map((p) => (
-            <button key={p} onClick={() => setFilterPriority(p)} className={`btn btn-sm ${filterPriority === p ? "btn-primary" : "btn-secondary"}`} style={filterPriority === p && p !== "All" ? { background: PRIORITY_COLORS[p], borderColor: PRIORITY_COLORS[p] } : {}}>{p}</button>
+            <button key={p} onClick={() => setFilterPriority(p)} className={`btn btn-sm ${filterPriority === p ? "btn-primary" : "btn-secondary"}`} style={filterPriority === p && p !== "All" ? { background: bgColor(PRIORITY_COLORS[p]), borderColor: edgeColor(PRIORITY_COLORS[p]) } : {}}>{p}</button>
           ))}
           {["All", ...CALL_STATUSES.filter((s) => s !== "Pending Follow-Up")].map((s) => (
             <button key={s} onClick={() => setFilterStatus(s)} className={`btn btn-sm ${filterStatus === s ? "btn-primary" : "btn-secondary"}`}>{s}</button>
@@ -162,21 +163,21 @@ function DispatchPageInner() {
                     : (tab === "queue" ? activeQueue : historyQueue).map((call) => (
                       <tr key={call.id} style={{ cursor: "pointer" }} title="Click to open field report">
                         <td onClick={() => router.push(`/dispatch/${call.id}`)}>
-                          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: PRIORITY_COLORS[call.priority || ""] || "#ccc", marginRight: 6 }} />
+                          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: bgColor(PRIORITY_COLORS[call.priority || ""] || "#ccc"), marginRight: 6 }} />
                           {call.priority}
                         </td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontFamily: "monospace", fontSize: 11 }}>{call.id}</td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontWeight: 600 }}>{call.type}</td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontSize: 12 }}>{call.address}{call.city ? `, ${call.city}` : ""}</td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontSize: 12 }}>{call.caller || "Anonymous"}</td>
-                        <td onClick={() => router.push(`/dispatch/${call.id}`)}><span className="badge" style={{ background: `${CALL_STATUS_COLORS[call.status || ""]}20`, color: CALL_STATUS_COLORS[call.status || ""] || "#6b7280" }}>{call.status}</span></td>
+                        <td onClick={() => router.push(`/dispatch/${call.id}`)}><span className="badge" style={{ background: bgColor(`${CALL_STATUS_COLORS[call.status || ""]}20`), color: fgColor(CALL_STATUS_COLORS[call.status || ""] || "#6b7280") }}>{call.status}</span></td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontSize: 12 }}>{(call.assigned_officers || []).map((o) => o.name).join(", ") || "—"}</td>
                         <td onClick={() => router.push(`/dispatch/${call.id}`)} style={{ fontSize: 12, color: "var(--text-secondary)" }}>{call.date_reported} {call.time_reported}</td>
                         <td>
                           {tab === "queue" && FOLLOW_UP_ELIGIBLE_STATUSES.includes(call.status || "") && (
                             <button
                               className="btn btn-sm"
-                              style={{ background: "#fff7ed", color: "#d97706", borderColor: "#fed7aa", fontSize: 11, whiteSpace: "nowrap" }}
+                              style={{ background: "var(--d-warning-bg, #fff7ed)", color: "var(--d-orange-fg, #d97706)", borderColor: "var(--d-orange-edge, #fed7aa)", fontSize: 11, whiteSpace: "nowrap" }}
                               onClick={(e) => { e.stopPropagation(); setFollowUpTarget({ call, mode: "move" }); }}
                             >
                               ⏰ Follow-Up
@@ -200,10 +201,10 @@ function DispatchPageInner() {
               <div key={call.id} className="dispatch-call-card" onClick={() => router.push(`/dispatch/${call.id}`)}>
                 <div className="dispatch-call-card-header">
                   <div className="dispatch-call-card-type">
-                    <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: PRIORITY_COLORS[call.priority || ""] || "#ccc", marginRight: 8, flexShrink: 0 }} />
+                    <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: bgColor(PRIORITY_COLORS[call.priority || ""] || "#ccc"), marginRight: 8, flexShrink: 0 }} />
                     {call.type}
                   </div>
-                  <span className="badge" style={{ background: `${CALL_STATUS_COLORS[call.status || ""]}20`, color: CALL_STATUS_COLORS[call.status || ""] || "#6b7280", flexShrink: 0 }}>{call.status}</span>
+                  <span className="badge" style={{ background: bgColor(`${CALL_STATUS_COLORS[call.status || ""]}20`), color: fgColor(CALL_STATUS_COLORS[call.status || ""] || "#6b7280"), flexShrink: 0 }}>{call.status}</span>
                 </div>
                 {call.address && (
                   <div className="dispatch-call-card-address">📍 {call.address}{call.city ? `, ${call.city}` : ""}</div>
@@ -212,7 +213,7 @@ function DispatchPageInner() {
                   <span>{call.caller || "Anonymous"}</span>
                   <span>{call.date_reported} {call.time_reported}</span>
                   {call.priority && (
-                    <span style={{ fontWeight: 700, color: PRIORITY_COLORS[call.priority] || "var(--text-muted)" }}>{call.priority}</span>
+                    <span style={{ fontWeight: 700, color: fgColor(PRIORITY_COLORS[call.priority] || "var(--text-muted)") }}>{call.priority}</span>
                   )}
                 </div>
                 {(call.assigned_officers || []).length > 0 && (
@@ -221,7 +222,7 @@ function DispatchPageInner() {
                 {tab === "queue" && FOLLOW_UP_ELIGIBLE_STATUSES.includes(call.status || "") && (
                   <button
                     className="btn btn-sm"
-                    style={{ background: "#fff7ed", color: "#d97706", borderColor: "#fed7aa", marginTop: 8, width: "100%" }}
+                    style={{ background: "var(--d-warning-bg, #fff7ed)", color: "var(--d-orange-fg, #d97706)", borderColor: "var(--d-orange-edge, #fed7aa)", marginTop: 8, width: "100%" }}
                     onClick={(e) => { e.stopPropagation(); setFollowUpTarget({ call, mode: "move" }); }}
                   >
                     ⏰ Move to Pending Follow-Up
@@ -269,16 +270,16 @@ function DispatchPageInner() {
                   const dLeft = due ? daysUntil(due) : null;
                   const overdue = dLeft !== null && dLeft < 0;
                   return (
-                    <tr key={call.id} style={overdue ? { background: "#fef2f2" } : undefined}>
+                    <tr key={call.id} style={overdue ? { background: "var(--d-danger-bg, #fef2f2)" } : undefined}>
                       <td style={{ fontFamily: "monospace", fontSize: 11 }}>#{call.id.slice(-4)}</td>
                       <td style={{ fontWeight: 600 }}>{call.type}</td>
                       <td style={{ fontSize: 12 }}>{call.date_reported}</td>
                       <td style={{ fontSize: 12 }}>{due ? formatDate(due) : "—"}</td>
                       <td>
                         {dLeft === null ? "—" : overdue ? (
-                          <span style={{ color: "#dc2626", fontWeight: 800, fontSize: 12 }}>OVERDUE ({Math.abs(dLeft)}d)</span>
+                          <span style={{ color: "var(--d-danger-fg, #dc2626)", fontWeight: 800, fontSize: 12 }}>OVERDUE ({Math.abs(dLeft)}d)</span>
                         ) : (
-                          <span style={{ fontSize: 12, fontWeight: dLeft <= 2 ? 700 : 400, color: dLeft <= 2 ? "#d97706" : "var(--text)" }}>{dLeft} day{dLeft === 1 ? "" : "s"}</span>
+                          <span style={{ fontSize: 12, fontWeight: dLeft <= 2 ? 700 : 400, color: dLeft <= 2 ? "var(--d-orange-fg, #d97706)" : "var(--text)" }}>{dLeft} day{dLeft === 1 ? "" : "s"}</span>
                         )}
                       </td>
                       <td style={{ fontSize: 12 }}>{call.follow_up_assigned_officer || "—"}</td>
@@ -288,7 +289,7 @@ function DispatchPageInner() {
                           <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => router.push(`/dispatch/${call.id}`)}>View Call</button>
                           <button className="btn btn-secondary btn-sm" style={{ fontSize: 11 }} disabled={actionSaving} onClick={() => handleReopen(call)}>Reopen</button>
                           <button className="btn btn-secondary btn-sm" style={{ fontSize: 11 }} onClick={() => setFollowUpTarget({ call, mode: "extend" })}>Extend</button>
-                          <button className="btn btn-sm" style={{ fontSize: 11, background: "#16a34a", color: "#fff", borderColor: "#16a34a" }} onClick={() => setClosingCall(call)}>Close Case</button>
+                          <button className="btn btn-sm" style={{ fontSize: 11, background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)" }} onClick={() => setClosingCall(call)}>Close Case</button>
                         </div>
                       </td>
                     </tr>
@@ -312,7 +313,7 @@ function DispatchPageInner() {
                   <tr key={o.id}>
                     <td style={{ fontWeight: 600 }}>{o.name}</td>
                     <td style={{ fontSize: 12 }}>{o.badge}</td>
-                    <td><span className="badge" style={{ background: `${OFFICER_STATUS_COLORS[o.status] || "#ccc"}20`, color: OFFICER_STATUS_COLORS[o.status] || "#6b7280" }}>{o.status}</span></td>
+                    <td><span className="badge" style={{ background: bgColor(`${OFFICER_STATUS_COLORS[o.status] || "#ccc"}20`), color: fgColor(OFFICER_STATUS_COLORS[o.status] || "#6b7280") }}>{o.status}</span></td>
                     <td style={{ fontSize: 12 }}>{o.vehicle || "—"}</td>
                     <td style={{ fontSize: 12 }}>{o.zone || "—"}</td>
                     <td style={{ fontSize: 12 }}>{o.radio || "—"}</td>
@@ -345,7 +346,7 @@ function DispatchPageInner() {
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button className="btn btn-secondary btn-sm" onClick={() => setClosingCall(null)} disabled={actionSaving}>Cancel</button>
-              <button className="btn btn-sm" style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a", fontWeight: 700 }} onClick={handleClose} disabled={actionSaving}>
+              <button className="btn btn-sm" style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", borderColor: "var(--d-success-edge, #16a34a)", fontWeight: 700 }} onClick={handleClose} disabled={actionSaving}>
                 {actionSaving ? "Closing…" : "Confirm Close"}
               </button>
             </div>

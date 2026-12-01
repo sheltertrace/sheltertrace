@@ -16,7 +16,7 @@ interface Props {
 function F({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
   return (
     <div className="form-group">
-      <label className="form-label">{label}{required && <span style={{ color: "#dc2626" }}> *</span>}</label>
+      <label className="form-label">{label}{required && <span style={{ color: "var(--d-danger-fg, #dc2626)" }}> *</span>}</label>
       {children}
     </div>
   );
@@ -71,7 +71,7 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
         </div>
 
         <div className="modal-body">
-          <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "#dc2626", fontWeight: 600 }}>
+          <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
             Fields marked * are required. Once saved, this record can only be changed by an Administrator, and every correction is logged with the original values.
           </div>
 
@@ -126,7 +126,7 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
               onChange={(e) => set("death_notes", e.target.value)}
               placeholder="Describe the circumstances, symptoms observed, and any relevant medical history leading to the animal's death."
             />
-            <div style={{ fontSize: 11, color: data.death_notes.trim().length >= 20 ? "#15803d" : "var(--text-muted)", marginTop: 2 }}>
+            <div style={{ fontSize: 11, color: data.death_notes.trim().length >= 20 ? "var(--d-success-fg, #15803d)" : "var(--text-muted)", marginTop: 2 }}>
               {data.death_notes.trim().length} / 20 minimum characters
             </div>
           </F>
@@ -148,15 +148,15 @@ export default function DiedInCareModal({ animalName, onSave, onClose }: Props) 
           )}
 
           {errors.length > 0 && (
-            <div role="alert" style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
-              {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "#dc2626", marginBottom: 2 }}>• {e}</div>)}
+            <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>
+              {errors.map((e, i) => <div key={i} style={{ fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 2 }}>• {e}</div>)}
             </div>
           )}
         </div>
 
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={handleClose} disabled={saving}>Cancel</button>
-          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ background: "#1f2937", borderColor: "#1f2937" }}>
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ background: "#1f2937", borderColor: "var(--d-border, #1f2937)" }}>
             {saving ? "Saving…" : "✝ Save & Update Status"}
           </button>
         </div>
