@@ -145,6 +145,7 @@ export default function AdminPage() {
   const [idexxTestResult, setIdexxTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [idexxOrders, setIdexxOrders] = useState<MedicalRecord[]>([]);
   const [idexxOrdersLoading, setIdexxOrdersLoading] = useState(false);
+  const [idexxOrdersError, setIdexxOrdersError] = useState("");
   const [idexxOrderFilter, setIdexxOrderFilter] = useState<"all" | "Pending" | "Resulted" | "Error">("all");
   const [idexxManualResult, setIdexxManualResult] = useState<{ recordId: string; value: string } | null>(null);
   const [idexxShowSecret, setIdexxShowSecret] = useState<Record<string, boolean>>({});
@@ -186,7 +187,9 @@ export default function AdminPage() {
     try {
       const orders = await fetchIdexxOrders();
       setIdexxOrders(orders);
-    } catch { } finally { setIdexxOrdersLoading(false); }
+      setIdexxOrdersError("");
+    } catch (e) { setIdexxOrdersError(e instanceof Error ? e.message : (e as { message?: string })?.message || "unknown error"); }
+    finally { setIdexxOrdersLoading(false); }
   }, []);
 
   useEffect(() => {
@@ -801,6 +804,8 @@ export default function AdminPage() {
 
             {idexxOrdersLoading ? (
               <div style={{ padding: "24px 16px", color: "var(--text-muted)", fontSize: 13 }}>Loading orders…</div>
+            ) : idexxOrdersError ? (
+              <div role="alert" style={{ padding: 16, fontWeight: 600, color: "var(--d-danger-fg, #dc2626)" }}>IDEXX orders could not be loaded: {idexxOrdersError}</div>
             ) : idexxOrders.length === 0 ? (
               <div style={{ padding: "24px 16px", color: "var(--text-muted)", fontSize: 13 }}>No IDEXX orders found. Orders appear here after staff send diagnostic tests via IDEXX.</div>
             ) : (

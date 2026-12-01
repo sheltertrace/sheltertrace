@@ -6,6 +6,7 @@ import { describeSections, impoundedAnimals, staffName, type PacketInputs, type 
 import { generateCourtPacket, type PacketProgress, type PacketResult } from "@/lib/courtPacket/generate";
 import { saveCopyToCall, recordPacket } from "@/lib/courtPacket/persist";
 import { getSessionToken } from "@/lib/auth";
+import { errorMessage } from "@/lib/utils";
 
 const REASONS = ["Court", "Records Request", "Internal Review", "DA Request", "Other"];
 
@@ -27,6 +28,7 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
   const [progress, setProgress] = useState<PacketProgress>({ done: 0, total: 1, label: "" });
   const [result, setResult] = useState<PacketResult | null>(null);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [saveState, setSaveState] = useState<{ status: "saving" | "saved" | "failed"; path?: string; message?: string }>({ status: "saving" });
   const [showEmail, setShowEmail] = useState(false);
   const [emailTo, setEmailTo] = useState("");
@@ -44,11 +46,9 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
       const medicalByAnimal: Record<string, MedicalRecord[]> = {};
       const intakePeople: Record<string, { owner?: Person; finder?: Person }> = {};
       await Promise.all(impoundedAnimals(inputs.animalLinks).map(async (l) => {
-        try {
-          const from = l.animal?.intake_date || "";
-          const recs = (await fetchMedical(l.animal_id)).filter((r) => !from || (r.date || "") >= from);
-          medicalByAnimal[l.animal_id] = recs.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-        } catch { medicalByAnimal[l.animal_id] = []; }
+        const from = l.animal?.intake_date || "";
+        const recs = (await fetchMedical(l.animal_id)).filter((r) => !from || (r.date || "") >= from);
+        medicalByAnimal[l.animal_id] = recs.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
         try {
           const links = await fetchPeopleForAnimal(l.animal_id);
           intakePeople[l.animal_id] = {
@@ -61,7 +61,10 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
       const ex = { medicalByAnimal, intakePeople };
       setExtras(ex);
       setChecked(new Set(describeSections(inputs, ex).map((d) => d.id))); // all checked by default
-    })();
+    })().catch((e) => {
+      console.error("[court-packet] load failed:", e);
+      if (!cancelled) setLoadError(`Medical history could not be loaded, so a packet cannot be generated: ${errorMessage(e)}. Close this window and try again.`);
+    });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -155,7 +158,9 @@ export default function CourtPacketDialog({ inputs, user, onClose, onSaved }: Pr
                 Assembles the selected records into one continuous PDF, each section starting on a new page. Only sections that have content are listed.
               </div>
               {error && <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 7, padding: "9px 13px", fontSize: 12, color: "var(--d-danger-fg, #dc2626)", marginBottom: 12 }}>⚠️ {error}</div>}
-              {!extras ? (
+              {loadError ? (
+                <div role="alert" style={{ padding: 14, fontWeight: 700, color: "var(--d-danger-fg, #dc2626)", fontSize: 13 }}>{loadError}</div>
+              ) : !extras ? (
                 <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>Checking what&apos;s attached to this call…</div>
               ) : (
                 <div style={{ border: "1px solid var(--border)", borderRadius: 8 }}>

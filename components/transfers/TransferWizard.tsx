@@ -1,8 +1,8 @@
 ﻿"use client";
 import { useState, useMemo } from "react";
 import type { Animal, RescueGroup, MedicalRecord, Transfer } from "@/lib/types";
-import { createTransfer, genTransferReceiptNumber } from "@/lib/data";
-import { today, formatDate, displayAge } from "@/lib/utils";
+import { createTransfer, fetchMedicalForAnimals, genTransferReceiptNumber } from "@/lib/data";
+import { errorMessage, today, formatDate, displayAge } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/auth";
 import { BEHAVIOR_FLAGS } from "@/lib/constants";
 import DateInput from "@/components/ui/DateInput";
@@ -11,7 +11,6 @@ import { buildTestResultsSectionHTML, hasPositiveTest } from "@/lib/testResultsP
 
 interface Props {
   animals: Animal[];
-  medicalByAnimal: Record<string, MedicalRecord[]>;
   rescueGroups: RescueGroup[];
   initialGroupId?: string;
   onComplete: (transfer: Transfer, selectedAnimals: Animal[]) => void;
@@ -26,15 +25,21 @@ function licenseWarning(group: RescueGroup): string | null {
   return null;
 }
 
+/** Every requested animal gets an entry, so a missing key means "never loaded", not "none". */
+export function groupMedical(ids: string[], records: MedicalRecord[]): Record<string, MedicalRecord[]> {
+  return Object.fromEntries(ids.map((id) => [id, records.filter((m) => m.animal_id === id)]));
+}
+
 // Accepts either a live Transfer object (from wizard) or a snapshot-reconstructed one.
 // The transfer object must have officer_badge and condition_at_transfer if those were captured.
 export function printTransferReceipt(
   transfer: Pick<Transfer, "transfer_number" | "date" | "notes" | "officer" | "officer_badge" | "condition_at_transfer">,
   group: RescueGroup,
   animals: Animal[],
-  medicalByAnimal: Record<string, MedicalRecord[]>
+  medicalByAnimal: Record<string, MedicalRecord[]>,
+  win?: Window
 ) {
-  const w = window.open("", "_blank", "width=900,height=1100");
+  const w = win ?? window.open("", "_blank", "width=900,height=1100");
   if (!w) return;
 
   const fld = (label: string, val?: string | null) =>
@@ -50,7 +55,9 @@ export function printTransferReceipt(
       return f ? `${f.icon} ${f.label}` : k;
     });
 
-    const medRows = med.length === 0
+    const medRows = !medicalByAnimal[a.id]
+      ? `<tr><td colspan="4" style="padding:6px;color:#dc2626;font-weight:700;font-size:10px;">Medical records are not available on this receipt. Do not read this as no medical history.</td></tr>`
+      : med.length === 0
       ? `<tr><td colspan="4" style="padding:6px;color:#94a3b8;font-style:italic;font-size:10px;">No medical records on file</td></tr>`
       : med.map((m) => `
         <tr>
@@ -278,7 +285,7 @@ ${animalSections}
   w.document.close();
 }
 
-export default function TransferWizard({ animals, medicalByAnimal, rescueGroups, initialGroupId, onComplete, onClose }: Props) {
+export default function TransferWizard({ animals, rescueGroups, initialGroupId, onComplete, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [groupId, setGroupId] = useState(initialGroupId || "");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -290,6 +297,7 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
   const [conditionAtTransfer, setConditionAtTransfer] = useState("");
   const [saving, setSaving] = useState(false);
   const [errMsg, setErrMsg] = useState("");
+  const [medicalByAnimal, setMedicalByAnimal] = useState<Record<string, MedicalRecord[]>>({});
   const [completedTransfer, setCompletedTransfer] = useState<Transfer | null>(null);
 
   const group = rescueGroups.find((g) => g.id === groupId) || null;
@@ -341,13 +349,20 @@ export default function TransferWizard({ animals, medicalByAnimal, rescueGroups,
     setErrMsg("");
     const user = getCurrentUser();
     try {
+      // The snapshot is permanent, so the transfer waits for a complete medical history.
+      const ids = selectedAnimals.map((a) => a.id);
+      let medical: Record<string, MedicalRecord[]>;
+      try { medical = groupMedical(ids, await fetchMedicalForAnimals(ids)); }
+      catch (e) { throw new Error(`Transfer not recorded: medical records could not be loaded (${errorMessage(e)}). Try again.`); }
+      setMedicalByAnimal(medical);
+
       const transferNumber = await genTransferReceiptNumber();
 
       // Capture full snapshots at transfer time for permanent receipt storage
       const agencySnapshot = { ...group } as Record<string, unknown>;
       const animalSnapshot = selectedAnimals.map((a) => ({
         ...a,
-        medical_records: medicalByAnimal[a.id] || [],
+        medical_records: medical[a.id],
       })) as Record<string, unknown>[];
 
       const t = await createTransfer(

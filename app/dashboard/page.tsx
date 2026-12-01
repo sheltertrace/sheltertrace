@@ -45,6 +45,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [animals, setAnimals] = useState<AnimalSummary[]>([]);
   const [animalsError, setAnimalsError] = useState(false);
+  const [medicalError, setMedicalError] = useState(false);
   const [calls, setCalls] = useState<DispatchCall[]>([]);
   const [adoptions, setAdoptions] = useState<AdoptionRecord[]>([]);
   const [medical, setMedical] = useState<MedicalRecord[]>([]);
@@ -57,11 +58,12 @@ export default function DashboardPage() {
     try {
       const [a, c, ad, m, offs, oc, lfReports] = await Promise.all([
         fetchAnimalSummaries().catch((e) => { console.error("[dashboard] animals failed:", e); return null; }),
-        fetchCalls(), fetchAdoptions(), fetchMedical(),
+        fetchCalls(), fetchAdoptions(),
+        fetchMedical().catch((e) => { console.error("[dashboard] medical failed:", e); return null; }),
         fetchOfficerFieldStatuses(), fetchTodayOnCall(),
         fetchLostFoundReports({ limit: 500 }),
       ]);
-      setAnimals(a ?? []); setAnimalsError(a === null); setCalls(c); setAdoptions(ad); setMedical(m);
+      setAnimals(a ?? []); setAnimalsError(a === null); setCalls(c); setAdoptions(ad); setMedical(m ?? []); setMedicalError(m === null);
       setOfficers(offs); setTodayOnCall(oc);
       setLostFoundStats({
         activeLost:  lfReports.filter((r) => r.type === "lost"  && r.status === "active").length,
@@ -179,6 +181,11 @@ export default function DashboardPage() {
 
   return (
     <AppShell title="Dashboard">
+      {medicalError && (
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Medical records could not be loaded. Unconfirmed vaccines and upcoming treatments are not shown — refresh to try again.
+        </div>
+      )}
       {animalsError && (
         <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
           Animal records could not be loaded. Animal counts below are not accurate — refresh to try again.
@@ -451,7 +458,7 @@ export default function DashboardPage() {
                 <Link href="/medical" style={{ fontSize: 12, color: "var(--teal)", textDecoration: "none" }}>View all →</Link>
               </div>
               {upcomingMed.length === 0 ? (
-                <div style={{ color: "var(--text-muted)", fontSize: 13, textAlign: "center", padding: "20px 0" }}>No upcoming treatments</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 13, textAlign: "center", padding: "20px 0" }}>{medicalError ? "Medical records could not be loaded" : "No upcoming treatments"}</div>
               ) : (
                 <div>
                   {upcomingMed.map((m) => (

@@ -22,7 +22,7 @@ import {
   fetchTransfersByAnimal, safeJsonArray, safeJsonObject, safeArray,
   createDepartureReceipt, fetchDepartureReceiptsByAnimal, fetchAdoptionsByAnimal,
   lookupMicrochip, fetchLicensesByAnimal, fetchIdexxEnabled, toggleAnimalNotePopup,
-  logKennelMove, fetchKennelMoves, type KennelMove, type AnimalDocument,
+  logKennelMove, fetchKennelMoves, fetchKennelCardMedical, type KennelMove, type AnimalDocument,
   fetchPeopleForAnimal, unlinkAnimalFromPerson, fetchEuthanasiaLog,
   fetchIntakeHistory, fetchRedemptions, fetchCallsForAnimal, fetchCitationsForAnimal, type UpdateOf,
 } from "@/lib/data";
@@ -39,6 +39,7 @@ import { isDepartureStatus, departureTypeLabel, buildDepartureReceiptPayload, pr
 import ReprintReceiptButton from "@/components/receipts/ReprintReceiptButton";
 import MicrochipBadge from "@/components/ui/MicrochipBadge";
 import { printTransferReceipt } from "@/components/transfers/TransferWizard";
+import { buildKennelCardMedicalHTML } from "@/lib/kennelCardMedical";
 import MedicalEditModal from "@/components/medical/MedicalEditModal";
 import dynamic from "next/dynamic";
 const CropPhotoModal = dynamic(() => import("./CropPhotoModal"), { ssr: false });
@@ -714,22 +715,25 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
     printIntakeForm(animal, { ownerPerson, finderPerson, euthanasiaLogs });
   };
 
-  const printKennelCard = () => {
+  const printKennelCard = async () => {
     const w = window.open("", "_blank", "width=820,height=1060");
-    if (!w) return;
+    if (!w) { alert("Kennel card was not printed: the print window was blocked by the browser."); return; }
+    // Read fresh at print time. A card with missing records looks complete, so a failed read prints nothing.
+    let cardMed: MedicalRecord[];
+    try { cardMed = await fetchKennelCardMedical([animal.id]); }
+    catch (e) {
+      w.close();
+      alert(`Kennel card was not printed: medical records could not be loaded. ${errorMessage(e)}`);
+      return;
+    }
     const kennel = animal.kennel || "—";
     const todayStr = new Date().toISOString().split("T")[0];
     const activeFlags = BEHAVIOR_FLAGS.filter((f) => (animal.behavior_flags || {})[f.id as string]);
-    const overdue = animalMed.filter((m) => m.next_due && m.next_due < todayStr);
-    const upcoming = animalMed.filter((m) => m.next_due && m.next_due >= todayStr);
-    const completed = animalMed.filter((m) => !m.next_due);
     const daysInCare = animal.intake_date ? Math.floor((Date.now() - new Date(animal.intake_date).getTime()) / 86400000) : 0;
     const age = displayAge(animal.age);
     const speciesIcon = animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾";
     const fld = (label: string, value: string) =>
       `<div style="margin-bottom:7px;"><div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;">${label}</div><div style="font-size:12px;font-weight:600;color:#0f172a;margin-top:1px;">${value || "—"}</div></div>`;
-    const medRow = (m: MedicalRecord) =>
-      `<tr><td style="padding:3px 6px;border:1px solid #e2e8f0;font-size:10px;">${m.type}</td><td style="padding:3px 6px;border:1px solid #e2e8f0;font-size:10px;">${m.description}</td><td style="padding:3px 6px;border:1px solid #e2e8f0;font-size:10px;">${m.next_due || m.date || "—"}</td><td style="padding:3px 6px;border:1px solid #e2e8f0;font-size:10px;">${m.vet || "—"}</td></tr>`;
     const statusColor = ({ Available: "#15803d", "Medical Hold": "#b45309", Quarantine: "#dc2626" } as Record<string, string>)[animal.status] || "#475569";
     w.document.write(`<html><head><title>Kennel Card — ${animal.name}</title>
     <style>*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;box-sizing:border-box;margin:0;padding:0;}body{background:#fff;font-family:Arial,Helvetica,sans-serif;}@media print{@page{size:letter;margin:0}}</style>
@@ -741,7 +745,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
       </div>
       ${animal.is_dangerous ? `<div style="background:#fee2e2;border:2px solid #dc2626;padding:5px 10px;font-size:11px;font-weight:700;color:#dc2626;">🚨 DANGEROUS ANIMAL — HANDLE WITH EXTREME CAUTION</div>` : ""}
       ${animal.is_cruelty_case ? `<div style="background:#fef3c7;border:2px solid #f59e0b;padding:5px 10px;font-size:11px;font-weight:700;color:#b45309;">⚠️ CRUELTY CASE — EVIDENCE HOLD — DO NOT RELEASE WITHOUT AUTHORIZATION</div>` : ""}
-      ${hasPositiveTest(animalMed) ? `<div style="background:#fee2e2;border:2px solid #dc2626;padding:5px 10px;font-size:11px;font-weight:700;color:#dc2626;print-color-adjust:exact;-webkit-print-color-adjust:exact;">⚠️ POSITIVE TEST — USE CAUTION — See test results below</div>` : ""}
+      ${hasPositiveTest(cardMed) ? `<div style="background:#fee2e2;border:2px solid #dc2626;padding:5px 10px;font-size:11px;font-weight:700;color:#dc2626;print-color-adjust:exact;-webkit-print-color-adjust:exact;">⚠️ POSITIVE TEST — USE CAUTION — See test results below</div>` : ""}
       ${popupNotes.length > 0 ? `<div style="background:#fef3c7;border:2px solid #f59e0b;padding:5px 10px;font-size:11px;font-weight:700;color:#b45309;print-color-adjust:exact;-webkit-print-color-adjust:exact;">⚠️ SEE NOTES — ${popupNotes.length} important note${popupNotes.length > 1 ? "s" : ""} flagged for this animal</div>` : ""}
       <div style="border:2px solid #0f2942;border-top:none;border-radius:0 0 6px 6px;padding:14px;margin-bottom:10px;">
         <div style="display:flex;gap:16px;align-items:flex-start;">
@@ -771,16 +775,8 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
           </div>
         </div>
       </div>
-      ${buildTestResultsSectionHTML(animalMed)}
-      <div style="border:1.5px solid #e2e8f0;border-radius:6px;overflow:hidden;">
-        <div style="background:#1e3a5f;color:#fff;padding:7px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Medical Summary · ${animalMed.length} record${animalMed.length !== 1 ? "s" : ""} on file</div>
-        <div style="padding:10px 12px;">
-          ${animalMed.length === 0 ? `<div style="color:#94a3b8;font-style:italic;font-size:11px;">No medical records on file</div>` : `
-          ${overdue.length > 0 ? `<div style="font-size:10px;font-weight:800;color:#dc2626;margin-bottom:4px;">⚠ Overdue (${overdue.length})</div><table style="width:100%;border-collapse:collapse;margin-bottom:8px;"><thead><tr style="background:#fee2e2;"><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #fca5a5;color:#991b1b;">Type</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #fca5a5;color:#991b1b;">Description</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #fca5a5;color:#991b1b;">Due</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #fca5a5;color:#991b1b;">Vet</th></tr></thead><tbody>${overdue.map(medRow).join("")}</tbody></table>` : ""}
-          ${upcoming.length > 0 ? `<div style="font-size:10px;font-weight:800;color:#0369a1;margin-bottom:4px;">Upcoming (${upcoming.length})</div><table style="width:100%;border-collapse:collapse;margin-bottom:8px;"><thead><tr style="background:#e0f2fe;"><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #bae6fd;color:#0369a1;">Type</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #bae6fd;color:#0369a1;">Description</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #bae6fd;color:#0369a1;">Due</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #bae6fd;color:#0369a1;">Vet</th></tr></thead><tbody>${upcoming.map(medRow).join("")}</tbody></table>` : ""}
-          ${completed.length > 0 ? `<div style="font-size:10px;font-weight:800;color:#15803d;margin-bottom:4px;">Completed (${completed.length})</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#dcfce7;"><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #86efac;color:#15803d;">Type</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #86efac;color:#15803d;">Description</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #86efac;color:#15803d;">Date</th><th style="padding:3px 6px;text-align:left;font-size:10px;border:1px solid #86efac;color:#15803d;">Vet</th></tr></thead><tbody>${completed.map(medRow).join("")}</tbody></table>` : ""}`}
-        </div>
-      </div>
+      ${buildTestResultsSectionHTML(cardMed)}
+      ${buildKennelCardMedicalHTML(cardMed, todayStr)}
       <div style="margin-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#94a3b8;"><span>Printed ${new Date().toLocaleString()}</span><span>ShelterTrace v1.0 · Shelter Data Systems · © ${new Date().getFullYear()}</span></div>
     </div>
     <script>window.onload=()=>window.print()</script>

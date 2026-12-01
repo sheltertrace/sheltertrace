@@ -11,6 +11,7 @@ import { useAuth, useKennels } from "@/app/providers";
 import { useRouter } from "next/navigation";
 import { getCurrentUserId, getCurrentUserName } from "@/lib/auth";
 import { errorMessage, genId, displayAge, isImported, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "@/lib/utils";
+import { buildKennelCardMedicalHTML } from "@/lib/kennelCardMedical";
 import { buildTestResultsSectionHTML, buildTestResultsBadgesHTML } from "@/lib/testResultsPrint";
 
 // All statuses that should appear on the floorplan (in shelter + fostered).
@@ -20,12 +21,6 @@ const FLOORPLAN_STATUSES = new Set([...IN_SHELTER_STATUSES, ...FOSTER_STATUSES])
 function buildKennelCardHTML(animal: Animal, kennel: string, medRecords: MedicalRecord[], popupNoteCount = 0): string {
   const todayStr = new Date().toISOString().split("T")[0];
   const activeFlags = BEHAVIOR_FLAGS.filter((f) => (animal.behavior_flags || {})[f.id as string]);
-  // Only show records that were explicitly confirmed as administered.
-  // NULL status = not yet confirmed, so exclude it just like Scheduled/Declined/Skipped.
-  const administered = medRecords.filter((m) => m.status === "Administered" || m.status === "Completed");
-  const overdue = administered.filter((m) => m.next_due && m.next_due < todayStr);
-  const upcoming = administered.filter((m) => m.next_due && m.next_due >= todayStr);
-  const completed = administered.filter((m) => !m.next_due);
   const daysInCare = animal.intake_date ? Math.floor((Date.now() - new Date(animal.intake_date).getTime()) / 86400000) : 0;
   const age = displayAge(animal.age);
   const speciesIcon = animal.species === "Dog" ? "🐕" : animal.species === "Cat" ? "🐈" : "🐾";
@@ -36,20 +31,6 @@ function buildKennelCardHTML(animal: Animal, kennel: string, medRecords: Medical
 
   const fld = (label: string, value: string) =>
     `<div style="margin-bottom:7px;"><div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;">${label}</div><div style="font-size:14px;font-weight:600;color:#0f172a;margin-top:1px;">${value || "—"}</div></div>`;
-
-  const medRow = (m: MedicalRecord, color: string, bg: string, border: string) =>
-    `<tr style="background:${bg};"><td style="padding:3px 6px;border:1px solid ${border};font-size:10px;color:${color};">${m.type}</td><td style="padding:3px 6px;border:1px solid ${border};font-size:10px;color:${color};">${m.description}</td><td style="padding:3px 6px;border:1px solid ${border};font-size:10px;color:${color};font-weight:${m.next_due ? "700" : "400"};">${m.next_due || m.date || "—"}</td><td style="padding:3px 6px;border:1px solid ${border};font-size:10px;color:${color};">${m.vet || "—"}</td></tr>`;
-
-  const medTable = (rows: MedicalRecord[], headerBg: string, headerColor: string, border: string, rowBg: string, altBg: string) =>
-    `<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;">
-      <thead><tr style="background:${headerBg};">
-        <th style="padding:3px 6px;text-align:left;color:${headerColor};font-weight:700;border:1px solid ${border};">Type</th>
-        <th style="padding:3px 6px;text-align:left;color:${headerColor};font-weight:700;border:1px solid ${border};">Description</th>
-        <th style="padding:3px 6px;text-align:left;color:${headerColor};font-weight:700;border:1px solid ${border};">Date / Due</th>
-        <th style="padding:3px 6px;text-align:left;color:${headerColor};font-weight:700;border:1px solid ${border};">Vet / Staff</th>
-      </tr></thead>
-      <tbody>${rows.map((m, i) => medRow(m, i % 2 === 0 ? "#0f172a" : "#334155", i % 2 === 0 ? rowBg : altBg, border)).join("")}</tbody>
-    </table>`;
 
   const positiveTests = medRecords.filter((m) => DIAGNOSTIC_TEST_TYPES.has(m.type) && m.test_result === "Positive");
   const alertsHtml = [
@@ -137,27 +118,7 @@ function buildKennelCardHTML(animal: Animal, kennel: string, medRecords: Medical
     <!-- Test Results -->
     ${buildTestResultsSectionHTML(medRecords)}
 
-    <!-- Medical Section -->
-    <div style="border:1.5px solid #e2e8f0;border-radius:6px;overflow:hidden;">
-      <div style="background:#1e3a5f;color:#fff;padding:7px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;display:flex;justify-content:space-between;align-items:center;">
-        <span>Medical Summary</span>
-        <span style="font-size:10px;font-weight:400;color:#93c5fd;">${administered.length} record${administered.length !== 1 ? "s" : ""} on file</span>
-      </div>
-      <div style="padding:10px 12px;">
-        ${administered.length === 0
-          ? `<div style="color:#94a3b8;font-style:italic;font-size:11px;padding:6px 0;">No administered records on file</div>`
-          : `
-          ${overdue.length > 0 ? `
-            <div style="font-size:10px;font-weight:800;color:#dc2626;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">⚠ Overdue — Action Required (${overdue.length})</div>
-            ${medTable(overdue, "#fee2e2", "#991b1b", "#fca5a5", "#fff5f5", "#fef2f2")}` : ""}
-          ${upcoming.length > 0 ? `
-            <div style="font-size:10px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Upcoming / Scheduled (${upcoming.length})</div>
-            ${medTable(upcoming, "#e0f2fe", "#0369a1", "#bae6fd", "#f0f9ff", "#e0f2fe")}` : ""}
-          ${completed.length > 0 ? `
-            <div style="font-size:10px;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Completed Treatments (${completed.length})</div>
-            ${medTable(completed, "#dcfce7", "#15803d", "#86efac", "#f0fdf4", "#dcfce7")}` : ""}`}
-      </div>
-    </div>
+    ${buildKennelCardMedicalHTML(medRecords, todayStr)}
 
     <!-- Footer -->
     <div style="margin-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#94a3b8;">
@@ -577,7 +538,7 @@ export default function KennelPage() {
     try { await printCardsFor(picks); }
     catch (e) {
       console.error("[kennels] print failed:", e);
-      setActionError(`Kennel card was not printed: ${e instanceof Error ? e.message : "could not load the animal's record"}.`);
+      setActionError(`Kennel card was not printed: ${errorMessage(e)}.`);
     }
   };
 

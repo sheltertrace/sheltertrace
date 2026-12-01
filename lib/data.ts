@@ -158,18 +158,29 @@ export async function fetchFloorplanAnimals(): Promise<FloorplanAnimal[]> {
 
 const ID_CHUNK = 100;
 
-async function fetchByAnimalIds<T>(ids: string[], page: (chunk: string[], from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+type CountedPage = PromiseLike<{ data: unknown; error: unknown; count: number | null }>;
+
+// The API caps rows per request. Reads every page and compares with the server's
+// count, so a short list is an error rather than a result that looks complete.
+async function fetchEveryRow<T>(page: (from: number, to: number) => CountedPage): Promise<T[]> {
   const PAGE = 1000;
+  const out: T[] = [];
+  for (;;) {
+    const { data, error, count } = await page(out.length, out.length + PAGE - 1);
+    if (error) throw error;
+    if (count == null) throw new Error("Could not confirm that every record loaded");
+    const rows = (data as T[]) || [];
+    out.push(...rows);
+    if (out.length >= count) return out;
+    if (rows.length === 0) throw new Error(`Only ${out.length} of ${count} records loaded`);
+  }
+}
+
+async function fetchByAnimalIds<T>(ids: string[], page: (chunk: string[], from: number, to: number) => CountedPage): Promise<T[]> {
   const out: T[] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
     const chunk = ids.slice(i, i + ID_CHUNK);
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await page(chunk, from, from + PAGE - 1);
-      if (error) throw error;
-      const rows = (data as T[]) || [];
-      out.push(...rows);
-      if (rows.length < PAGE) break;
-    }
+    out.push(...await fetchEveryRow<T>((from, to) => page(chunk, from, to)));
   }
   return out;
 }
@@ -178,7 +189,7 @@ async function fetchByAnimalIds<T>(ids: string[], page: (chunk: string[], from: 
 export async function fetchKennelCardAnimals(ids: string[]): Promise<Animal[]> {
   return fetchByAnimalIds<Animal>(ids, (chunk, from, to) => supabase
     .from("animals")
-    .select("id, name, species, breed, sex, age, weight, size, color, secondary_color, coat_type, fixed, status, sub_status, kennel, intake_date, intake_type, microchip, rabies_tag, photo_url, markings, behavior_flags, is_dangerous, is_cruelty_case, hold_type, hold_end_date, hold_adopter_info, hold_legal_info")
+    .select("id, name, species, breed, sex, age, weight, size, color, secondary_color, coat_type, fixed, status, sub_status, kennel, intake_date, intake_type, microchip, rabies_tag, photo_url, markings, behavior_flags, is_dangerous, is_cruelty_case, hold_type, hold_end_date, hold_adopter_info, hold_legal_info", { count: "exact" })
     .in("id", chunk).order("id").range(from, to));
 }
 
@@ -187,7 +198,7 @@ export type RabiesRecord = Pick<MedicalRecord, "animal_id" | "type" | "descripti
 export async function fetchRabiesRecords(animalIds: string[]): Promise<RabiesRecord[]> {
   return fetchByAnimalIds<RabiesRecord>(animalIds, (chunk, from, to) => supabase
     .from("medical_records")
-    .select("animal_id, type, description, next_due")
+    .select("animal_id, type, description, next_due", { count: "exact" })
     .eq("type", "Vaccination").ilike("description", "%rabies%")
     .in("animal_id", chunk).order("id").range(from, to));
 }
@@ -195,7 +206,7 @@ export async function fetchRabiesRecords(animalIds: string[]): Promise<RabiesRec
 export async function fetchKennelCardMedical(animalIds: string[]): Promise<MedicalRecord[]> {
   return fetchByAnimalIds<MedicalRecord>(animalIds, (chunk, from, to) => supabase
     .from("medical_records")
-    .select("animal_id, type, description, date, next_due, vet, status, test_result, tested_by")
+    .select("animal_id, type, description, date, next_due, vet, status, test_result, tested_by", { count: "exact" })
     .in("animal_id", chunk).order("date", { ascending: false }).order("id").range(from, to));
 }
 
@@ -210,23 +221,19 @@ export interface ClinicVisitRecord extends Animal {
 export async function fetchClinicVisits(date?: string): Promise<ClinicVisitRecord[]> {
   const targetDate = date || new Date().toISOString().split("T")[0];
 
-  const [animalsRes, medRes] = await Promise.all([
-    supabase
-      .from("animals")
-      .select("*")
-      .eq("intake_type", "Clinic")
-      .eq("intake_date", targetDate)
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("medical_records")
-      .select("*")
-      .order("created_at", { ascending: true }),
-  ]);
+  const animalsRes = await supabase
+    .from("animals")
+    .select("*")
+    .eq("intake_type", "Clinic")
+    .eq("intake_date", targetDate)
+    .order("created_at", { ascending: true });
+  if (animalsRes.error) throw animalsRes.error;
 
   const animals = (animalsRes.data as Animal[] | null) ?? [];
   if (animals.length === 0) return [];
 
-  const allMed = (medRes.data as MedicalRecord[] | null) ?? [];
+  const allMed = (await fetchMedicalForAnimals(animals.map((a) => a.id)))
+    .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
 
   // Fetch owner links
   const animalIds = animals.map((a) => a.id);
@@ -483,10 +490,17 @@ export async function uploadPersonPhotoIdFromBlob(personId: string, blob: Blob, 
 
 // ── Medical Records ──────────────────────────────────────────────────────────
 export async function fetchMedical(animalId?: string): Promise<MedicalRecord[]> {
-  let query = supabase.from("medical_records").select("*").order("date", { ascending: false });
-  if (animalId) query = query.eq("animal_id", animalId);
-  const { data } = await query;
-  return (data as MedicalRecord[]) || [];
+  return fetchEveryRow<MedicalRecord>((from, to) => {
+    let query = supabase.from("medical_records").select("*", { count: "exact" });
+    if (animalId) query = query.eq("animal_id", animalId);
+    return query.order("date", { ascending: false }).order("id").range(from, to);
+  });
+}
+
+export async function fetchMedicalForAnimals(animalIds: string[]): Promise<MedicalRecord[]> {
+  return fetchByAnimalIds<MedicalRecord>(animalIds, (chunk, from, to) => supabase
+    .from("medical_records").select("*", { count: "exact" })
+    .in("animal_id", chunk).order("date", { ascending: false }).order("id").range(from, to));
 }
 
 export async function createMedical(record: Partial<MedicalRecord>): Promise<MedicalRecord> {
@@ -3023,14 +3037,11 @@ export async function saveIdexxConfig(config: IdexxConfig): Promise<void> {
 }
 
 export async function fetchIdexxOrders(): Promise<MedicalRecord[]> {
-  try {
-    const { data } = await supabase
-      .from("medical_records")
-      .select("*")
-      .not("idexx_order_id", "is", null)
-      .order("idexx_ordered_at", { ascending: false });
-    return (data || []) as MedicalRecord[];
-  } catch { return []; }
+  return fetchEveryRow<MedicalRecord>((from, to) => supabase
+    .from("medical_records")
+    .select("*", { count: "exact" })
+    .not("idexx_order_id", "is", null)
+    .order("idexx_ordered_at", { ascending: false }).order("id").range(from, to));
 }
 
 

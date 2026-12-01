@@ -4,12 +4,12 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
 import {
   fetchRescueGroups, createRescueGroup, updateRescueGroup, deleteRescueGroup,
-  fetchTransfers, fetchAnimals, fetchMedical,
+  fetchTransfers, fetchAnimals, fetchMedicalForAnimals,
   safeArray, safeAnimalNames,
 } from "@/lib/data";
-import type { RescueGroup, Transfer, Animal, MedicalRecord } from "@/lib/types";
-import { formatDate, today } from "@/lib/utils";
-import TransferWizard, { printTransferReceipt } from "@/components/transfers/TransferWizard";
+import type { RescueGroup, Transfer, Animal } from "@/lib/types";
+import { errorMessage, formatDate, today } from "@/lib/utils";
+import TransferWizard, { groupMedical, printTransferReceipt } from "@/components/transfers/TransferWizard";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
 
@@ -28,7 +28,7 @@ export default function TransfersPage() {
   const [groups, setGroups] = useState<RescueGroup[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [animals, setAnimals] = useState<Animal[]>([]);
-  const [medicalByAnimal, setMedicalByAnimal] = useState<Record<string, MedicalRecord[]>>({});
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
 
   // Group form
@@ -52,15 +52,8 @@ export default function TransfersPage() {
       setGroups(g);
       setTransfers(t);
       setAnimals(a);
-      // Build medical index for transfer sheet printing
-      const allMed = await fetchMedical();
-      const byAnimal: Record<string, MedicalRecord[]> = {};
-      allMed.forEach((m) => {
-        if (!byAnimal[m.animal_id]) byAnimal[m.animal_id] = [];
-        byAnimal[m.animal_id].push(m);
-      });
-      setMedicalByAnimal(byAnimal);
-    } catch { } finally { setLoading(false); }
+      setLoadError("");
+    } catch (e) { setLoadError(errorMessage(e)); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -119,11 +112,20 @@ export default function TransfersPage() {
     setShowWizard(false);
   };
 
-  const handlePrintTransfer = (t: Transfer) => {
+  const handlePrintTransfer = async (t: Transfer) => {
     const group = groups.find((g) => g.id === t.rescue_group_id);
     const tAnimals = animals.filter((a) => safeArray(t.animal_ids).includes(a.id));
     if (!group) { alert("Rescue group not found"); return; }
-    printTransferReceipt(t, group, tAnimals, medicalByAnimal);
+    if (tAnimals.length === 0) { alert("Receipt was not printed: none of this transfer's animals could be loaded."); return; }
+    const w = window.open("", "_blank", "width=900,height=1100");
+    if (!w) { alert("Receipt was not printed: the print window was blocked by the browser."); return; }
+    try {
+      const ids = tAnimals.map((a) => a.id);
+      printTransferReceipt(t, group, tAnimals, groupMedical(ids, await fetchMedicalForAnimals(ids)), w);
+    } catch (e) {
+      w.close();
+      alert(`Receipt was not printed: medical records could not be loaded. ${errorMessage(e)}`);
+    }
   };
 
   const gf = (label: string, field: keyof RescueGroup, type = "text", opts?: string[]) => (
@@ -153,6 +155,11 @@ export default function TransfersPage() {
         </div>
       }
     >
+      {loadError && (
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Transfers and animals could not be loaded: {loadError}. The lists below are not complete — reload to try again.
+        </div>
+      )}
       {/* Tabs */}
       <div style={{ display: "flex", gap: 0, borderBottom: "2px solid var(--border)", marginBottom: 16 }}>
         {(["groups", "history"] as const).map((t) => (
@@ -335,7 +342,6 @@ export default function TransfersPage() {
       {showWizard && (
         <TransferWizard
           animals={animals}
-          medicalByAnimal={medicalByAnimal}
           rescueGroups={groups}
           initialGroupId={wizardGroup || undefined}
           onComplete={handleTransferComplete}

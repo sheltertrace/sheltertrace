@@ -6,7 +6,7 @@ import { fetchMedical, fetchAnimals, createMedical, updateMedical, deleteMedical
 import type { MedicalRecord, Animal } from "@/lib/types";
 import { MEDICAL_TYPES, MEDICAL_DESC_MAP } from "@/lib/constants";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { formatDate, today } from "@/lib/utils";
+import { errorMessage, formatDate, today } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import MedicalEditModal from "@/components/medical/MedicalEditModal";
 import DateInput from "@/components/ui/DateInput";
@@ -35,12 +35,15 @@ export default function MedicalPage() {
   const [medNextDue, setMedNextDue] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const [loadError, setLoadError] = useState("");
+
   const load = useCallback(async () => {
+    setLoadError("");
     try {
       const [m, a] = await Promise.all([fetchMedical(), fetchAnimals()]);
       setMedical(m);
       setAnimals(a);
-    } catch { } finally { setLoading(false); }
+    } catch (e) { setLoadError(errorMessage(e)); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -89,6 +92,11 @@ export default function MedicalPage() {
 
   return (
     <AppShell title="Medical Records" action={<button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Medical Record</button>}>
+      {loadError && (
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Medical records could not be loaded: {loadError}. Do not read this page as no records — reload to try again.
+        </div>
+      )}
       {/* Alerts */}
       {overdueCount > 0 && (
         <div style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--d-danger-fg, #dc2626)", fontWeight: 600 }}>
@@ -122,7 +130,7 @@ export default function MedicalPage() {
               {loading ? (
                 <tr><td colSpan={6} className="empty-state">Loading…</td></tr>
               ) : paged.length === 0 ? (
-                <tr><td colSpan={6} className="empty-state">No medical records</td></tr>
+                <tr><td colSpan={6} className="empty-state">{loadError ? "Medical records could not be loaded" : "No medical records"}</td></tr>
               ) : paged.map((m) => {
                 const isOverdue = m.next_due && new Date(m.next_due) < new Date();
                 const isDueSoon = m.next_due && !isOverdue && (new Date(m.next_due).getTime() - Date.now()) / 86400000 <= 7;

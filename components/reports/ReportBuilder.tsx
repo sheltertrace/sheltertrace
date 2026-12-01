@@ -23,6 +23,7 @@ export default function ReportBuilder({ config }: { config: ReportConfig }) {
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [fieldsOpen, setFieldsOpen] = useState(false);
@@ -50,6 +51,7 @@ export default function ReportBuilder({ config }: { config: ReportConfig }) {
 
   const handleGenerate = async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const data = await config.fetchData(dateFrom, dateTo, filterValues);
       setRows(data);
@@ -57,7 +59,8 @@ export default function ReportBuilder({ config }: { config: ReportConfig }) {
     } catch (e) {
       console.error("[ReportBuilder] fetchData error:", e);
       setRows([]);
-      setGenerated(true);
+      setGenerated(false);
+      setLoadError((e as { message?: string })?.message || "unknown error");
     } finally {
       setLoading(false);
     }
@@ -227,6 +230,11 @@ tr.summary-row td { background: #f0fdf4; font-weight: 700; border-top: 2px solid
         {loading ? "Generating…" : "Generate Report"}
       </button>
 
+      {loadError && (
+        <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Report was not generated because its records could not be loaded: {loadError}
+        </div>
+      )}
       {generated && (
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>

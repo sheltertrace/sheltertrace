@@ -1,5 +1,6 @@
 "use client";
 import { supabase } from "./supabase";
+import { fetchMedical } from "./data";
 import type { Animal, MedicalRecord } from "./types";
 import type { PlatformCustomer } from "./superAdminTypes";
 
@@ -80,8 +81,7 @@ export async function fetchShelterAnimal(id: string): Promise<Animal | null> {
 // ── Medical Records (read/write to main medical_records table) ───────────────
 
 export async function fetchShelterAnimalMedical(animalId: string): Promise<MedicalRecord[]> {
-  const { data } = await supabase.from("medical_records").select("*").eq("animal_id", animalId).order("date", { ascending: false });
-  return (data || []) as MedicalRecord[];
+  return fetchMedical(animalId);
 }
 
 export async function addShelterAnimalMedical(record: Partial<MedicalRecord>): Promise<MedicalRecord> {

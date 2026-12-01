@@ -3,9 +3,9 @@ import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import AppShell from "@/components/layout/AppShell";
-import { fetchClinicVisits, updateAnimal, fetchPeople, fetchMedical, type ClinicVisitRecord } from "@/lib/data";
+import { fetchClinicVisits, updateAnimal, fetchPeople, fetchMedicalForAnimals, type ClinicVisitRecord } from "@/lib/data";
 import type { Person, MedicalRecord } from "@/lib/types";
-import { today, formatDate, displayAge } from "@/lib/utils";
+import { errorMessage, today, formatDate, displayAge } from "@/lib/utils";
 import { AGENCY_NAME } from "@/lib/shelterInfo";
 import { printVisitSummary as printVisitDoc } from "@/lib/visitSummaryPrint";
 import ClinicWizard from "@/components/clinic/ClinicWizard";
@@ -196,7 +196,10 @@ export default function ClinicPage() {
   const [pastPage, setPastPage] = useState(0);
   const [pastDetail, setPastDetail] = useState<ClinicVisitRecord | null>(null);
 
+  const [loadError, setLoadError] = useState("");
+
   const load = useCallback(async () => {
+    setLoadError("");
     const [v, p] = await Promise.all([
       fetchClinicVisits(date),
       people.length === 0 ? fetchPeople() : Promise.resolve(people),
@@ -206,7 +209,7 @@ export default function ClinicPage() {
     setLoading(false);
   }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setLoading(true); load(); }, [load]);
+  useEffect(() => { setLoading(true); load().catch((e) => { setLoadError(errorMessage(e)); setVisits([]); setLoading(false); }); }, [load]);
 
   // Load past visits when tab changes
   useEffect(() => {
@@ -223,11 +226,11 @@ export default function ClinicPage() {
         }
         return allDates;
       })(),
-      fetchMedical(),
-    ]).then(([pv, med]) => {
+    ]).then(async ([pv]) => {
+      const med = await fetchMedicalForAnimals([...new Set(pv.map((v) => v.id))]);
       setPastVisits(pv);
       setPastMedical(med);
-    }).finally(() => setPastLoading(false));
+    }).catch((e) => setLoadError(errorMessage(e))).finally(() => setPastLoading(false));
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pastFiltered = useMemo(() => {
@@ -296,6 +299,11 @@ export default function ClinicPage() {
     >
       <div style={{ padding: "24px", maxWidth: 960, margin: "0 auto" }}>
 
+        {loadError && (
+          <div role="alert" style={{ background: "var(--d-danger-bg, #fee2e2)", border: "1px solid var(--d-danger-edge, #dc2626)", color: "var(--d-danger-fg, #991b1b)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontWeight: 600, fontSize: 13 }}>
+          Clinic records could not be loaded: {loadError}. Do not read this page as no visits or services — reload to try again.
+        </div>
+        )}
         {/* Tabs */}
         <div style={{ display: "flex", gap: 0, borderBottom: "2px solid var(--border)", marginBottom: 16 }}>
           {([["queue", "💉 Today's Queue"], ["past", "🗂️ Past Visits"]] as const).map(([id, label]) => (
