@@ -183,6 +183,7 @@ export default function VolunteersPage() {
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0, flexWrap: "wrap" }}>
           <button className="btn btn-primary btn-sm" onClick={() => setShowAddVolunteer(true)}>+ Add Volunteer</button>
+          <Link href="/volunteers/roster" className="btn btn-secondary btn-sm">🖨 Printable Roster</Link>
           <Link href="/volunteers/forms" className="btn btn-secondary btn-sm">📋 Volunteer Forms</Link>
           <Link href="/volunteer-clock" target="_blank" className="btn btn-secondary btn-sm">Open Kiosk →</Link>
           <Link href="/volunteer" target="_blank" className="btn btn-secondary btn-sm">Volunteer Portal →</Link>
@@ -285,7 +286,10 @@ export default function VolunteersPage() {
             <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
               {volunteers.filter((v) => v.role === "Volunteer").length} active · {volunteers.filter((v) => v.role !== "Volunteer").length} inactive
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={() => setShowEmail(true)}>📧 Mass Email</button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <Link href="/volunteers/roster" className="btn btn-secondary btn-sm">🖨 Printable Roster</Link>
+              <button className="btn btn-secondary btn-sm" onClick={() => setShowEmail(true)}>📧 Mass Email</button>
+            </div>
           </div>
           <div className="card" style={{ padding: 0, overflow: "hidden" }}>
             <table className="data-table">
@@ -724,6 +728,8 @@ export default function VolunteersPage() {
                 dob: app.dob,
                 sex: app.sex,
                 role: "Volunteer",
+                emergency_contact_name: app.emergency_contact_name,
+                emergency_contact_phone: app.emergency_contact_phone,
                 pid,
               });
               personId = newPerson.id;

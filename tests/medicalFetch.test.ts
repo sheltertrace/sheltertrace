@@ -84,7 +84,7 @@ describe("kennel card medical section", () => {
 describe("consumers do not hide a failed load", () => {
   const src = (f: string) => readFileSync(f, "utf8");
   it("both cards read per animal and close the window on failure", () => {
-    const s = src("components/animals/AnimalDetail.tsx");
+    const s = src("components/animals/AnimalDetail.tsx").replace(/\r\n/g, "\n");
     const card = s.slice(s.indexOf("const printKennelCard"), s.indexOf("return (\n", s.indexOf("const printKennelCard")));
     expect(card).toContain("fetchKennelCardMedical([animal.id])");
     expect(card.indexOf("w.close()")).toBeGreaterThan(-1);

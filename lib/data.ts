@@ -4,6 +4,7 @@ import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, Ad
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
 import { hasRole } from "./roles";
+import { ACTIVE_VOLUNTEER_ROLE, INACTIVE_VOLUNTEER_ROLE, type RosterPerson } from "./volunteerRoster";
 import { keepUnsavedMove, keepUnsavedNote, type KennelMoveRow, type NoteRow } from "./unsavedNotes";
 import { errorMessage, genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
 import { IS_DEMO, getDemoSessionId } from "./demo";
@@ -2249,6 +2250,30 @@ export async function fetchVolunteerAnnouncements(): Promise<string> {
 
 export async function saveVolunteerAnnouncements(text: string): Promise<void> {
   await supabase.from("shelter_config").upsert({ id: 5, config_data: { text }, updated_at: new Date().toISOString() });
+}
+
+// ── Volunteer Roster ──────────────────────────────────────────────────────────
+/**
+ * Everyone marked Volunteer or Volunteer (Inactive) in people, and the ids of
+ * those with a Volunteer Agreement & Release form linked to them. Complete or
+ * it throws: a failed read must never print as an empty roster.
+ */
+export async function fetchVolunteerRoster(): Promise<{ people: RosterPerson[]; releaseOnFile: Set<string> }> {
+  const [people, forms] = await Promise.all([
+    fetchEveryRow<RosterPerson>((from, to) => supabase
+      .from("people")
+      .select("id, first_name, last_name, phone, email, emergency_contact_name, emergency_contact_phone, date_added, role", { count: "exact" })
+      .in("role", [ACTIVE_VOLUNTEER_ROLE, INACTIVE_VOLUNTEER_ROLE])
+      .order("id").range(from, to)),
+    fetchEveryRow<{ linked_person_id: string | null; linked_person_ids: string[] | null }>((from, to) => supabase
+      .from("forms")
+      .select("linked_person_id, linked_person_ids", { count: "exact" })
+      .eq("form_type", "volunteer_agreement")
+      .order("id").range(from, to)),
+  ]);
+  const releaseOnFile = new Set<string>();
+  for (const f of forms) for (const id of [f.linked_person_id, ...(f.linked_person_ids || [])]) if (id) releaseOnFile.add(id);
+  return { people, releaseOnFile };
 }
 
 // ── Volunteer Applications ────────────────────────────────────────────────────

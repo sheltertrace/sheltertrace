@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth, useTheme } from "@/app/providers";
 import { hasPermission } from "@/lib/auth";
+import { canManageVolunteers } from "@/lib/volunteerRoster";
 import { fetchUnreadCount } from "@/lib/messages";
 import { countNewCitizenReports, countNewWitnessStatements } from "@/lib/data";
 import { IS_DEMO, resetDemoData } from "@/lib/demo";
@@ -15,6 +16,8 @@ interface NavItem {
   label: string;
   perm: string;
   icon: string;
+  /** Also requires an allowed role, whatever the permissions say. */
+  gate?: (user: { role?: string | null } | null) => boolean;
 }
 
 interface NavGroup {
@@ -64,7 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/lost-found-admin",  label: "Lost & Found",  perm: "animals",   icon: "🔎" },
       { href: "/pet-licenses",      label: "Pet Licenses",  perm: "animals",   icon: "🪪" },
       { href: "/forms",      label: "Forms",      perm: "dispatch",   icon: "📝" },
-      { href: "/volunteers", label: "Volunteers", perm: "volunteers", icon: "🙋" },
+      { href: "/volunteers", label: "Volunteers", perm: "volunteers", icon: "🙋", gate: canManageVolunteers },
       { href: "/reports",    label: "Reports",    perm: "reports",    icon: "📊" },
       { href: "/admin",           label: "Admin",              perm: "admin",      icon: "⚙️" },
       { href: "/admin/medications", label: "Medication Library",  perm: "medical",    icon: "💊" },
@@ -152,6 +155,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   }
 
   function canSee(item: NavItem): boolean {
+    if (item.gate && !item.gate(user)) return false;
     if (isDemoUser) {
       const result = demoPerm(item.perm);
       console.log("[sidebar] canSee (demo)", item.href, item.perm, "→", result);
