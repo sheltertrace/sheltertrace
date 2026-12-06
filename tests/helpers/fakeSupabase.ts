@@ -4,12 +4,26 @@
 // shape) — real behavior, not a call-recording mock, so tests exercise actual
 // rate-limit counting, lockout thresholds, etc. rather than just "was called".
 type Row = Record<string, unknown>;
+type Result = { data: unknown; count: number | null; error: { message: string } | null };
 
 function genId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; error: null }> {
+const escapeRe = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, (m) => "\\" + m);
+
+// Postgres ILIKE: % and _ are wildcards, a backslash escapes the next character, case-insensitive.
+function ilikeMatches(value: string, pattern: string): boolean {
+  let re = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\" && i + 1 < pattern.length) { re += escapeRe(pattern[++i]); continue; }
+    re += c === "%" ? ".*" : c === "_" ? "." : escapeRe(c);
+  }
+  return new RegExp(`^${re}$`, "is").test(value);
+}
+
+class FakeQuery implements PromiseLike<Result> {
   private filters: Array<(r: Row) => boolean> = [];
   private countMode = false;
   private headMode = false;
@@ -19,7 +33,7 @@ class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; er
   private single: boolean | null = null;
   private op: { kind: "insert"; value: Row } | { kind: "update"; value: Row } | null = null;
 
-  constructor(private rows: Row[]) {}
+  constructor(private rows: Row[], private failure: string | null) {}
 
   select(_cols?: string, opts?: { count?: string; head?: boolean }) {
     if (opts?.count) this.countMode = true;
@@ -27,7 +41,7 @@ class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; er
     return this;
   }
   eq(col: string, val: unknown) { this.filters.push((r) => r[col] === val); return this; }
-  ilike(col: string, val: unknown) { this.filters.push((r) => typeof r[col] === "string" && (r[col] as string).toLowerCase() === String(val).toLowerCase()); return this; }
+  ilike(col: string, val: unknown) { this.filters.push((r) => typeof r[col] === "string" && ilikeMatches(r[col] as string, String(val))); return this; }
   is(col: string, val: null) { this.filters.push((r) => (r[col] ?? null) === val); return this; }
   gt(col: string, val: string) { this.filters.push((r) => !!r[col] && new Date(r[col] as string) > new Date(val)); return this; }
   gte(col: string, val: string) { this.filters.push((r) => !!r[col] && new Date(r[col] as string) >= new Date(val)); return this; }
@@ -41,7 +55,8 @@ class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; er
     return this.rows.filter((r) => this.filters.every((f) => f(r)));
   }
 
-  private run(): { data: unknown; count: number | null; error: null } {
+  private run(): Result {
+    if (this.failure) return { data: null, count: null, error: { message: this.failure } };
     if (this.op?.kind === "insert") {
       const row: Row = { id: genId(), created_at: new Date().toISOString(), attempts: 0, ...this.op.value };
       this.rows.push(row);
@@ -68,8 +83,8 @@ class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; er
     return { data: result, count: this.countMode ? count : null, error: null };
   }
 
-  then<TResult1 = { data: unknown; count: number | null; error: null }, TResult2 = never>(
-    onfulfilled?: ((value: { data: unknown; count: number | null; error: null }) => TResult1 | PromiseLike<TResult1>) | null,
+  then<TResult1 = Result, TResult2 = never>(
+    onfulfilled?: ((value: Result) => TResult1 | PromiseLike<TResult1>) | null,
   ): PromiseLike<TResult1 | TResult2> {
     return Promise.resolve(this.run()).then(onfulfilled);
   }
@@ -77,6 +92,8 @@ class FakeQuery implements PromiseLike<{ data: unknown; count: number | null; er
 
 export class FakeSupabase {
   tables = new Map<string, Row[]>();
+  /** Tables whose every query returns this error, as a real permission or network failure would. */
+  failing = new Map<string, string>();
 
   seed(table: string, rows: Row[]) {
     this.tables.set(table, rows.map((r) => ({ ...r })));
@@ -86,6 +103,6 @@ export class FakeSupabase {
   }
   from(table: string) {
     if (!this.tables.has(table)) this.tables.set(table, []);
-    return new FakeQuery(this.tables.get(table)!);
+    return new FakeQuery(this.tables.get(table)!, this.failing.get(table) ?? null);
   }
 }

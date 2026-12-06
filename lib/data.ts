@@ -2121,12 +2121,6 @@ export async function addManualSession(payload: {
   return data as import("./types").VolunteerLog;
 }
 
-// Keep the old function as a thin wrapper for non-kiosk callers
-export async function fetchPersonByPid(rawInput: string): Promise<import("./types").Person | null> {
-  const { person } = await lookupPersonForKiosk(rawInput);
-  return person;
-}
-
 // ── Animal search ─────────────────────────────────────────────────────────────
 export async function searchAnimals(q: string): Promise<Animal[]> {
   if (!q.trim()) return [];

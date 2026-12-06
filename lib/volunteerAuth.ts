@@ -75,89 +75,127 @@ function toSafeVolunteer(row: Record<string, unknown>): VolunteerSafe {
   };
 }
 
+/**
+ * The database or email provider could not be reached or refused the request.
+ * Never swallowed: the route turns it into a visible "try again" error.
+ */
+export class VolunteerAuthUnavailable extends Error {}
+
+type DbResult<T> = { data: T; error: { message: string } | null; count?: number | null };
+function checked<T>(res: DbResult<T>, what: string): DbResult<T> {
+  if (res.error) throw new VolunteerAuthUnavailable(`${what}: ${res.error.message}`);
+  return res;
+}
+
+// ilike treats % and _ as wildcards; a typed address must match itself only.
+function exactIlike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 async function findVolunteerByEmail(db: SupabaseClient, email: string): Promise<Record<string, unknown> | null> {
   // Matches by email alone — fine while there is exactly one shelter customer;
   // revisit (scope by platform_customer_id too) before a second one ever has volunteers.
-  const { data } = await db.from("volunteers").select("*").ilike("email", email).limit(1).maybeSingle();
+  const { data } = checked(await db.from("volunteers").select("*").ilike("email", exactIlike(email)).limit(1).maybeSingle(), "volunteer lookup");
   return (data as Record<string, unknown>) ?? null;
 }
 
-async function sendVolunteerCodeEmail(email: string, code: string): Promise<void> {
+/** True only when the provider accepted the message. */
+async function sendVolunteerEmail(email: string, subject: string, html: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) { console.error("[volunteerAuth] RESEND_API_KEY not configured — could not send login code"); return; }
+  if (!apiKey) { console.error("[volunteerAuth] RESEND_API_KEY not configured — email not sent"); return false; }
   try {
     const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
-      from: `${AGENCY_NAME} Volunteers <noreply@resend.dev>`,
-      to: [email],
-      subject: `Your sign-in code: ${code}`,
-      html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;line-height:1.6">
-        <p>Your ${AGENCY_NAME} volunteer sign-in code is:</p>
-        <p style="font-size:32px;font-weight:800;letter-spacing:4px;margin:16px 0">${code}</p>
-        <p style="color:#64748b;font-size:13px">This code expires in 10 minutes. If you didn't request this, you can ignore this email.</p>
-      </div>`,
-    });
-    if (error) console.error("[volunteerAuth] Resend error:", error.message);
+    const { error } = await resend.emails.send({ from: `${AGENCY_NAME} Volunteers <noreply@resend.dev>`, to: [email], subject, html });
+    if (error) { console.error("[volunteerAuth] Resend error:", error.message); return false; }
+    return true;
   } catch (e) {
     console.error("[volunteerAuth] send failed:", e);
+    return false;
   }
 }
 
-export interface RequestCodeResult { ok: boolean; error?: "rate_limited"; retry_after_seconds?: number }
+const emailBody = (inner: string) => `<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;line-height:1.6">${inner}</div>`;
+
+const codeEmail = (code: string) => emailBody(`
+  <p>Your ${AGENCY_NAME} volunteer sign-in code is:</p>
+  <p style="font-size:32px;font-weight:800;letter-spacing:4px;margin:16px 0">${code}</p>
+  <p style="color:#64748b;font-size:13px">This code expires in 10 minutes. If you didn't request this, you can ignore this email.</p>`);
+
+const inactiveEmail = () => emailBody(`
+  <p>Someone asked to sign in to the ${AGENCY_NAME} volunteer portal with this email address.</p>
+  <p><strong>Your volunteer account is currently inactive</strong>, so no sign-in code was sent.
+     Please contact the volunteer coordinator to have it reactivated.</p>
+  <p style="color:#64748b;font-size:13px">If you didn't request this, you can ignore this email.</p>`);
+
+export interface RequestCodeResult { ok: boolean; error?: "rate_limited" | "email_failed"; retry_after_seconds?: number }
 
 /**
- * Always resolves to {ok:true} unless the caller itself is being rate-limited —
- * it never reveals whether `email` belongs to a real volunteer, whether they're
- * approved, or anything else about them.
+ * The response never says whether `email` belongs to a volunteer. A real,
+ * active or pending volunteer gets a code; an inactive one gets an email
+ * saying the account is inactive (only the address owner learns that); any
+ * other address gets nothing. Every request counts toward the rate limits.
+ *
+ * Errors are not hidden: a database failure throws VolunteerAuthUnavailable,
+ * and an email the provider refused returns email_failed.
  */
 export async function requestVolunteerCode(db: SupabaseClient, emailRaw: string, ip: string): Promise<RequestCodeResult> {
   const email = emailRaw.trim().toLowerCase();
   const windowStart = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
 
-  const [{ count: emailCount }, { count: ipCount }] = await Promise.all([
+  const [byEmail, byIp] = await Promise.all([
     db.from("volunteer_login_codes").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", windowStart),
     db.from("volunteer_login_codes").select("id", { count: "exact", head: true }).eq("request_ip", ip).gte("created_at", windowStart),
   ]);
+  const emailCount = checked(byEmail as DbResult<unknown>, "rate limit (email)").count;
+  const ipCount = checked(byIp as DbResult<unknown>, "rate limit (ip)").count;
   if ((emailCount ?? 0) >= MAX_REQUESTS_PER_EMAIL || (ipCount ?? 0) >= MAX_REQUESTS_PER_IP) {
     return { ok: false, error: "rate_limited", retry_after_seconds: RATE_WINDOW_MS / 1000 };
   }
 
   const volunteer = await findVolunteerByEmail(db, email);
-  if (!volunteer || volunteer.status === "rejected" || volunteer.status === "inactive") {
+  if (!volunteer || volunteer.status === "rejected") {
     equalizeTiming();
     return { ok: true };
   }
 
+  if (volunteer.status === "inactive") {
+    // A consumed row: it can never be redeemed, but it counts toward the rate limits.
+    checked(await db.from("volunteer_login_codes").insert({
+      email, code_hash: "inactive-notice", salt: "", expires_at: new Date().toISOString(),
+      consumed_at: new Date().toISOString(), request_ip: ip,
+    }), "record inactive notice");
+    return (await sendVolunteerEmail(email, `${AGENCY_NAME} volunteer sign-in`, inactiveEmail())) ? { ok: true } : { ok: false, error: "email_failed" };
+  }
+
   // A currently-locked code for this email blocks issuing a new one — otherwise
   // asking for a fresh code would trivially reset a lockout's guess counter.
-  const { data: liveRows } = await db.from("volunteer_login_codes")
+  const { data: liveRows } = checked(await db.from("volunteer_login_codes")
     .select("locked_until").eq("email", email).is("consumed_at", null).gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false }).limit(1);
-  const live = liveRows?.[0] as { locked_until: string | null } | undefined;
+    .order("created_at", { ascending: false }).limit(1), "live code lookup");
+  const live = (liveRows as { locked_until: string | null }[] | null)?.[0];
   if (live?.locked_until && new Date(live.locked_until) > new Date()) {
     return { ok: true };
   }
 
   // A fresh code supersedes any other still-live one for this email.
-  await db.from("volunteer_login_codes")
+  checked(await db.from("volunteer_login_codes")
     .update({ consumed_at: new Date().toISOString() })
-    .eq("email", email).is("consumed_at", null).gt("expires_at", new Date().toISOString());
+    .eq("email", email).is("consumed_at", null).gt("expires_at", new Date().toISOString()), "supersede old code");
 
   const code = randomSixDigitCode();
   const salt = randomBytes(16).toString("hex");
-  await db.from("volunteer_login_codes").insert({
+  checked(await db.from("volunteer_login_codes").insert({
     email, code_hash: hashCode(code, salt), salt,
     expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
     request_ip: ip,
-  });
+  }), "store code");
 
-  await sendVolunteerCodeEmail(email, code);
-  return { ok: true };
+  return (await sendVolunteerEmail(email, `Your sign-in code: ${code}`, codeEmail(code))) ? { ok: true } : { ok: false, error: "email_failed" };
 }
 
 export interface VerifyCodeResult {
   ok: boolean;
-  error?: "invalid" | "locked" | "expired";
+  error?: "invalid" | "locked" | "expired" | "inactive";
   retry_after_seconds?: number;
   cookieToken?: string;
   volunteer?: VolunteerSafe;
@@ -167,10 +205,10 @@ export async function verifyVolunteerCode(db: SupabaseClient, emailRaw: string, 
   const email = emailRaw.trim().toLowerCase();
   const code = codeRaw.trim();
 
-  const { data: rows } = await db.from("volunteer_login_codes").select("*")
+  const { data: rows } = checked(await db.from("volunteer_login_codes").select("*")
     .eq("email", email).is("consumed_at", null)
-    .order("created_at", { ascending: false }).limit(1);
-  const row = rows?.[0] as Record<string, unknown> | undefined;
+    .order("created_at", { ascending: false }).limit(1), "code lookup");
+  const row = (rows as Record<string, unknown>[] | null)?.[0];
   if (!row) { equalizeTiming(); return { ok: false, error: "invalid" }; }
 
   if (row.locked_until && new Date(row.locked_until as string) > new Date()) {
@@ -183,41 +221,45 @@ export async function verifyVolunteerCode(db: SupabaseClient, emailRaw: string, 
     const locked_until = attempts >= 10 ? new Date(Date.now() + LOCK_AFTER_10_MS).toISOString()
       : attempts >= 5 ? new Date(Date.now() + LOCK_AFTER_5_MS).toISOString()
       : null;
-    await db.from("volunteer_login_codes").update({ attempts, locked_until }).eq("id", row.id as string);
-    return { ok: false, error: "invalid" };
+    checked(await db.from("volunteer_login_codes").update({ attempts, locked_until }).eq("id", row.id as string), "record attempt");
+    return locked_until
+      ? { ok: false, error: "locked", retry_after_seconds: Math.ceil((new Date(locked_until).getTime() - Date.now()) / 1000) }
+      : { ok: false, error: "invalid" };
   }
 
-  await db.from("volunteer_login_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id as string);
+  checked(await db.from("volunteer_login_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id as string), "consume code");
 
   const volunteer = await findVolunteerByEmail(db, email);
-  if (!volunteer) return { ok: false, error: "invalid" }; // defensive: shouldn't happen, a code is only ever issued for a real volunteer
+  if (!volunteer) return { ok: false, error: "invalid" }; // defensive: a code is only ever issued for a real volunteer
+  // The code proved the caller owns this address, so the account state can be told to them.
+  if (volunteer.status === "inactive" || volunteer.status === "rejected") return { ok: false, error: "inactive" };
 
   const token = randomSessionToken();
-  await db.from("volunteer_login_sessions").insert({
+  checked(await db.from("volunteer_login_sessions").insert({
     volunteer_id: volunteer.id as string,
     token_hash: sha256(token),
     expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
-  });
+  }), "start session");
 
   return { ok: true, cookieToken: token, volunteer: toSafeVolunteer(volunteer) };
 }
 
 export async function getVolunteerFromSession(db: SupabaseClient, token: string | undefined | null): Promise<VolunteerSafe | null> {
   if (!token) return null;
-  const { data: rows } = await db.from("volunteer_login_sessions").select("*")
+  const { data: rows } = checked(await db.from("volunteer_login_sessions").select("*")
     .eq("token_hash", sha256(token)).is("revoked_at", null).gt("expires_at", new Date().toISOString())
-    .limit(1);
-  const session = rows?.[0] as { id: string; volunteer_id: string } | undefined;
+    .limit(1), "session lookup");
+  const session = (rows as { id: string; volunteer_id: string }[] | null)?.[0];
   if (!session) return null;
 
-  await db.from("volunteer_login_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
+  checked(await db.from("volunteer_login_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id), "touch session");
 
-  const { data: volunteer } = await db.from("volunteers").select("*").eq("id", session.volunteer_id).maybeSingle();
+  const { data: volunteer } = checked(await db.from("volunteers").select("*").eq("id", session.volunteer_id).maybeSingle(), "session volunteer");
   if (!volunteer) return null;
   return toSafeVolunteer(volunteer as Record<string, unknown>);
 }
 
 export async function revokeVolunteerSession(db: SupabaseClient, token: string | undefined | null): Promise<void> {
   if (!token) return;
-  await db.from("volunteer_login_sessions").update({ revoked_at: new Date().toISOString() }).eq("token_hash", sha256(token));
+  checked(await db.from("volunteer_login_sessions").update({ revoked_at: new Date().toISOString() }).eq("token_hash", sha256(token)), "end session");
 }

@@ -1,444 +1,212 @@
 "use client";
-import { fg as fgColor } from "@/lib/tone";
-import { useState, useEffect, useCallback } from "react";
+// Volunteer portal sign-in: email → 6-digit emailed code → session cookie.
+// The browser has no Supabase client here. Every read and write goes through
+// /api/volunteer/*, which runs on the server with the service-role key.
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { AGENCY_NAME } from "@/lib/shelterInfo";
 import {
-  fetchPersonByPid, fetchActiveVolunteerLog, fetchVolunteerLogs,
-  clockInVolunteer, clockOutVolunteer, fetchVolunteerAnnouncements,
-} from "@/lib/data";
-import type { Person, VolunteerLog } from "@/lib/types";
-import { AGENCY_NAME, AGENCY_SHORT } from "@/lib/shelterInfo";
+  accountStatusMessage, CODE_SENT, loginErrorMessage, NO_CODE_HELP, UNAVAILABLE,
+  type LoginResponse, type LoginStep,
+} from "@/lib/volunteerLoginMessages";
 
-const TASKS = [
-  "Dog Walking", "Cat Socialization", "Kennel Cleaning",
-  "Administrative", "Photography", "Transport", "Training",
-  "Events", "Laundry / Dishes", "Other",
-];
-
-function fmt12(iso: string): string {
-  const d = new Date(iso);
-  let h = d.getHours(), m = d.getMinutes();
-  const ampm = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  return `${h}:${String(m).padStart(2, "0")} ${ampm}`;
+interface Volunteer {
+  first_name: string;
+  last_name: string;
+  email: string;
+  status: string;
+  handling_level: number;
+  volunteer_since: string | null;
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+type Screen = "checking" | "session-error" | "email" | "code" | "portal";
+
+async function call(step: LoginStep, url: string, init?: RequestInit): Promise<{ res: LoginResponse; data: Record<string, unknown> | null }> {
+  try {
+    const r = await fetch(url, { ...init, headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store" });
+    let data: Record<string, unknown> | null = null;
+    try { data = await r.json(); } catch { data = null; }
+    return { res: { status: r.status, body: data as LoginResponse["body"] }, data };
+  } catch {
+    return { res: { status: 0 }, data: null };
+  }
 }
 
-function elapsed(iso: string): string {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (diff < 60) return `${diff}m`;
-  return `${Math.floor(diff / 60)}h ${diff % 60}m`;
+const page: CSSProperties = {
+  minHeight: "100vh", background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #d1fae5 100%)",
+  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+  padding: 24, fontFamily: "system-ui, -apple-system, sans-serif", color: "var(--d-text, #0f172a)",
+};
+const card: CSSProperties = { background: "var(--d-surface, #fff)", borderRadius: 20, padding: "28px 24px", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" };
+const label: CSSProperties = { display: "block", fontSize: 13, fontWeight: 700, color: "var(--d-text-secondary, #374151)", marginBottom: 6 };
+const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "12px 14px", fontSize: 16, border: "1.5px solid var(--d-border, #cbd5e1)", borderRadius: 10, color: "var(--d-text, #0f172a)", background: "var(--d-surface, #fff)" };
+const primary = (enabled: boolean): CSSProperties => ({
+  width: "100%", padding: "14px", border: "none", borderRadius: 12, fontSize: 16, fontWeight: 800,
+  background: enabled ? "var(--d-success-fill, #16a34a)" : "var(--d-surface-alt, #d1d5db)", color: enabled ? "#fff" : "var(--d-text-muted, #6b7280)", cursor: enabled ? "pointer" : "default",
+});
+const linkButton: CSSProperties = { background: "none", border: "none", color: "var(--d-success-fg, #15803d)", fontWeight: 700, fontSize: 14, cursor: "pointer", padding: 0, textDecoration: "underline" };
+
+function Alert({ text, tone = "error" }: { text: string; tone?: "error" | "info" }) {
+  const c = tone === "error" ? { bg: "var(--d-danger-bg, #fef2f2)", edge: "var(--d-danger-edge, #fca5a5)", fg: "var(--d-danger-fg, #991b1b)" } : { bg: "var(--d-success-bg, #f0fdf4)", edge: "var(--d-success-edge, #86efac)", fg: "var(--d-success-fg, #14532d)" };
+  return (
+    <div role={tone === "error" ? "alert" : "status"} style={{ background: c.bg, border: `1px solid ${c.edge}`, color: c.fg, borderRadius: 10, padding: "10px 12px", fontSize: 14, fontWeight: 600, marginBottom: 16, lineHeight: 1.45 }}>
+      {text}
+    </div>
+  );
 }
 
-function getWeekStart(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - d.getDay());
-  return d.toISOString().split("T")[0];
-}
-function getMonthStart(): string {
-  const d = new Date();
-  d.setDate(1);
-  return d.toISOString().split("T")[0];
-}
-function getYearStart(): string {
-  return `${new Date().getFullYear()}-01-01`;
-}
-function get30DaysAgo(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 30);
-  return d.toISOString().split("T")[0];
-}
-
-interface PortalSession {
-  personId: string;
-  pid: string;
-  firstName: string;
-  lastName: string;
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={page}>
+      <div style={{ width: "100%", maxWidth: 420 }}>
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <div style={{ fontSize: 44, marginBottom: 6 }} aria-hidden>🐾</div>
+          <h1 style={{ fontSize: 26, fontWeight: 900, color: "var(--d-success-fg, #14532d)", margin: 0 }}>Volunteer Portal</h1>
+          <div style={{ fontSize: 14, color: "var(--d-success-fg, #15803d)", marginTop: 4 }}>{AGENCY_NAME}</div>
+        </div>
+        <div style={card}>{children}</div>
+      </div>
+    </div>
+  );
 }
 
 export default function VolunteerPortalPage() {
-  const [authState, setAuthState] = useState<"login" | "portal">("login");
-  const [pidInput, setPidInput] = useState("");
-  const [lastNameInput, setLastNameInput] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
-  const [session, setSession] = useState<PortalSession | null>(null);
+  const [screen, setScreen] = useState<Screen>("checking");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
+  const [announcements, setAnnouncements] = useState<string | null>(null);
+  const [announcementsError, setAnnouncementsError] = useState(false);
 
-  const [person, setPerson] = useState<Person | null>(null);
-  const [activeLog, setActiveLog] = useState<VolunteerLog | null>(null);
-  const [logs, setLogs] = useState<VolunteerLog[]>([]);
-  const [announcements, setAnnouncements] = useState("");
-  const [selectedTask, setSelectedTask] = useState(TASKS[0]);
-  const [clockNow, setClockNow] = useState(new Date());
-  const [processing, setProcessing] = useState(false);
-  const [clockMsg, setClockMsg] = useState("");
-
-  // Live clock
-  useEffect(() => {
-    const t = setInterval(() => setClockNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  // Check for saved session on mount
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("vol_portal_session");
-      if (raw) {
-        const s: PortalSession = JSON.parse(raw);
-        setSession(s);
-        setAuthState("portal");
-      }
-    } catch { /* ignore */ }
-  }, []);
-
-  const loadPortalData = useCallback(async (personId: string) => {
-    try {
-      const [log, allLogs, ann] = await Promise.all([
-        fetchActiveVolunteerLog(personId),
-        fetchVolunteerLogs({ personId }),
-        fetchVolunteerAnnouncements(),
-      ]);
-      setActiveLog(log);
-      setLogs(allLogs.filter((l) => l.date >= get30DaysAgo()));
-      setAnnouncements(ann);
-    } catch { /* fail silently */ }
-  }, []);
-
-  useEffect(() => {
-    if (authState === "portal" && session) {
-      loadPortalData(session.personId);
+  const checkSession = useCallback(async () => {
+    setScreen("checking");
+    setError("");
+    const { res, data } = await call("session", "/api/volunteer/me");
+    if (res.status === 200 && data?.volunteer) {
+      setVolunteer(data.volunteer as Volunteer);
+      setAnnouncements((data.announcements as string | null) ?? null);
+      setAnnouncementsError(!!data.announcements_error);
+      setScreen("portal");
+      return;
     }
-  }, [authState, session, loadPortalData]);
+    const msg = loginErrorMessage("session", res);
+    if (msg) { setError(msg); setScreen("session-error"); return; }
+    setScreen("email");
+  }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  useEffect(() => { checkSession(); }, [checkSession]);
+
+  const requestCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    const sentTo = email.trim();
+    const { res } = await call("request", "/api/volunteer/request-code", { method: "POST", body: JSON.stringify({ email: sentTo }) });
+    setBusy(false);
+    const msg = loginErrorMessage("request", res);
+    if (msg) { setError(msg); return; }
+    setCode("");
+    setNotice(CODE_SENT(sentTo));
+    setScreen("code");
+  };
+
+  const verifyCode = async (e: FormEvent) => {
     e.preventDefault();
-    setAuthError("");
-    setAuthLoading(true);
-    try {
-      const pidRaw = pidInput.trim().toUpperCase();
-      const normalized = /^\d+$/.test(pidRaw)
-        ? `PID-${pidRaw.padStart(5, "0")}`
-        : pidRaw;
-      const found = await fetchPersonByPid(normalized);
-      if (!found) {
-        setAuthError("Volunteer ID not found. Check your ID card and try again.");
-        return;
-      }
-      if (found.role !== "Volunteer") {
-        setAuthError("This ID is not registered as a volunteer account.");
-        return;
-      }
-      if (found.last_name.toLowerCase() !== lastNameInput.trim().toLowerCase()) {
-        setAuthError("Last name does not match. Please try again.");
-        return;
-      }
-      const s: PortalSession = {
-        personId: found.id,
-        pid: normalized,
-        firstName: found.first_name,
-        lastName: found.last_name,
-      };
-      localStorage.setItem("vol_portal_session", JSON.stringify(s));
-      setPerson(found);
-      setSession(s);
-      setAuthState("portal");
-    } catch {
-      setAuthError("System error. Please try again.");
-    } finally {
-      setAuthLoading(false);
-    }
+    setBusy(true); setError("");
+    const { res, data } = await call("verify", "/api/volunteer/verify-code", { method: "POST", body: JSON.stringify({ email: email.trim(), code: code.trim() }) });
+    setBusy(false);
+    const msg = loginErrorMessage("verify", res);
+    if (msg) { setError(msg); return; }
+    setNotice("");
+    if (data?.volunteer) setVolunteer(data.volunteer as Volunteer);
+    await checkSession();
   };
 
-  const handleSignOut = () => {
-    localStorage.removeItem("vol_portal_session");
-    setSession(null);
-    setPerson(null);
-    setActiveLog(null);
-    setLogs([]);
-    setPidInput("");
-    setLastNameInput("");
-    setAuthState("login");
+  const signOut = async () => {
+    setBusy(true);
+    const { res } = await call("logout", "/api/volunteer/logout", { method: "POST" });
+    setBusy(false);
+    // Never reached the server: the session cookie is still set, so stay signed in and say so.
+    if (res.status === 0) { setError(loginErrorMessage("logout", res) || ""); return; }
+    setVolunteer(null); setCode(""); setNotice("");
+    setError(loginErrorMessage("logout", res) || "");
+    setScreen("email");
   };
 
-  const handleClockIn = async () => {
-    if (!session) return;
-    setProcessing(true);
-    setClockMsg("");
-    try {
-      const log = await clockInVolunteer(session.personId, `${session.firstName} ${session.lastName}`, selectedTask);
-      setActiveLog(log);
-      setClockMsg("You are now clocked in!");
-      await loadPortalData(session.personId);
-    } catch {
-      setClockMsg("Clock-in failed. Please try again or see staff.");
-    } finally {
-      setProcessing(false);
-      setTimeout(() => setClockMsg(""), 3000);
-    }
-  };
+  if (screen === "checking") {
+    return <Shell><div role="status" style={{ textAlign: "center", fontSize: 15, color: "var(--d-text-secondary, #374151)" }}>Checking your sign-in…</div></Shell>;
+  }
 
-  const handleClockOut = async () => {
-    if (!activeLog) return;
-    setProcessing(true);
-    setClockMsg("");
-    try {
-      const result = await clockOutVolunteer(activeLog.id);
-      setActiveLog(null);
-      setClockMsg(`Clocked out! ${result.hours?.toFixed(2) ?? "—"} hours logged.`);
-      await loadPortalData(session!.personId);
-    } catch {
-      setClockMsg("Clock-out failed. Please try again or see staff.");
-    } finally {
-      setProcessing(false);
-      setTimeout(() => setClockMsg(""), 4000);
-    }
-  };
-
-  // Compute stats
-  const weekStart = getWeekStart();
-  const monthStart = getMonthStart();
-  const yearStart = getYearStart();
-  const weekHours   = logs.filter((l) => l.date >= weekStart).reduce((s, l) => s + (l.hours || 0), 0);
-  const monthHours  = logs.filter((l) => l.date >= monthStart).reduce((s, l) => s + (l.hours || 0), 0);
-  const yearHours   = logs.filter((l) => l.date >= yearStart).reduce((s, l) => s + (l.hours || 0), 0);
-
-  const greeting = () => {
-    const h = clockNow.getHours();
-    if (h < 12) return "Good morning";
-    if (h < 17) return "Good afternoon";
-    return "Good evening";
-  };
-
-  // ── LOGIN SCREEN ────────────────────────────────────────────────────────────
-  if (authState === "login") {
+  if (screen === "session-error") {
     return (
-      <div style={{
-        minHeight: "100vh", background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #d1fae5 100%)",
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        padding: 24, fontFamily: "system-ui, -apple-system, sans-serif",
-      }}>
-        <div style={{ width: "100%", maxWidth: 420 }}>
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>🐾</div>
-            <div style={{ fontSize: 26, fontWeight: 900, color: "var(--d-success-fg, #14532d)" }}>Volunteer Portal</div>
-            <div style={{ fontSize: 14, color: "#4ade80", marginTop: 4 }}>{AGENCY_NAME}</div>
-          </div>
-
-          <div style={{ background: "var(--d-surface, #fff)", borderRadius: 20, padding: "32px 28px", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
-            <form onSubmit={handleLogin}>
-              <div style={{ marginBottom: 18 }}>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--d-text-secondary, #374151)", marginBottom: 6 }}>
-                  Volunteer ID
-                </label>
-                <input
-                  type="text"
-                  value={pidInput}
-                  onChange={(e) => setPidInput(e.target.value)}
-                  placeholder="PID-01045 or 1045"
-                  style={{
-                    width: "100%", padding: "14px 16px", borderRadius: 10,
-                    border: "2px solid var(--d-border, #e5e7eb)", fontSize: 16,
-                    fontFamily: "monospace", letterSpacing: 2,
-                    outline: "none", color: "var(--d-text, #111)",
-                  }}
-                  autoFocus
-                />
-              </div>
-
-              <div style={{ marginBottom: 22 }}>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--d-text-secondary, #374151)", marginBottom: 6 }}>
-                  Last Name
-                </label>
-                <input
-                  type="text"
-                  value={lastNameInput}
-                  onChange={(e) => setLastNameInput(e.target.value)}
-                  placeholder="Smith"
-                  style={{
-                    width: "100%", padding: "14px 16px", borderRadius: 10,
-                    border: "2px solid var(--d-border, #e5e7eb)", fontSize: 16,
-                    outline: "none", color: "var(--d-text, #111)",
-                  }}
-                />
-              </div>
-
-              {authError && (
-                <div style={{ background: "var(--d-danger-bg, #fef2f2)", border: "1px solid var(--d-danger-edge, #fca5a5)", borderRadius: 8, padding: "10px 14px", fontSize: 13, color: "var(--d-danger-fg, #b91c1c)", marginBottom: 16 }}>
-                  {authError}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authLoading || !pidInput.trim() || !lastNameInput.trim()}
-                style={{
-                  width: "100%", padding: "16px", borderRadius: 12,
-                  background: pidInput.trim() && lastNameInput.trim() ? "var(--d-success-fill, #16a34a)" : "var(--d-neutral-bg, #d1d5db)",
-                  color: "#fff", border: "none", fontSize: 17,
-                  fontWeight: 800, cursor: pidInput.trim() && lastNameInput.trim() ? "pointer" : "default",
-                }}
-              >
-                {authLoading ? "Signing in…" : "Sign In →"}
-              </button>
-            </form>
-          </div>
-
-          <div style={{ textAlign: "center", marginTop: 24, fontSize: 12, color: "var(--d-text-muted, #6b7280)" }}>
-            Don&apos;t have an ID? Ask a staff member to register you.
-          </div>
-        </div>
-      </div>
+      <Shell>
+        <Alert text={error || UNAVAILABLE} />
+        <button type="button" style={primary(true)} onClick={checkSession}>Try again</button>
+      </Shell>
     );
   }
 
-  // ── PORTAL DASHBOARD ────────────────────────────────────────────────────────
+  if (screen === "email") {
+    const ok = !!email.trim() && !busy;
+    return (
+      <Shell>
+        {error && <Alert text={error} />}
+        <form onSubmit={requestCode} noValidate>
+          <label htmlFor="vol-email" style={label}>Email address</label>
+          <input id="vol-email" type="email" inputMode="email" autoComplete="email" autoFocus value={email}
+            onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={{ ...input, marginBottom: 8 }} />
+          <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", marginBottom: 18 }}>Use the email address you volunteer with. We'll email you a sign-in code.</div>
+          <button type="submit" disabled={!ok} style={primary(ok)}>{busy ? "Sending…" : "Email me a code"}</button>
+        </form>
+      </Shell>
+    );
+  }
+
+  if (screen === "code") {
+    const ok = /^\d{6}$/.test(code.trim()) && !busy;
+    return (
+      <Shell>
+        {notice && <Alert text={notice} tone="info" />}
+        {error && <Alert text={error} />}
+        <form onSubmit={verifyCode} noValidate>
+          <label htmlFor="vol-code" style={label}>6-digit code</label>
+          <input id="vol-code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456"
+            style={{ ...input, fontSize: 24, letterSpacing: 6, textAlign: "center", marginBottom: 18 }} />
+          <button type="submit" disabled={!ok} style={primary(ok)}>{busy ? "Checking…" : "Sign in"}</button>
+        </form>
+        <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", marginTop: 16, lineHeight: 1.5 }}>{NO_CODE_HELP}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, gap: 12, flexWrap: "wrap" }}>
+          <button type="button" style={linkButton} disabled={busy} onClick={() => requestCode()}>Send a new code</button>
+          <button type="button" style={linkButton} disabled={busy} onClick={() => { setScreen("email"); setError(""); setNotice(""); }}>Use a different email</button>
+        </div>
+      </Shell>
+    );
+  }
+
+  // Portal
+  const v = volunteer!;
+  const statusMsg = accountStatusMessage(v.status);
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "var(--d-surface-alt, #f9fafb)",
-      fontFamily: "system-ui, -apple-system, sans-serif",
-    }}>
-      {/* Header */}
-      <div style={{ background: "var(--d-success-fill, #16a34a)", color: "#fff", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <div style={{ fontSize: 18, fontWeight: 900 }}>🐾 Volunteer Portal</div>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>{AGENCY_NAME}</div>
-        </div>
-        <button
-          onClick={handleSignOut}
-          style={{ background: "rgba(255,255,255,0.2)", border: "none", color: "#fff", padding: "8px 14px", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
-        >
-          Sign Out
-        </button>
-      </div>
-
-      <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px" }}>
-
-        {/* Greeting */}
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 22, fontWeight: 900, color: "var(--d-success-fg, #14532d)" }}>
-            {greeting()}, {session?.firstName}!
-          </div>
-          <div style={{ fontSize: 14, color: "var(--d-text-muted, #6b7280)", marginTop: 2 }}>
-            {clockNow.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-          </div>
-        </div>
-
-        {/* Announcements (if any) */}
-        {announcements && (
-          <div style={{ background: "var(--d-warning-bg, #fef9c3)", border: "1px solid var(--d-warning-edge, #fde047)", borderRadius: 12, padding: "14px 16px", marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--d-orange-fg, #854d0e)", marginBottom: 6 }}>📢 Announcements</div>
-            <div style={{ fontSize: 14, color: "var(--d-orange-fg, #713f12)", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{announcements}</div>
-          </div>
-        )}
-
-        {/* Clock status card */}
-        <div style={{ background: "var(--d-surface, #fff)", borderRadius: 16, border: "1px solid var(--d-border, #e5e7eb)", overflow: "hidden", marginBottom: 20 }}>
-          <div style={{ background: activeLog ? "var(--d-warning-bg, #fef9c3)" : "var(--d-success-bg, #f0fdf4)", padding: "14px 18px", borderBottom: "1px solid var(--d-border, #e5e7eb)" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: activeLog ? "var(--d-orange-fg, #b45309)" : "var(--d-success-fg, #14532d)" }}>
-              {activeLog ? "🟡 Currently Clocked In" : "⚪ Not Clocked In"}
-            </div>
-            {activeLog && (
-              <div style={{ fontSize: 13, color: "var(--d-orange-fg, #92400e)", marginTop: 2 }}>
-                Since {fmt12(activeLog.clock_in)} · {elapsed(activeLog.clock_in)} · {activeLog.task}
-              </div>
-            )}
-          </div>
-
-          <div style={{ padding: "18px" }}>
-            {!activeLog && (
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--d-text-secondary, #374151)", marginBottom: 8 }}>Select task:</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {TASKS.map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setSelectedTask(t)}
-                      style={{
-                        padding: "8px 12px", borderRadius: 8, fontSize: 13, fontWeight: 600,
-                        border: selectedTask === t ? "2px solid var(--d-success-edge, #16a34a)" : "2px solid var(--d-border, #e5e7eb)",
-                        background: selectedTask === t ? "var(--d-success-bg, #f0fdf4)" : "var(--d-surface-alt, #f9fafb)",
-                        color: selectedTask === t ? "var(--d-success-fg, #15803d)" : "var(--d-text-secondary, #374151)",
-                        cursor: "pointer", minHeight: 44,
-                      }}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {clockMsg && (
-              <div style={{ background: "var(--d-success-bg, #f0fdf4)", border: "1px solid var(--d-success-edge, #86efac)", borderRadius: 8, padding: "10px 14px", fontSize: 14, color: "var(--d-success-fg, #15803d)", marginBottom: 14, fontWeight: 600 }}>
-                ✅ {clockMsg}
-              </div>
-            )}
-
-            <button
-              onClick={activeLog ? handleClockOut : handleClockIn}
-              disabled={processing}
-              style={{
-                width: "100%", padding: "18px", borderRadius: 12, fontSize: 18, fontWeight: 900,
-                background: activeLog ? "var(--d-danger-fill, #dc2626)" : "var(--d-success-fill, #16a34a)",
-                color: "#fff", border: "none", cursor: "pointer",
-              }}
-            >
-              {processing
-                ? (activeLog ? "Clocking Out…" : "Clocking In…")
-                : (activeLog ? "✓ CLOCK OUT" : "✓ CLOCK IN")}
-            </button>
-          </div>
-        </div>
-
-        {/* Stats row */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 20 }}>
-          {[
-            { label: "This Week", hours: weekHours, color: "#6366f1" },
-            { label: "This Month", hours: monthHours, color: "#0ea5e9" },
-            { label: "This Year", hours: yearHours, color: "#16a34a" },
-          ].map(({ label, hours, color }) => (
-            <div key={label} style={{ background: "var(--d-surface, #fff)", borderRadius: 12, border: "1px solid var(--d-border, #e5e7eb)", padding: "14px 12px", textAlign: "center" }}>
-              <div style={{ fontSize: 22, fontWeight: 900, color: fgColor(color) }}>{hours.toFixed(1)}h</div>
-              <div style={{ fontSize: 12, color: "var(--d-text-muted, #6b7280)", marginTop: 2 }}>{label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Recent sessions */}
-        <div style={{ background: "var(--d-surface, #fff)", borderRadius: 16, border: "1px solid var(--d-border, #e5e7eb)", overflow: "hidden" }}>
-          <div style={{ padding: "12px 18px", borderBottom: "1px solid var(--d-border, #e5e7eb)", fontWeight: 700, fontSize: 14, color: "var(--d-text-secondary, #374151)" }}>
-            Recent Sessions (last 30 days)
-          </div>
-          {logs.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: "var(--d-text-muted, #9ca3af)", fontSize: 14 }}>
-              No sessions in the last 30 days
-            </div>
-          ) : (
-            <div>
-              {logs.slice(0, 20).map((l) => (
-                <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 18px", borderBottom: "1px solid var(--d-border-light, #f3f4f6)" }}>
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "var(--d-text, #111827)" }}>{l.task}</div>
-                    <div style={{ fontSize: 12, color: "var(--d-text-muted, #6b7280)", marginTop: 1 }}>
-                      {fmtDate(l.date)} · {fmt12(l.clock_in)}{l.clock_out ? ` – ${fmt12(l.clock_out)}` : ""}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: l.clock_out ? "var(--d-success-fg, #16a34a)" : "var(--d-warning-fg, #f59e0b)", flexShrink: 0, marginLeft: 12 }}>
-                    {l.clock_out ? `${l.hours?.toFixed(2) ?? "—"}h` : <span style={{ fontSize: 12 }}>Active</span>}
-                  </div>
-                </div>
-              ))}
+    <Shell>
+      <div style={{ fontSize: 20, fontWeight: 900, color: "var(--d-success-fg, #14532d)", marginBottom: 4 }}>Hi, {v.first_name}!</div>
+      <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", marginBottom: 16 }}>Signed in as {v.email}</div>
+      {error && <Alert text={error} />}
+      {statusMsg ?<Alert text={statusMsg} /> : (
+        <>
+          {v.volunteer_since && <div style={{ fontSize: 14, marginBottom: 8 }}>Volunteering since {v.volunteer_since}</div>}
+          <div style={{ fontSize: 14, marginBottom: 16 }}>To log your hours, clock in at the shelter kiosk.</div>
+          {announcementsError && <Alert text="Announcements couldn't be loaded. Please check again later." />}
+          {announcements && (
+            <div style={{ background: "var(--d-warning-bg, #fefce8)", border: "1px solid var(--d-warning-edge, #fde047)", borderRadius: 10, padding: "10px 12px", marginBottom: 16 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--d-warning-fg, #854d0e)", marginBottom: 4 }}>📢 Announcements</div>
+              <div style={{ fontSize: 14, whiteSpace: "pre-wrap", color: "var(--d-warning-fg, #422006)" }}>{announcements}</div>
             </div>
           )}
-        </div>
-
-        <div style={{ textAlign: "center", marginTop: 24, fontSize: 11, color: "#d1d5db" }}>
-          ShelterTrace · Volunteer Portal · {AGENCY_NAME}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+      <button type="button" style={primary(!busy)} disabled={busy} onClick={signOut}>{busy ? "Signing out…" : "Sign out"}</button>
+    </Shell>
   );
 }

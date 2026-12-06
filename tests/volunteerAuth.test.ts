@@ -1,8 +1,24 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FakeSupabase } from "./helpers/fakeSupabase";
+
+// Email goes to a fake Resend: what was sent is recorded, and a failure can be forced.
+const mail = vi.hoisted(() => ({ sent: [] as { to: string[]; subject: string; html: string }[], fail: null as string | null, throws: false }));
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = {
+      send: async (m: { to: string[]; subject: string; html: string }) => {
+        if (mail.throws) throw new Error("network down");
+        if (mail.fail) return { data: null, error: { message: mail.fail } };
+        mail.sent.push(m);
+        return { data: { id: "e1" }, error: null };
+      },
+    };
+  },
+}));
+
 import {
-  requestVolunteerCode, verifyVolunteerCode, getVolunteerFromSession, revokeVolunteerSession,
+  requestVolunteerCode, verifyVolunteerCode, getVolunteerFromSession, revokeVolunteerSession, VolunteerAuthUnavailable,
 } from "../lib/volunteerAuth";
 
 let fake: FakeSupabase;
@@ -23,7 +39,8 @@ function sessionRows() { return fake.rows("volunteer_login_sessions"); }
 beforeEach(() => {
   fake = new FakeSupabase();
   vi.useRealTimers();
-  delete process.env.RESEND_API_KEY; // exercise the "not configured" path, not a real send
+  process.env.RESEND_API_KEY = "test-key"; // the Resend client above is a fake; nothing is really sent
+  Object.assign(mail, { sent: [], fail: null, throws: false });
 });
 
 describe("requestVolunteerCode — enumeration safety", () => {
@@ -41,13 +58,51 @@ describe("requestVolunteerCode — enumeration safety", () => {
     expect(codeRows()).toHaveLength(0);
   });
 
-  it("returns ok:true and issues nothing for a rejected or inactive volunteer", async () => {
+  it("returns ok:true and issues nothing for a rejected volunteer", async () => {
     seedVolunteer({ status: "rejected" });
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: true });
     expect(codeRows()).toHaveLength(0);
-    fake.seed("volunteers", [{ id: "V-1", platform_customer_id: "org-1", email: "vera@example.com", first_name: "V", last_name: "V", status: "inactive", handling_level: 1, created_at: "x" }]);
+    expect(mail.sent).toHaveLength(0);
+  });
+
+  it("an inactive volunteer gets an email saying so, no code, and the same ok:true response", async () => {
+    seedVolunteer({ status: "inactive" });
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: true });
+    expect(mail.sent).toHaveLength(1);
+    expect(mail.sent[0].to).toEqual(["vera@example.com"]);
+    expect(mail.sent[0].html).toContain("Your volunteer account is currently inactive");
+    expect(mail.sent[0].html).not.toMatch(/\b\d{6}\b/);
+    // Recorded only so it counts toward the rate limit: it can never be redeemed.
+    expect(codeRows()).toHaveLength(1);
+    expect(codeRows()[0].consumed_at).toBeTruthy();
+    expect(await verifyVolunteerCode(db(), "vera@example.com", "000000")).toEqual({ ok: false, error: "invalid" });
+  });
+
+  it("inactive notices are rate limited like codes", async () => {
+    seedVolunteer({ status: "inactive" });
+    for (let i = 0; i < 8; i++) await requestVolunteerCode(db(), "vera@example.com", `1.1.1.${i}`);
+    expect(await requestVolunteerCode(db(), "vera@example.com", "1.1.1.9")).toMatchObject({ ok: false, error: "rate_limited" });
+    expect(mail.sent).toHaveLength(8);
+  });
+
+  it("sends the code by email to a real, active volunteer", async () => {
+    seedVolunteer();
+    await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4");
+    expect(mail.sent).toHaveLength(1);
+    expect(mail.sent[0].to).toEqual(["vera@example.com"]);
+    expect(mail.sent[0].subject).toMatch(/^Your sign-in code: \d{6}$/);
+  });
+
+  it("an unknown email gets no email at all", async () => {
+    await requestVolunteerCode(db(), "nobody@example.com", "1.2.3.4");
+    expect(mail.sent).toHaveLength(0);
+  });
+
+  it.each(["%@example.com", "v_ra@example.com", "%", "_%@%.%"])("wildcards in the typed address match nothing: %s", async (typed) => {
+    seedVolunteer();
+    expect(await requestVolunteerCode(db(), typed, "1.2.3.4")).toEqual({ ok: true });
     expect(codeRows()).toHaveLength(0);
+    expect(mail.sent).toHaveLength(0);
   });
 
   it("still issues a code for a pending volunteer (needs to sign in to finish onboarding)", async () => {
@@ -155,7 +210,8 @@ describe("verifyVolunteerCode", () => {
     }]);
     for (let i = 0; i < 4; i++) expect((await verifyVolunteerCode(db(), "vera@example.com", "000000")).error).toBe("invalid");
     const fifth = await verifyVolunteerCode(db(), "vera@example.com", "000000");
-    expect(fifth.error).toBe("invalid");
+    expect(fifth.error).toBe("locked"); // the attempt that triggers the lock says so
+    expect(fifth.retry_after_seconds).toBeGreaterThan(14 * 60);
     const lockedUntil = new Date(codeRows()[0].locked_until as string);
     expect(lockedUntil.getTime() - Date.now()).toBeGreaterThan(14 * 60 * 1000);
 
@@ -255,5 +311,76 @@ describe("session lifecycle", () => {
 
   it("revoking with no token is a harmless no-op", async () => {
     await expect(revokeVolunteerSession(db(), null)).resolves.toBeUndefined();
+  });
+});
+
+describe("failures are never hidden", () => {
+  const knownCode = async (code = "482913", overrides: Record<string, unknown> = {}) => {
+    const crypto = await import("crypto");
+    const salt = "abc";
+    fake.seed("volunteer_login_codes", [{
+      id: "C-1", email: "vera@example.com", code_hash: crypto.createHash("sha256").update(`${code}:${salt}`).digest("hex"), salt,
+      expires_at: new Date(Date.now() + 60_000).toISOString(), attempts: 0, locked_until: null, consumed_at: null,
+      created_at: new Date().toISOString(), ...overrides,
+    }]);
+    return code;
+  };
+
+  it("no email key: the code is not reported as sent", async () => {
+    seedVolunteer();
+    delete process.env.RESEND_API_KEY;
+    expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
+  });
+  it("the email provider refuses the message", async () => {
+    seedVolunteer();
+    mail.fail = "You can only send testing emails to your own email address";
+    expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
+  });
+  it("the email provider cannot be reached", async () => {
+    seedVolunteer();
+    mail.throws = true;
+    expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
+  });
+  it("an inactive notice that cannot be sent is reported too", async () => {
+    seedVolunteer({ status: "inactive" });
+    mail.fail = "refused";
+    expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
+  });
+
+  it.each(["volunteer_login_codes", "volunteers"])("requesting a code throws when %s cannot be read", async (t) => {
+    seedVolunteer();
+    fake.failing.set(t, "permission denied for table " + t);
+    await expect(requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
+    expect(mail.sent).toHaveLength(0);
+  });
+  it.each(["volunteer_login_codes", "volunteers", "volunteer_login_sessions"])("verifying a code throws when %s cannot be used", async (t) => {
+    seedVolunteer();
+    const code = await knownCode();
+    fake.failing.set(t, "permission denied for table " + t);
+    await expect(verifyVolunteerCode(db(), "vera@example.com", code)).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
+  });
+  it.each(["volunteer_login_sessions", "volunteers"])("checking a session throws when %s cannot be read", async (t) => {
+    seedVolunteer();
+    const crypto = await import("crypto");
+    fake.seed("volunteer_login_sessions", [{ id: "S-1", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update("tok").digest("hex"), expires_at: new Date(Date.now() + 60_000).toISOString(), revoked_at: null }]);
+    fake.failing.set(t, "boom");
+    await expect(getVolunteerFromSession(db(), "tok")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
+  });
+  it("ending a session throws when it cannot be recorded", async () => {
+    fake.failing.set("volunteer_login_sessions", "boom");
+    await expect(revokeVolunteerSession(db(), "tok")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
+  });
+
+  it("a correct code for an account made inactive since the code was sent says so and starts no session", async () => {
+    seedVolunteer();
+    const code = await knownCode();
+    fake.rows("volunteers")[0].status = "inactive";
+    expect(await verifyVolunteerCode(db(), "vera@example.com", code)).toEqual({ ok: false, error: "inactive" });
+    expect(sessionRows()).toHaveLength(0);
+  });
+  it("a pending volunteer can sign in (the page shows the pending message)", async () => {
+    seedVolunteer({ status: "pending" });
+    const code = await knownCode();
+    expect((await verifyVolunteerCode(db(), "vera@example.com", code)).ok).toBe(true);
   });
 });
