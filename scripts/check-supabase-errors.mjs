@@ -8,21 +8,25 @@
 // response (its `error` property is declared in an @supabase package), so it
 // catches supabase, supabasePublic, db, or any other client name.
 //
-// Existing violations are listed in scripts/supabase-errors-baseline.json
-// (count per file). A file may not gain violations, and a file not in the
-// baseline may have none. Lowering a count is always allowed; run with
-// --update to record the new, lower counts.
+// A ratchet. Every existing violation is listed, one entry each, in the
+// committed scripts/supabase-errors-baseline.json. The build fails on:
+//   - any violation not in the baseline (new code may not add one), and
+//   - any baseline entry that no longer exists (a fixed violation must be
+//     removed with --update, so it can never come back).
+// Every run prints how many remain.
 //
-//   node scripts/check-supabase-errors.mjs            check
-//   node scripts/check-supabase-errors.mjs --list     print every violation
-//   node scripts/check-supabase-errors.mjs --update   rewrite the baseline (refuses to raise a count)
+//   node scripts/check-supabase-errors.mjs            check (runs in prebuild)
+//   node scripts/check-supabase-errors.mjs --list     print every violation with its line
+//   node scripts/check-supabase-errors.mjs --update   remove fixed entries (refuses while anything is new)
+//   node scripts/check-supabase-errors.mjs --init     create the baseline when none exists
 import ts from "typescript";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BASELINE = path.join(root, "scripts", "supabase-errors-baseline.json");
+// The override exists for the tests, which run the real command against a temporary baseline.
+const BASELINE = process.env.SUPABASE_ERRORS_BASELINE || path.join(root, "scripts", "supabase-errors-baseline.json");
 const SCAN = /^(app|components|lib)\//;
 
 export function findViolations(program, { base = root, scan = SCAN } = {}) {
@@ -45,7 +49,8 @@ export function findViolations(program, { base = root, scan = SCAN } = {}) {
     if (!scan.test(rel) || sf.isDeclarationFile) continue;
     const report = (node, kind) => {
       const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-      out.push({ file: rel, line: line + 1, kind, text: node.getText(sf).split("\n")[0].slice(0, 110) });
+      const full = node.getText(sf);
+      out.push({ file: rel, line: line + 1, kind, text: full.split("\n")[0].slice(0, 110), code: full.replace(/\s+/g, " ").trim() });
     };
     const visit = (node) => {
       // const { data } = await ...   /   const { data } = ...
@@ -77,35 +82,83 @@ export function programFor(rootDir, fileNames) {
   return ts.createProgram(fileNames ?? parsed.fileNames, { ...parsed.options, noEmit: true });
 }
 
-const countByFile = (vs) => vs.reduce((m, v) => ((m[v.file] = (m[v.file] || 0) + 1), m), {});
+// A violation's identity: file + kind + the offending code with whitespace
+// collapsed. Line numbers are left out, so code moving up or down a file is
+// still the same violation; changing the offending code itself makes it new.
+export const fingerprint = (v) => `${v.file} | ${v.kind} | ${v.code}`;
+
+/**
+ * Compares current violations with the baseline as multisets (the same code can
+ * legitimately appear twice in a file).
+ *   added: present now, not in the baseline  -> fails the build
+ *   fixed: in the baseline, no longer present -> fails the build until removed,
+ *          so a fixed violation can never quietly come back
+ */
+export function compareToBaseline(current, baseline) {
+  const left = new Map();
+  for (const fp of baseline) left.set(fp, (left.get(fp) || 0) + 1);
+  const added = [];
+  for (const v of current) {
+    const fp = fingerprint(v);
+    if (left.get(fp)) left.set(fp, left.get(fp) - 1);
+    else added.push(v);
+  }
+  const fixed = [...left].flatMap(([fp, n]) => Array(n).fill(fp));
+  return { added, fixed };
+}
+
+const readBaseline = () => (fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : null);
+const writeBaseline = (violations) =>
+  fs.writeFileSync(BASELINE, JSON.stringify(violations.map(fingerprint).sort(), null, 2) + "\n");
 
 function main() {
   const args = new Set(process.argv.slice(2));
   const violations = findViolations(programFor(root));
-  const counts = countByFile(violations);
-  const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : {};
+  const baseline = readBaseline();
+  const tag = "[check-supabase-errors]";
 
   if (args.has("--list")) for (const v of violations) console.log(`${v.file}:${v.line}  ${v.kind}  ${v.text}`);
 
-  const over = Object.entries(counts).filter(([f, n]) => n > (baseline[f] || 0));
-  if (args.has("--update")) {
-    if (over.length && Object.keys(baseline).length) {
-      console.error("[check-supabase-errors] refusing to raise the baseline for:", over.map(([f]) => f).join(", "));
-      process.exit(1);
-    }
-    const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
-    fs.writeFileSync(BASELINE, JSON.stringify(sorted, null, 2) + "\n");
-    console.log(`[check-supabase-errors] baseline written: ${violations.length} existing violations in ${Object.keys(sorted).length} files`);
+  if (args.has("--init")) {
+    if (baseline) { console.error(`${tag} a baseline already exists; use --update.`); process.exit(1); }
+    writeBaseline(violations);
+    console.log(`${tag} baseline created: ${violations.length} existing violations.`);
     return;
   }
-  if (over.length) {
-    console.error("[check-supabase-errors] FAILED: a Supabase result's error is not read. Check `error` and show it to the user.");
-    for (const [f] of over) for (const v of violations.filter((x) => x.file === f)) console.error(`  ${v.file}:${v.line}  ${v.kind}  ${v.text}`);
-    console.error(`  (${over.map(([f, n]) => `${f}: ${n} now, ${baseline[f] || 0} allowed`).join("; ")})`);
+  if (!baseline) {
+    console.error(`${tag} FAILED: ${path.relative(root, BASELINE)} is missing. It must be committed.`);
     process.exit(1);
   }
-  const lower = Object.entries(baseline).filter(([f, n]) => (counts[f] || 0) < n);
-  console.log(`[check-supabase-errors] OK: no new unread Supabase errors (${violations.length} older ones remain in ${Object.keys(counts).length} files${lower.length ? `; ${lower.length} files improved, run with --update to lock that in` : ""}).`);
+
+  const { added, fixed } = compareToBaseline(violations, baseline);
+
+  if (args.has("--update")) {
+    // Removes fixed violations. Never adds: a new violation has to be fixed, not recorded.
+    if (added.length) {
+      console.error(`${tag} refusing to update: ${added.length} new violation(s) must be fixed first:`);
+      for (const v of added) console.error(`  ${v.file}:${v.line}  ${v.kind}  ${v.text}`);
+      process.exit(1);
+    }
+    writeBaseline(violations);
+    console.log(`${tag} baseline updated: ${fixed.length} fixed violation(s) removed, ${violations.length} remaining.`);
+    return;
+  }
+
+  let failed = false;
+  if (added.length) {
+    failed = true;
+    console.error(`${tag} FAILED: ${added.length} new unread Supabase error(s). Read \`error\` and show it to the user:`);
+    for (const v of added) console.error(`  ${v.file}:${v.line}  ${v.kind}  ${v.text}`);
+  }
+  if (fixed.length) {
+    failed = true;
+    console.error(`${tag} FAILED: ${fixed.length} violation(s) were fixed but are still in the baseline, which would let them come back.`);
+    for (const fp of fixed) console.error(`  ${fp.slice(0, 160)}`);
+    console.error(`  Remove them: node scripts/check-supabase-errors.mjs --update, then commit ${path.relative(root, BASELINE).replace(/\\/g, "/")}.`);
+  }
+  console.log(`${tag} ${violations.length} unread Supabase error(s) remain (baseline ${baseline.length}).`);
+  if (failed) process.exit(1);
+  console.log(`${tag} OK: nothing new.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
