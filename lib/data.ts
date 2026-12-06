@@ -4,6 +4,7 @@ import type { Animal, Person, MedicalRecord, DispatchCall, Citation, Receipt, Ad
 import type { IdexxConfig } from "./idexx";
 import { stripIdexxSecrets } from "./idexxConfig";
 import { hasRole } from "./roles";
+import { animalPlatformCustomerId } from "./tenancy";
 import { ACTIVE_VOLUNTEER_ROLE, INACTIVE_VOLUNTEER_ROLE, type RosterPerson } from "./volunteerRoster";
 import { keepUnsavedMove, keepUnsavedNote, type KennelMoveRow, type NoteRow } from "./unsavedNotes";
 import { errorMessage, genId, genReceiptId, today, nowTime, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "./utils";
@@ -302,9 +303,12 @@ export async function createAnimal(animal: Partial<Animal>): Promise<Animal> {
   console.log("[intake] SUPABASE_URL:", process.env.NEXT_PUBLIC_SUPABASE_URL ? "set" : "MISSING");
   console.log("[intake] SUPABASE_ANON_KEY:", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "set" : "MISSING");
   const id = await genAnimalId();
+  // Every animal belongs to a platform customer (the shelter). Set on every insert path, all of which come through here.
+  const customer = animalPlatformCustomerId(getCurrentUser());
+  const tenancy = customer ? { platform_customer_id: customer } : {};
   const { data, error } = await supabase
     .from("animals")
-    .insert({ ...nullifyEmptyBooleans(nullifyEmptyDates(animal, ANIMAL_DATE_FIELDS), ANIMAL_BOOL_FIELDS), id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...demoTag() })
+    .insert({ ...nullifyEmptyBooleans(nullifyEmptyDates(animal, ANIMAL_DATE_FIELDS), ANIMAL_BOOL_FIELDS), id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...demoTag(), ...tenancy })
     .select()
     .single();
   if (error) throw error;

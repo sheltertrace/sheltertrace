@@ -221,18 +221,45 @@ CREATE TABLE volunteer_login_sessions (
 );
 
 -- == 8. Lock every new table ==================================================
+-- Plain statements, one per table: RLS on, no policies, no anon/authenticated
+-- access. Only the service role (server routes) can reach these tables.
+ALTER TABLE volunteer_settings            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteers                    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_handling_levels     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_programs            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_onboarding_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE waiver_versions               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE waiver_signatures             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_shifts              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE animal_volunteer_activities   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE animal_volunteer_photos       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_login_codes         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE volunteer_login_sessions      ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE
+  volunteer_settings, volunteers, volunteer_handling_levels, volunteer_programs,
+  volunteer_onboarding_progress, waiver_versions, waiver_signatures, volunteer_shifts,
+  animal_volunteer_activities, animal_volunteer_photos,
+  volunteer_login_codes, volunteer_login_sessions
+FROM PUBLIC, anon, authenticated;
+
+-- == 9. Prove the lock before committing ======================================
+-- If any of the 12 tables is missing, has RLS off, has a policy, or is
+-- reachable by anon/authenticated, everything above is rolled back.
 DO $$
-DECLARE t text;
+DECLARE bad text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'volunteer_settings', 'volunteers', 'volunteer_handling_levels', 'volunteer_programs',
-    'volunteer_onboarding_progress', 'waiver_versions', 'waiver_signatures', 'volunteer_shifts',
-    'animal_volunteer_activities', 'animal_volunteer_photos',
-    'volunteer_login_codes', 'volunteer_login_sessions'
-  ] LOOP
-    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('REVOKE ALL ON TABLE %I FROM PUBLIC, anon, authenticated', t);
-  END LOOP;
+  SELECT string_agg(t, ', ') INTO bad
+    FROM unnest(ARRAY['volunteer_settings', 'volunteers', 'volunteer_handling_levels', 'volunteer_programs', 'volunteer_onboarding_progress', 'waiver_versions', 'waiver_signatures', 'volunteer_shifts', 'animal_volunteer_activities', 'animal_volunteer_photos', 'volunteer_login_codes', 'volunteer_login_sessions']) t
+    LEFT JOIN pg_class c ON c.oid = to_regclass('public.' || t)
+   WHERE c.oid IS NULL
+      OR NOT c.relrowsecurity
+      OR EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = t)
+      OR has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+      OR has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE');
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'Not locked: %. Nothing changed.', bad;
+  END IF;
 END $$;
 
 COMMIT;

@@ -27,8 +27,13 @@ SELECT 'animals.platform_customer_id: foreign key to platform_customers',
        EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'animals_platform_customer_id_fkey'
                  AND conrelid = 'public.animals'::regclass AND confrelid = 'public.platform_customers'::regclass)
 UNION ALL
-SELECT 'animals.platform_customer_id: every animal is MCAS (run right after; later intakes are NULL until set)',
-       NOT EXISTS (SELECT 1 FROM animals a WHERE to_jsonb(a)->>'platform_customer_id' IS DISTINCT FROM 'cdd3410d-f112-4be8-acb6-15b1e103815d')
+-- Only animals that already existed when the migration ran: their row version is older than the
+-- transaction that created the new tables. Animals inserted or edited afterwards are not judged here.
+SELECT 'animals.platform_customer_id: every animal that existed at migration time is MCAS',
+       (SELECT max(age(c.xmin)) FROM new_tables JOIN pg_class c ON c.oid = to_regclass('public.' || t)) IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM animals a
+                        WHERE age(a.xmin) > (SELECT max(age(c.xmin)) FROM new_tables JOIN pg_class c ON c.oid = to_regclass('public.' || t))
+                          AND to_jsonb(a)->>'platform_customer_id' IS DISTINCT FROM 'cdd3410d-f112-4be8-acb6-15b1e103815d')
 UNION ALL
 SELECT 'animals.volunteer_level_required: integer, not null, default 1',
        EXISTS (SELECT 1 FROM animal_cols WHERE column_name = 'volunteer_level_required' AND data_type = 'integer'

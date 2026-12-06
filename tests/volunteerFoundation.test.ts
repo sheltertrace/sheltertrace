@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { newDb } from "./helpers/pg";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const MIGRATION = readFileSync(path.resolve(__dirname, "../supabase/migrations/20260928140000_volunteer_foundation.sql"), "utf8");
@@ -37,6 +37,10 @@ async function baseSchema() {
     DROP TABLE IF EXISTS animals CASCADE;
     DROP TABLE IF EXISTS staff_accounts CASCADE;
     DROP TABLE IF EXISTS platform_customers CASCADE;
+
+    -- Supabase grants anon/authenticated full access to every new table in public by default.
+    -- Without this, the REVOKE in the migration would be untested.
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
 
     CREATE TABLE platform_customers (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -176,10 +180,97 @@ describe("normal case", () => {
     expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM animal_update_log`)).rows[0].n).toBe(0);
   });
 
+  it("RLS is enabled on all 12 new tables and none has a policy", async () => {
+    const rows = (await db.query<{ relname: string; relrowsecurity: boolean; policies: number }>(`
+      SELECT c.relname, c.relrowsecurity,
+             (SELECT count(*)::int FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname) AS policies
+        FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname = ANY($1) ORDER BY c.relname`, [LOCKED_TABLES])).rows;
+    expect(rows.map((r) => r.relname)).toEqual([...LOCKED_TABLES].sort());
+    for (const r of rows) {
+      expect(r.relrowsecurity, r.relname).toBe(true);
+      expect(r.policies, r.relname).toBe(0);
+    }
+  });
+
   it("the verification query reports every object ok", async () => {
     const rows = (await db.query<{ object: string; ok: boolean }>(VERIFY)).rows;
     expect(rows.length).toBe(LOCKED_TABLES.length + 10);
     expect(rows.filter((r) => !r.ok)).toEqual([]);
+  });
+
+  it("the verification query stays ok when an animal is added or edited after the migration", async () => {
+    await db.exec(`INSERT INTO animals (id, name) VALUES ('AN-NEW', 'Intake before the code deploy')`);
+    await db.exec(`INSERT INTO animals (id, name, platform_customer_id) VALUES ('AN-CLINIC', 'Clinic', '${CLINIC}')`);
+    await db.exec(`UPDATE animals SET platform_customer_id = NULL WHERE id = 'AN-1'`);
+    const rows = (await db.query<{ object: string; ok: boolean }>(VERIFY)).rows;
+    expect(rows.filter((r) => !r.ok)).toEqual([]);
+  });
+});
+
+describe("the verification query catches a bad backfill", () => {
+  it("reports existing animals assigned to the wrong customer", async () => {
+    await baseSchema(); await seed();
+    await db.exec(MIGRATION.replace(`ADD COLUMN platform_customer_id uuid DEFAULT '${MCAS}'`, `ADD COLUMN platform_customer_id uuid DEFAULT '${CLINIC}'`));
+    const rows = (await db.query<{ object: string; ok: boolean }>(VERIFY)).rows;
+    expect(rows.filter((r) => !r.ok).map((r) => r.object)).toEqual(["animals.platform_customer_id: every animal that existed at migration time is MCAS"]);
+  });
+});
+
+describe("the migration proves its own lock before committing", () => {
+  beforeEach(async () => { await baseSchema(); await seed(); });
+  it("rolls everything back if a table is left without RLS", async () => {
+    const damaged = MIGRATION.replace("ALTER TABLE waiver_signatures             ENABLE ROW LEVEL SECURITY;\n", "");
+    expect(damaged).not.toBe(MIGRATION);
+    expect(await failRun(damaged)).toMatch(/Not locked: waiver_signatures\. Nothing changed/);
+    for (const t of LOCKED_TABLES) expect(await exists(t), t).toBe(false);
+    expect(await animalCols()).toEqual(["created_at", "id", "name", "updated_at"]);
+  });
+  it("rolls everything back if anon is left with access", async () => {
+    const damaged = MIGRATION.replace("FROM PUBLIC, anon, authenticated;", "FROM PUBLIC, authenticated;");
+    expect(await failRun(damaged)).toMatch(/Not locked: .*volunteers.*Nothing changed/);
+    expect(await exists("volunteers")).toBe(false);
+  });
+  it("a policy on any table fails the check", async () => {
+    const damaged = MIGRATION.replace("-- == 9.", "CREATE POLICY p ON volunteers FOR SELECT USING (false);\n-- == 9.");
+    expect(await failRun(damaged)).toMatch(/Not locked: volunteers\. Nothing changed/);
+  });
+});
+
+describe("animals inserts carry platform_customer_id", () => {
+  const read = (f: string) => readFileSync(path.resolve(__dirname, "..", f), "utf8");
+  const sourceFiles = (): string[] => {
+    const root = path.resolve(__dirname, "..");
+    const out: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+        const rel = path.posix.join(dir, e.name);
+        if (e.isDirectory()) walk(rel);
+        else if (/\.tsx?$/.test(e.name)) out.push(rel);
+      }
+    };
+    for (const d of ["app", "components", "lib"]) walk(d);
+    return out;
+  };
+  it("createAnimal is the only insert into animals in the app", () => {
+    const files = sourceFiles();
+    const inserts = files.flatMap((f) => [...read(f).matchAll(/from\(\s*["'`]animals["'`]\s*\)\s*\.(insert|upsert)\(/g)].map(() => f));
+    expect(inserts.map((f) => f.replace(/\\/g, "/"))).toEqual(["lib/data.ts"]);
+  });
+  it("createAnimal sets it last, from the shared helper and the signed-in account", () => {
+    const s = read("lib/data.ts");
+    const fn = s.slice(s.indexOf("export async function createAnimal"), s.indexOf("if (error) throw error;", s.indexOf("export async function createAnimal")));
+    expect(fn).toContain("const customer = animalPlatformCustomerId(getCurrentUser());");
+    expect(fn).toMatch(/\.\.\.demoTag\(\), \.\.\.tenancy \}\)/);
+  });
+  it("the UUID lives only in lib/tenancy.ts among app files", () => {
+    const files = sourceFiles();
+    expect(files.filter((f) => read(f).includes(MCAS)).map((f) => f.replace(/\\/g, "/"))).toEqual(["lib/tenancy.ts"]);
+  });
+  it("uses the account's customer, else the shelter's", async () => {
+    const { animalPlatformCustomerId } = await import("../lib/tenancy");
+    expect(animalPlatformCustomerId({ platform_customer_id: CLINIC })).toBe(CLINIC);
+    expect(animalPlatformCustomerId({ platform_customer_id: null })).toBe(MCAS);
+    expect(animalPlatformCustomerId(null)).toBe(MCAS);
   });
 });
 
