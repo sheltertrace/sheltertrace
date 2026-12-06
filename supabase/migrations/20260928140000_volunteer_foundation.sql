@@ -1,233 +1,226 @@
 -- VOLUNTEER PWA — Phase 1 foundation: data model only. No RPCs, no public
--- entry points yet (those come with their own phases/migrations, tested and
--- reviewed the same way the security hotfix was). Every table below is
--- created the same way staff_credentials was: RLS on, no policies, REVOKE ALL
--- FROM anon/authenticated. Nothing here is reachable by the browser today —
--- reachability is added deliberately, phase by phase, not by this file.
+-- entry points. Every table below is created locked: RLS on, no policies,
+-- REVOKE ALL FROM anon/authenticated. Only the server (service-role key, used
+-- by app/api/volunteer/*) can reach them.
 --
--- Org model: this app already has an organization concept (platform_customers,
--- used today for clinic/city tenants). Rather than invent a parallel table,
--- animals.organization_id points at the SAME table. The one existing
--- account_type='shelter' row ("Morgan County Animal Services") is used for the
--- backfill below — nothing here hardcodes MCAS by name or literal id.
+-- Tenancy: platform_customer_id, the same column staff_accounts and the
+-- clinic/super-admin code already use, pointing at platform_customers.
+-- There is no organization_id column anywhere.
 --
--- Naming note: staff_accounts already has an unrelated role literally called
--- "Volunteer" (paid/regular staff whose job title is Volunteer Coordinator
--- support, etc.) and a separate `volunteer_sessions` kiosk-hours table. The
--- `volunteers` table below is a DIFFERENT identity entirely — community
--- members who sign in with an emailed code, never a staff_accounts row.
--- `volunteer_login_sessions` (this file) is likewise distinct from the
--- existing `volunteer_sessions` table — do not confuse the two.
+-- Morgan County Animal Services is platform_customers.id
+-- cdd3410d-f112-4be8-acb6-15b1e103815d (account_type 'shelter'), read from
+-- production 2026-12-06. The script aborts unless that row is still the
+-- MCAS shelter row.
+--
+-- Run once. It aborts, changing nothing, if any object it creates already
+-- exists. It never UPDATEs animals: the new animals columns are filled by a
+-- column default, so no row trigger fires and updated_at is untouched.
+--
+-- `volunteers` is a separate identity from people with role Volunteer (the
+-- roster) and from staff_accounts role Volunteer. `volunteer_login_sessions`
+-- is not the kiosk hours table `volunteer_sessions`.
 
-SET search_path = public, extensions;
+BEGIN;
+SET LOCAL search_path = public, extensions;
 
--- == animals: organization scoping + volunteer gating =========================
-ALTER TABLE animals ADD COLUMN IF NOT EXISTS organization_id uuid REFERENCES platform_customers(id);
-ALTER TABLE animals ADD COLUMN IF NOT EXISTS volunteer_level_required INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE animals ADD COLUMN IF NOT EXISTS volunteer_notes TEXT;
-CREATE INDEX IF NOT EXISTS idx_animals_organization_id ON animals(organization_id);
-
+-- == 0. Preconditions =========================================================
 DO $$
-DECLARE shelter_org_count int;
+DECLARE
+  mcas constant uuid := 'cdd3410d-f112-4be8-acb6-15b1e103815d';
+  found_objects text;
 BEGIN
-  SELECT count(*) INTO shelter_org_count FROM platform_customers WHERE account_type = 'shelter';
-  IF shelter_org_count <> 1 THEN
-    RAISE WARNING 'Expected exactly one account_type=shelter platform_customers row for the animals.organization_id backfill, found %. Backfill applied to the earliest one; review manually if this is wrong.', shelter_org_count;
+  IF NOT EXISTS (SELECT 1 FROM platform_customers
+                  WHERE id = mcas AND account_type = 'shelter' AND account_name = 'Morgan County Animal Services') THEN
+    RAISE EXCEPTION 'platform_customers % is not the Morgan County Animal Services shelter row. Nothing changed.', mcas;
   END IF;
-  UPDATE animals SET organization_id = (
-    SELECT id FROM platform_customers WHERE account_type = 'shelter' ORDER BY created_at LIMIT 1
-  ) WHERE organization_id IS NULL;
+
+  SELECT string_agg(n, ', ') INTO found_objects
+    FROM unnest(ARRAY[
+      'volunteer_settings', 'volunteers', 'volunteer_handling_levels', 'volunteer_programs',
+      'volunteer_onboarding_progress', 'waiver_versions', 'waiver_signatures', 'volunteer_shifts',
+      'animal_volunteer_activities', 'animal_volunteer_photos',
+      'volunteer_login_codes', 'volunteer_login_sessions', 'animals_with_org']) n
+   WHERE to_regclass('public.' || n) IS NOT NULL;
+  IF found_objects IS NOT NULL THEN
+    RAISE EXCEPTION 'Already exists: %. Nothing changed.', found_objects;
+  END IF;
+
+  SELECT string_agg(column_name, ', ') INTO found_objects
+    FROM information_schema.columns
+   WHERE table_schema = 'public' AND table_name = 'animals'
+     AND column_name IN ('platform_customer_id', 'organization_id', 'volunteer_level_required', 'volunteer_notes');
+  IF found_objects IS NOT NULL THEN
+    RAISE EXCEPTION 'animals already has: %. Nothing changed.', found_objects;
+  END IF;
 END $$;
 
--- organization_id stays nullable here: it becomes NOT NULL once every insert
--- path (intake wizard, transfers-in, etc.) sets it — tracked in the lockdown
--- scope, not this migration.
+-- == 1. animals: tenancy + volunteer gating ===================================
+-- A constant default fills existing rows without an UPDATE (no triggers fire).
+-- The default is then dropped, so new animals are NULL until the insert paths
+-- set it, as before; it becomes NOT NULL once they do.
+ALTER TABLE animals
+  ADD COLUMN platform_customer_id uuid DEFAULT 'cdd3410d-f112-4be8-acb6-15b1e103815d'
+    CONSTRAINT animals_platform_customer_id_fkey REFERENCES platform_customers(id);
+ALTER TABLE animals ALTER COLUMN platform_customer_id DROP DEFAULT;
+ALTER TABLE animals ADD COLUMN volunteer_level_required integer NOT NULL DEFAULT 1;
+ALTER TABLE animals ADD COLUMN volunteer_notes text;
+CREATE INDEX idx_animals_platform_customer_id ON animals(platform_customer_id);
 
--- == manage_volunteers: backfill onto existing accounts that should have it ===
--- New accounts already get this for free: permsForRole('Administrator') already
--- returns ["all"], which satisfies any manage_volunteers check via the wildcard
--- (see hasPermission()). This only needs to reach EXISTING accounts that predate
--- that convention or whose title is Volunteer Coordinator without already
--- holding 'all'. Checked the live account list before writing this (2026-09-28):
--- both existing Administrator-role accounts already hold "all"; the only real
--- gap was a Volunteer-Coordinator-titled account without it. Matches by
--- substring, not exact string, because the real role text is a compound title
--- ("Auxiliary Officer / Volunteer Coordinator"), not the literal words
--- "Volunteer Coordinator" alone.
-UPDATE staff_accounts
-   SET permissions = permissions || '["manage_volunteers"]'::jsonb
- WHERE NOT (coalesce(permissions, '[]'::jsonb) ? 'manage_volunteers')
-   AND NOT (coalesce(permissions, '[]'::jsonb) ? 'all')
-   AND role ILIKE '%volunteer coordinator%';
-
--- == Per-organization volunteer program settings ==============================
-CREATE TABLE IF NOT EXISTS volunteer_settings (
-  organization_id                      uuid PRIMARY KEY REFERENCES platform_customers(id),
-  geofence_lat                         NUMERIC(10, 7),
-  geofence_lng                         NUMERIC(10, 7),
-  geofence_radius_meters               INTEGER NOT NULL DEFAULT 200,
-  min_age                              INTEGER NOT NULL DEFAULT 16,
-  require_guardian_signature_under_age INTEGER NOT NULL DEFAULT 18,
-  auto_close_shift_after_hours         NUMERIC NOT NULL DEFAULT 8,
-  config                               JSONB NOT NULL DEFAULT '{}'::jsonb,   -- room for future settings without another migration
-  updated_at                           TIMESTAMPTZ NOT NULL DEFAULT now()
+-- == 2. Per-customer volunteer program settings ===============================
+CREATE TABLE volunteer_settings (
+  platform_customer_id                 uuid PRIMARY KEY REFERENCES platform_customers(id),
+  geofence_lat                         numeric(10, 7),
+  geofence_lng                         numeric(10, 7),
+  geofence_radius_meters               integer NOT NULL DEFAULT 200,
+  min_age                              integer NOT NULL DEFAULT 16,
+  require_guardian_signature_under_age integer NOT NULL DEFAULT 18,
+  auto_close_shift_after_hours         numeric NOT NULL DEFAULT 8,
+  config                               jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at                           timestamptz NOT NULL DEFAULT now()
 );
 
--- == Volunteers (community members — NOT staff_accounts) ======================
-CREATE TABLE IF NOT EXISTS volunteers (
-  id              TEXT PRIMARY KEY DEFAULT replace(gen_random_uuid()::text, '-', ''),
-  organization_id UUID NOT NULL REFERENCES platform_customers(id),
-  email           TEXT NOT NULL,
-  first_name      TEXT NOT NULL,
-  last_name       TEXT NOT NULL,
-  phone           TEXT,
-  status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'inactive', 'rejected')),
-  handling_level  INTEGER NOT NULL DEFAULT 1,
-  volunteer_since DATE,
-  staff_notes     TEXT,   -- internal only; never shown to the volunteer
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (organization_id, email)
+-- == 3. Volunteers (community members — not staff_accounts, not people) =======
+CREATE TABLE volunteers (
+  id                   text PRIMARY KEY DEFAULT replace(gen_random_uuid()::text, '-', ''),
+  platform_customer_id uuid NOT NULL REFERENCES platform_customers(id),
+  email                text NOT NULL,
+  first_name           text NOT NULL,
+  last_name            text NOT NULL,
+  phone                text,
+  status               text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'inactive', 'rejected')),
+  handling_level       integer NOT NULL DEFAULT 1,
+  volunteer_since      date,
+  staff_notes          text,   -- internal only; never shown to the volunteer
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (platform_customer_id, email)
 );
-CREATE INDEX IF NOT EXISTS idx_volunteers_org_status ON volunteers(organization_id, status);
+CREATE INDEX idx_volunteers_customer_status ON volunteers(platform_customer_id, status);
 
--- Org-defined handling levels (e.g. 1=New, 2=Trained, 3=Advanced) that
--- animals.volunteer_level_required and volunteers.handling_level both point at.
-CREATE TABLE IF NOT EXISTS volunteer_handling_levels (
-  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES platform_customers(id),
-  level           INTEGER NOT NULL,
-  label           TEXT NOT NULL,
-  description     TEXT,
-  UNIQUE (organization_id, level)
+CREATE TABLE volunteer_handling_levels (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform_customer_id uuid NOT NULL REFERENCES platform_customers(id),
+  level                integer NOT NULL,
+  label                text NOT NULL,
+  description          text,
+  UNIQUE (platform_customer_id, level)
 );
 
-CREATE TABLE IF NOT EXISTS volunteer_programs (
-  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES platform_customers(id),
-  name            TEXT NOT NULL,
-  description     TEXT,
-  active          BOOLEAN NOT NULL DEFAULT true
+CREATE TABLE volunteer_programs (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform_customer_id uuid NOT NULL REFERENCES platform_customers(id),
+  name                 text NOT NULL,
+  description          text,
+  active               boolean NOT NULL DEFAULT true
 );
 
-CREATE TABLE IF NOT EXISTS volunteer_onboarding_progress (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  volunteer_id  TEXT NOT NULL REFERENCES volunteers(id) ON DELETE CASCADE,
-  step          TEXT NOT NULL,   -- 'application' | 'orientation' | 'waiver' | 'shadow_shift' | ...
-  completed_at  TIMESTAMPTZ,
-  completed_by  TEXT REFERENCES staff_accounts(id),
-  notes         TEXT,
+CREATE TABLE volunteer_onboarding_progress (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  volunteer_id text NOT NULL REFERENCES volunteers(id) ON DELETE CASCADE,
+  step         text NOT NULL,   -- 'application' | 'orientation' | 'waiver' | 'shadow_shift' | ...
+  completed_at timestamptz,
+  completed_by text REFERENCES staff_accounts(id),
+  notes        text,
   UNIQUE (volunteer_id, step)
 );
 
--- == Waivers — immutable once signed ===========================================
-CREATE TABLE IF NOT EXISTS waiver_versions (
-  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES platform_customers(id),
-  version_label   TEXT NOT NULL,
-  body_html       TEXT NOT NULL,
-  effective_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by      TEXT REFERENCES staff_accounts(id),
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+-- == 4. Waivers — immutable once signed =======================================
+CREATE TABLE waiver_versions (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform_customer_id uuid NOT NULL REFERENCES platform_customers(id),
+  version_label        text NOT NULL,
+  body_html            text NOT NULL,
+  effective_at         timestamptz NOT NULL DEFAULT now(),
+  created_by           text REFERENCES staff_accounts(id),
+  created_at           timestamptz NOT NULL DEFAULT now()
 );
 
--- No UPDATE/DELETE grant is given to anyone (not even staff) below — a signed
--- waiver is a legal record and must never be editable after the fact. A
--- correction means signing a new version, not changing this row.
-CREATE TABLE IF NOT EXISTS waiver_signatures (
-  id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  volunteer_id             TEXT NOT NULL REFERENCES volunteers(id),
-  waiver_version_id        UUID NOT NULL REFERENCES waiver_versions(id),
-  signed_name              TEXT NOT NULL,
-  signature_data           TEXT NOT NULL,
-  guardian_name            TEXT,             -- set when the volunteer is a minor
-  guardian_signature_data  TEXT,
-  signed_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
-  ip_address               TEXT
+-- No UPDATE/DELETE grant to anyone: a signed waiver is a legal record.
+CREATE TABLE waiver_signatures (
+  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  volunteer_id            text NOT NULL REFERENCES volunteers(id),
+  waiver_version_id       uuid NOT NULL REFERENCES waiver_versions(id),
+  signed_name             text NOT NULL,
+  signature_data          text NOT NULL,
+  guardian_name           text,
+  guardian_signature_data text,
+  signed_at               timestamptz NOT NULL DEFAULT now(),
+  ip_address              text
 );
 
--- == Hours ledger ===============================================================
--- source='app' is a real clock-in from the volunteer's own session; source='kiosk'
--- is imported from the legacy volunteer_sessions kiosk table by staff. Either way,
--- `verified` (not `source`) is what makes a shift count toward a court/school
--- letter — matches the approved decision that even app-originated hours are
--- staff-approved, not auto-trusted.
-CREATE TABLE IF NOT EXISTS volunteer_shifts (
-  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  volunteer_id      TEXT NOT NULL REFERENCES volunteers(id),
-  organization_id   UUID NOT NULL REFERENCES platform_customers(id),
-  clock_in          TIMESTAMPTZ NOT NULL,
-  clock_out         TIMESTAMPTZ,
-  duration_minutes  INTEGER GENERATED ALWAYS AS (
-                       CASE WHEN clock_out IS NOT NULL
-                            THEN round(extract(epoch FROM (clock_out - clock_in)) / 60)::int
-                            ELSE NULL END
-                     ) STORED,
-  source            TEXT NOT NULL DEFAULT 'app' CHECK (source IN ('app', 'kiosk')),
-  verified          BOOLEAN NOT NULL DEFAULT false,
-  verified_by       TEXT REFERENCES staff_accounts(id),
-  verified_at       TIMESTAMPTZ,
-  clock_in_lat      NUMERIC(10, 7),
-  clock_in_lng      NUMERIC(10, 7),
-  notes             TEXT,
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+-- == 5. Hours ledger ==========================================================
+-- `verified`, not `source`, is what makes a shift count toward a letter.
+CREATE TABLE volunteer_shifts (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  volunteer_id         text NOT NULL REFERENCES volunteers(id),
+  platform_customer_id uuid NOT NULL REFERENCES platform_customers(id),
+  clock_in             timestamptz NOT NULL,
+  clock_out            timestamptz,
+  duration_minutes     integer GENERATED ALWAYS AS (
+                         CASE WHEN clock_out IS NOT NULL
+                              THEN round(extract(epoch FROM (clock_out - clock_in)) / 60)::int
+                              ELSE NULL END
+                       ) STORED,
+  source               text NOT NULL DEFAULT 'app' CHECK (source IN ('app', 'kiosk')),
+  verified             boolean NOT NULL DEFAULT false,
+  verified_by          text REFERENCES staff_accounts(id),
+  verified_at          timestamptz,
+  clock_in_lat         numeric(10, 7),
+  clock_in_lng         numeric(10, 7),
+  notes                text,
+  created_at           timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_volunteer_shifts_volunteer ON volunteer_shifts(volunteer_id);
-CREATE INDEX IF NOT EXISTS idx_volunteer_shifts_open ON volunteer_shifts(volunteer_id) WHERE clock_out IS NULL;
+CREATE INDEX idx_volunteer_shifts_volunteer ON volunteer_shifts(volunteer_id);
+CREATE INDEX idx_volunteer_shifts_open ON volunteer_shifts(volunteer_id) WHERE clock_out IS NULL;
 
--- == Animal activity logging (Phase 4 UI; schema laid down now since the
--- other Phase-1..3 tables already reference the volunteer/shift shape) =========
-CREATE TABLE IF NOT EXISTS animal_volunteer_activities (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  animal_id     TEXT NOT NULL REFERENCES animals(id),
-  volunteer_id  TEXT NOT NULL REFERENCES volunteers(id),
-  shift_id      UUID REFERENCES volunteer_shifts(id),
-  activity_type TEXT NOT NULL,
-  notes         TEXT,
-  logged_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+-- == 6. Animal activity logging ===============================================
+CREATE TABLE animal_volunteer_activities (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  animal_id     text NOT NULL REFERENCES animals(id),
+  volunteer_id  text NOT NULL REFERENCES volunteers(id),
+  shift_id      uuid REFERENCES volunteer_shifts(id),
+  activity_type text NOT NULL,
+  notes         text,
+  logged_at     timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_animal_volunteer_activities_animal ON animal_volunteer_activities(animal_id);
+CREATE INDEX idx_animal_volunteer_activities_animal ON animal_volunteer_activities(animal_id);
 
-CREATE TABLE IF NOT EXISTS animal_volunteer_photos (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  animal_id     TEXT NOT NULL REFERENCES animals(id),
-  volunteer_id  TEXT NOT NULL REFERENCES volunteers(id),
-  activity_id   UUID REFERENCES animal_volunteer_activities(id),
-  photo_url     TEXT NOT NULL,
-  caption       TEXT,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+CREATE TABLE animal_volunteer_photos (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  animal_id    text NOT NULL REFERENCES animals(id),
+  volunteer_id text NOT NULL REFERENCES volunteers(id),
+  activity_id  uuid REFERENCES animal_volunteer_activities(id),
+  photo_url    text NOT NULL,
+  caption      text,
+  created_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- == Volunteer login (server-side only — see lib/volunteerAuth.ts once it ships)
--- Codes and sessions are written/read exclusively by Next.js server routes
--- using the service-role key (which bypasses these grants entirely). The
--- browser never gets a Supabase client for any of this, so there is no RPC to
--- grant here at all — unlike staff_login, which anon must be able to call.
-CREATE TABLE IF NOT EXISTS volunteer_login_codes (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email       TEXT NOT NULL,
-  code_hash   TEXT NOT NULL,
-  salt        TEXT NOT NULL,
-  expires_at  TIMESTAMPTZ NOT NULL,
-  attempts    INTEGER NOT NULL DEFAULT 0,
-  locked_until TIMESTAMPTZ,
-  consumed_at TIMESTAMPTZ,
-  request_ip  TEXT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+-- == 7. Volunteer login (server-side only: lib/volunteerAuth.ts) ==============
+CREATE TABLE volunteer_login_codes (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email        text NOT NULL,
+  code_hash    text NOT NULL,
+  salt         text NOT NULL,
+  expires_at   timestamptz NOT NULL,
+  attempts     integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,
+  consumed_at  timestamptz,
+  request_ip   text,
+  created_at   timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_volunteer_login_codes_email ON volunteer_login_codes(email, created_at DESC);
+CREATE INDEX idx_volunteer_login_codes_email ON volunteer_login_codes(email, created_at DESC);
 
-CREATE TABLE IF NOT EXISTS volunteer_login_sessions (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  volunteer_id  TEXT NOT NULL REFERENCES volunteers(id) ON DELETE CASCADE,
-  token_hash    TEXT NOT NULL UNIQUE,
-  expires_at    TIMESTAMPTZ NOT NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  last_seen_at  TIMESTAMPTZ,
-  revoked_at    TIMESTAMPTZ
+CREATE TABLE volunteer_login_sessions (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  volunteer_id text NOT NULL REFERENCES volunteers(id) ON DELETE CASCADE,
+  token_hash   text NOT NULL UNIQUE,
+  expires_at   timestamptz NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz,
+  revoked_at   timestamptz
 );
 
--- == Lock every table above ====================================================
+-- == 8. Lock every new table ==================================================
 DO $$
 DECLARE t text;
 BEGIN
@@ -241,3 +234,7 @@ BEGIN
     EXECUTE format('REVOKE ALL ON TABLE %I FROM PUBLIC, anon, authenticated', t);
   END LOOP;
 END $$;
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';

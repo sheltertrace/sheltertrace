@@ -48,7 +48,7 @@ function equalizeTiming(): void {
 
 export interface VolunteerSafe {
   id: string;
-  organization_id: string;
+  platform_customer_id: string;
   email: string;
   first_name: string;
   last_name: string;
@@ -63,7 +63,7 @@ export interface VolunteerSafe {
 function toSafeVolunteer(row: Record<string, unknown>): VolunteerSafe {
   return {
     id: row.id as string,
-    organization_id: row.organization_id as string,
+    platform_customer_id: row.platform_customer_id as string,
     email: row.email as string,
     first_name: row.first_name as string,
     last_name: row.last_name as string,
@@ -76,8 +76,8 @@ function toSafeVolunteer(row: Record<string, unknown>): VolunteerSafe {
 }
 
 async function findVolunteerByEmail(db: SupabaseClient, email: string): Promise<Record<string, unknown> | null> {
-  // Matches by email alone — fine while there is exactly one shelter organization;
-  // revisit (scope by organization_id too) before a second one ever has volunteers.
+  // Matches by email alone — fine while there is exactly one shelter customer;
+  // revisit (scope by platform_customer_id too) before a second one ever has volunteers.
   const { data } = await db.from("volunteers").select("*").ilike("email", email).limit(1).maybeSingle();
   return (data as Record<string, unknown>) ?? null;
 }

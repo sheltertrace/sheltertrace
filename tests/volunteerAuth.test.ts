@@ -10,7 +10,7 @@ const db = () => fake as unknown as SupabaseClient;
 
 function seedVolunteer(overrides: Partial<Record<string, unknown>> = {}) {
   fake.seed("volunteers", [{
-    id: "V-1", organization_id: "org-1", email: "vera@example.com", first_name: "Vera", last_name: "Volunteer",
+    id: "V-1", platform_customer_id: "org-1", email: "vera@example.com", first_name: "Vera", last_name: "Volunteer",
     phone: null, status: "active", handling_level: 1, volunteer_since: null, staff_notes: "SECRET - never leak",
     created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
     ...overrides,
@@ -45,7 +45,7 @@ describe("requestVolunteerCode — enumeration safety", () => {
     seedVolunteer({ status: "rejected" });
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: true });
     expect(codeRows()).toHaveLength(0);
-    fake.seed("volunteers", [{ id: "V-1", organization_id: "org-1", email: "vera@example.com", first_name: "V", last_name: "V", status: "inactive", handling_level: 1, created_at: "x" }]);
+    fake.seed("volunteers", [{ id: "V-1", platform_customer_id: "org-1", email: "vera@example.com", first_name: "V", last_name: "V", status: "inactive", handling_level: 1, created_at: "x" }]);
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: true });
     expect(codeRows()).toHaveLength(0);
   });
@@ -75,10 +75,10 @@ describe("requestVolunteerCode — rate limiting", () => {
 
   it("blocks after 20 requests from the same IP even for different emails", async () => {
     for (let i = 0; i < 20; i++) {
-      fake.seed("volunteers", [{ id: `V-${i}`, organization_id: "org-1", email: `v${i}@example.com`, first_name: "V", last_name: "V", status: "active", handling_level: 1, created_at: "x" }]);
+      fake.seed("volunteers", [{ id: `V-${i}`, platform_customer_id: "org-1", email: `v${i}@example.com`, first_name: "V", last_name: "V", status: "active", handling_level: 1, created_at: "x" }]);
       expect((await requestVolunteerCode(db(), `v${i}@example.com`, "9.9.9.9")).ok).toBe(true);
     }
-    fake.seed("volunteers", [{ id: "V-last", organization_id: "org-1", email: "last@example.com", first_name: "V", last_name: "V", status: "active", handling_level: 1, created_at: "x" }]);
+    fake.seed("volunteers", [{ id: "V-last", platform_customer_id: "org-1", email: "last@example.com", first_name: "V", last_name: "V", status: "active", handling_level: 1, created_at: "x" }]);
     expect((await requestVolunteerCode(db(), "last@example.com", "9.9.9.9"))).toMatchObject({ ok: false, error: "rate_limited" });
   });
 
