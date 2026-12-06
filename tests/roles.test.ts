@@ -51,7 +51,7 @@ describe("staff roles", () => {
 describe("scripts/check-roles.mjs", () => {
   it("reads the same list the app uses", () => { expect(rolesInCode(readFileSync("lib/roles.ts", "utf8"))).toEqual([...STAFF_ROLES]); });
   it("names a role no account has", () => { expect(phantomRoles(["Officer", "Judge"], ["Officer", "Officer"])).toEqual(["Judge"]); });
-  it("runs before every build", () => { expect(JSON.parse(readFileSync("package.json", "utf8")).scripts.prebuild).toBe("node scripts/check-roles.mjs"); });
+  it("runs before every build", () => { expect(JSON.parse(readFileSync("package.json", "utf8")).scripts.prebuild).toMatch(/^node scripts\/check-roles\.mjs( && |$)/); });
 
   const run = (env: Record<string, string>) => spawnSync(process.execPath, ["scripts/check-roles.mjs"], {
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...env } as unknown as NodeJS.ProcessEnv, encoding: "utf8" });

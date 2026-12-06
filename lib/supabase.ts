@@ -16,8 +16,9 @@ function getSupabaseClient(): SupabaseClient {
   return _instance;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const supabase: any = new Proxy({} as SupabaseClient, {
+// Typed, not `any`: scripts/check-supabase-errors.mjs relies on the result types
+// to find query results whose error is never read.
+export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
   get(_target, prop) {
     return (getSupabaseClient() as unknown as Record<string | symbol, unknown>)[prop];
   },

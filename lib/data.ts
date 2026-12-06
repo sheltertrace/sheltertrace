@@ -1198,7 +1198,7 @@ export async function getShelterStaff(customerId?: string, opts?: { activeOnly?:
   }
   const { data, error } = await q.order("last_name").order("first_name");
   if (error) { console.error("[getShelterStaff]", error.message); return []; }
-  return (data as StaffAccount[]) || [];
+  return (data as unknown as StaffAccount[]) || [];
 }
 
 export async function getClinicStaff(customerId?: string, opts?: { activeOnly?: boolean }): Promise<StaffAccount[]> {
