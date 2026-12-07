@@ -17,6 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes, randomInt, createHash } from "crypto";
 import { Resend } from "resend";
 import { AGENCY_NAME } from "./shelterInfo";
+import { emailFrom, logEmailSent } from "./email";
 
 export const SESSION_COOKIE = "v_session";
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
@@ -100,13 +101,14 @@ async function findVolunteerByEmail(db: SupabaseClient, email: string): Promise<
 }
 
 /** True only when the provider accepted the message. */
-async function sendVolunteerEmail(email: string, subject: string, html: string): Promise<boolean> {
+async function sendVolunteerEmail(kind: string, email: string, subject: string, html: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) { console.error("[volunteerAuth] RESEND_API_KEY not configured — email not sent"); return false; }
   try {
     const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({ from: `${AGENCY_NAME} Volunteers <noreply@resend.dev>`, to: [email], subject, html });
+    const { data, error } = await resend.emails.send({ from: emailFrom(`${AGENCY_NAME} Volunteers`), to: [email], subject, html });
     if (error) { console.error("[volunteerAuth] Resend error:", error.message); return false; }
+    logEmailSent("volunteerAuth", kind, data?.id);
     return true;
   } catch (e) {
     console.error("[volunteerAuth] send failed:", e);
@@ -164,7 +166,7 @@ export async function requestVolunteerCode(db: SupabaseClient, emailRaw: string,
       email, code_hash: "inactive-notice", salt: "", expires_at: new Date().toISOString(),
       consumed_at: new Date().toISOString(), request_ip: ip,
     }), "record inactive notice");
-    return (await sendVolunteerEmail(email, `${AGENCY_NAME} volunteer sign-in`, inactiveEmail())) ? { ok: true } : { ok: false, error: "email_failed" };
+    return (await sendVolunteerEmail("inactive notice", email, `${AGENCY_NAME} volunteer sign-in`, inactiveEmail())) ? { ok: true } : { ok: false, error: "email_failed" };
   }
 
   // A currently-locked code for this email blocks issuing a new one — otherwise
@@ -190,7 +192,7 @@ export async function requestVolunteerCode(db: SupabaseClient, emailRaw: string,
     request_ip: ip,
   }), "store code");
 
-  return (await sendVolunteerEmail(email, `Your sign-in code: ${code}`, codeEmail(code))) ? { ok: true } : { ok: false, error: "email_failed" };
+  return (await sendVolunteerEmail("sign-in code", email, `Your sign-in code: ${code}`, codeEmail(code))) ? { ok: true } : { ok: false, error: "email_failed" };
 }
 
 export interface VerifyCodeResult {

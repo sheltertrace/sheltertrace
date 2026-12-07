@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { createCitation, fetchCourtSettings, markCitationNotified } from "@/lib/data";
 import { today, nowTime, genCitationNumber } from "@/lib/utils";
 import { useAuth } from "@/app/providers";
+import { getSessionToken } from "@/lib/auth";
+import { canSendCitationEmail } from "@/lib/roles";
 import type { Citation, CourtSettings } from "@/lib/types";
 import { getCitableOrdinances, getOrdinances, COURT_MAGISTRATE, COURT_MAGISTRATE_ADDR, COURT_STATE, COURT_STATE_ADDR, COUNTY_NAME, COUNTY_STATE } from "@/lib/shelterInfo";
 import SignaturePad from "@/components/ui/SignaturePad";
@@ -401,7 +403,7 @@ export default function CitationModal({ onSave, onClose }: Props) {
                 </button>
 
                 {/* Send email to violator */}
-                {issuedCitation.violator_email && (
+                {issuedCitation.violator_email && canSendCitationEmail(user) && (
                   <button
                     className="btn btn-secondary btn-sm"
                     disabled={emailSending}
@@ -418,7 +420,7 @@ export default function CitationModal({ onSave, onClose }: Props) {
                           : COURT_STATE;
                         const res = await fetch("/api/send-citation-email", {
                           method: "POST",
-                          headers: { "Content-Type": "application/json" },
+                          headers: { "Content-Type": "application/json", "x-staff-token": getSessionToken() || "" },
                           body: JSON.stringify({
                             violatorEmail: issuedCitation.violator_email,
                             violatorName: [issuedCitation.violator_last, issuedCitation.violator_first].filter(Boolean).join(", ") || issuedCitation.violator_name || "",

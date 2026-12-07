@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { fetchPeople, fetchVolunteerLogs, fetchVolunteerAnnouncements, saveVolunteerAnnouncements, updatePerson, fetchForms, fetchVolunteerApplications, updateVolunteerApplication, createPerson, genNextPid } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
+import { getSessionToken } from "@/lib/auth";
 import type { Person, VolunteerLog, ShelterForm, VolunteerApplication } from "@/lib/types";
 import { today, formatDate } from "@/lib/utils";
 import Link from "next/link";
@@ -745,9 +746,9 @@ export default function VolunteersPage() {
             setApplications((prev) => prev.map((a) => a.id === updated.id ? updated : a));
 
             if (app.email) {
-              await fetch("/api/send-volunteer-email", {
+              const mailRes = await fetch("/api/send-volunteer-email", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "x-staff-token": getSessionToken() || "" },
                 body: JSON.stringify({
                   type: action,
                   applicantEmail: app.email,
@@ -756,6 +757,10 @@ export default function VolunteersPage() {
                   reviewerNotes: reviewNotes.trim() || undefined,
                 }),
               });
+              const mail = await mailRes.json().catch(() => ({ success: false, error: `HTTP ${mailRes.status}` }));
+              if (!mail.success) {
+                alert(`The decision was saved, but the email to ${app.email} was not sent: ${mail.error || `HTTP ${mailRes.status}`}`);
+              }
             }
 
             setReviewingApp(null);

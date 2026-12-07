@@ -22,6 +22,14 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 // Roles whose holders work calls in the field.
 export const FIELD_ROLES: readonly StaffRole[] = ["Officer", "Auxiliary Officer / Volunteer Coordinator"];
 
+// Who may email a citation to a violator. /api/send-citation-email enforces
+// this list server-side; the buttons use canSendCitationEmail() to match.
+export const CITATION_EMAIL_ROLES: readonly StaffRole[] = ["Administrator", ...FIELD_ROLES];
+
+export function canSendCitationEmail(user: { role?: string | null } | null | undefined): boolean {
+  return hasRole(user, ...CITATION_EMAIL_ROLES);
+}
+
 // The demo site has its own database with its own officer title.
 const DEMO_ALIASES: Record<string, StaffRole> = { "Animal Control Officer": "Officer" };
 

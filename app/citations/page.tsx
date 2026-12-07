@@ -1,5 +1,6 @@
 "use client";
-import { hasRole } from "@/lib/roles";
+import { hasRole, canSendCitationEmail } from "@/lib/roles";
+import { getSessionToken } from "@/lib/auth";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Pagination from "@/components/ui/Pagination";
@@ -141,7 +142,7 @@ export default function CitationsPage() {
         : COURT_STATE;
       const res = await fetch("/api/send-citation-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-staff-token": getSessionToken() || "" },
         body: JSON.stringify({
           violatorEmail: cit.violator_email,
           violatorName: [cit.violator_last, cit.violator_first].filter(Boolean).join(", ") || cit.violator_name || "",
@@ -405,7 +406,7 @@ export default function CitationsPage() {
               <button className="btn btn-secondary" onClick={() => setViewCitation(null)}>Close</button>
               <button className="btn btn-secondary" onClick={() => { copyToClipboard(`${window.location.origin}/citations?id=${viewCitation.id}`); showToast("Link copied to clipboard"); }}>🔗 Copy Link</button>
               <button className="btn btn-secondary" onClick={() => printCitation(viewCitation)}>🖨 Print / Download</button>
-              {viewCitation.violator_email && (
+              {viewCitation.violator_email && canSendCitationEmail(user) && (
                 <button className="btn btn-secondary" onClick={() => handleSendViolatorEmail(viewCitation)} disabled={sendingEmail}>
                   {sendingEmail ? "Sending…" : "✉ Email Violator"}
                 </button>

@@ -3,6 +3,8 @@ import { Resend } from "resend";
 import { createClient } from "@supabase/supabase-js";
 import { verifyStaffSession } from "@/lib/courtPacket/serverAuth";
 import { AGENCY_NAME, AGENCY_ADDRESS, AGENCY_PHONE } from "@/lib/shelterInfo";
+import { emailFrom, logEmailSent, escapeHtml as esc } from "@/lib/email";
+import { IS_DEMO } from "@/lib/demo";
 
 function adminClient() {
   return createClient(
@@ -15,12 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const FROM = `${AGENCY_NAME} <noreply@resend.dev>`;
 const MAX_ATTACHMENT_BYTES = 35_000_000; // Resend caps a message at 40MB total
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 
 export async function POST(req: Request) {
   if (!(await verifyStaffSession(req.headers.get("x-staff-token")))) {
@@ -43,6 +40,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: "Packet file location not allowed" }, { status: 400 });
   }
 
+  if (IS_DEMO) {
+    return NextResponse.json({ success: true, demo: true, message: "Email suppressed in demo mode." });
+  }
+
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return NextResponse.json({ success: false, error: "Email not configured" }, { status: 500 });
 
@@ -55,8 +56,8 @@ export async function POST(req: Request) {
     }
     const safeName = filename.replace(/[^A-Za-z0-9._-]/g, "_");
     const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
-      from: FROM,
+    const { data, error } = await resend.emails.send({
+      from: emailFrom(),
       to: [to],
       subject: subject || `Court Packet ${callNumber || ""}`.trim(),
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.6">
@@ -65,7 +66,11 @@ export async function POST(req: Request) {
       </div>`,
       attachments: [{ filename: safeName, content: buf }],
     });
-    if (error) return NextResponse.json({ success: false, error: error.message }, { status: 502 });
+    if (error) {
+      console.error("[court-packet/email] Resend error:", error);
+      return NextResponse.json({ success: false, error: error.message }, { status: 502 });
+    }
+    logEmailSent("court-packet/email", "court packet", data?.id);
     return NextResponse.json({ success: true });
   } catch (e) {
     console.error("[court-packet/email]", e);
