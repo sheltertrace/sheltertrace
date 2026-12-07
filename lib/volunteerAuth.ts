@@ -83,7 +83,7 @@ function toSafeVolunteer(row: Record<string, unknown>): VolunteerSafe {
 export class VolunteerAuthUnavailable extends Error {}
 
 type DbResult<T> = { data: T; error: { message: string } | null; count?: number | null };
-function checked<T>(res: DbResult<T>, what: string): DbResult<T> {
+export function checked<T>(res: DbResult<T>, what: string): DbResult<T> {
   if (res.error) throw new VolunteerAuthUnavailable(`${what}: ${res.error.message}`);
   return res;
 }

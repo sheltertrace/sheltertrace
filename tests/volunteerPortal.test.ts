@@ -184,7 +184,7 @@ describe("the browser never touches volunteer tables", () => {
     return out;
   })();
   const LOCKED = ["volunteers", "volunteer_settings", "volunteer_handling_levels", "volunteer_programs", "volunteer_onboarding_progress", "waiver_versions", "waiver_signatures", "volunteer_shifts", "animal_volunteer_activities", "animal_volunteer_photos", "volunteer_login_codes", "volunteer_login_sessions"];
-  const SERVER = new Set(["lib/volunteerAuth.ts", "lib/volunteerServer.ts"]);
+  const SERVER = new Set(["lib/volunteerAuth.ts", "lib/volunteerServer.ts", "lib/volunteerShifts.ts"]);
 
   it("only server code queries the locked volunteer tables", () => {
     const re = new RegExp(`from\\(\\s*["'\`](${LOCKED.join("|")})["'\`]`);
@@ -193,7 +193,7 @@ describe("the browser never touches volunteer tables", () => {
   });
   it("no client component imports the server modules", () => {
     const client = files.filter((f) => /^\s*["']use client["']/.test(read(f)));
-    expect(client.filter((f) => /from\s+["'][^"']*(volunteerAuth|volunteerServer)["']/.test(read(f)))).toEqual([]);
+    expect(client.filter((f) => /from\s+["'][^"']*(volunteerAuth|volunteerServer|volunteerShifts)["']/.test(read(f)))).toEqual([]);
   });
   it("the portal page has no Supabase client and no PID lookup", () => {
     const s = read("app/volunteer/page.tsx");

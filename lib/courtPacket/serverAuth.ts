@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 // session token from staff_login/staff_verify_session (2026-09-28 fix): the
 // caller must hold a token the database itself signed, not just know an id.
 
-export type VerifiedStaff = { id?: string; role?: string | null };
+export type VerifiedStaff = { id?: string; role?: string | null; platform_customer_id?: string | null };
 
 /** The account the signed token belongs to, as the database has it now; null if the token is missing, forged, expired or the account is inactive. */
 export async function staffSessionAccount(token: string | null): Promise<VerifiedStaff | null> {

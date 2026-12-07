@@ -184,6 +184,7 @@ export default function VolunteersPage() {
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0, flexWrap: "wrap" }}>
           <button className="btn btn-primary btn-sm" onClick={() => setShowAddVolunteer(true)}>+ Add Volunteer</button>
+          <Link href="/volunteers/hours" className="btn btn-secondary btn-sm">✓ Verify Hours</Link>
           <Link href="/volunteers/roster" className="btn btn-secondary btn-sm">🖨 Printable Roster</Link>
           <Link href="/volunteers/forms" className="btn btn-secondary btn-sm">📋 Volunteer Forms</Link>
           <Link href="/volunteer-clock" target="_blank" className="btn btn-secondary btn-sm">Open Kiosk →</Link>

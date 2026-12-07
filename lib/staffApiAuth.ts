@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { staffSessionAccount, verifyStaffSession } from "./courtPacket/serverAuth";
+import { staffSessionAccount, verifyStaffSession, type VerifiedStaff } from "./courtPacket/serverAuth";
 import { hasRole, type StaffRole } from "./roles";
 
 // Shared gate for server routes that must be staff-only (file signing, upload,
@@ -18,10 +18,20 @@ export async function requireStaffSession(req: Request): Promise<NextResponse | 
 // staff_verify_session, not from the request) must be exactly one of `roles`.
 // 401 = no valid session; 403 = valid session, role not allowed.
 export async function requireStaffRole(req: Request, roles: readonly StaffRole[]): Promise<NextResponse | null> {
+  const r = await authorizeStaff(req, roles, "send this email");
+  return r.ok ? null : r.response;
+}
+
+/** Same check as requireStaffRole, returning the verified account (from the database) for routes that stamp who acted. */
+export async function authorizeStaff(
+  req: Request, roles: readonly StaffRole[], action: string,
+): Promise<{ ok: true; account: VerifiedStaff } | { ok: false; response: NextResponse }> {
   const account = await staffSessionAccount(req.headers.get("x-staff-token"));
-  if (!account) return NextResponse.json({ success: false, error: "Not authorized. Sign in again." }, { status: 401 });
-  if (!hasRole(account, ...roles)) {
-    return NextResponse.json({ success: false, error: `Your role can't send this email. Allowed: ${roles.join(", ")}.` }, { status: 403 });
+  if (!account || !account.id) {
+    return { ok: false, response: NextResponse.json({ success: false, error: "Not authorized. Sign in again." }, { status: 401 }) };
   }
-  return null;
+  if (!hasRole(account, ...roles)) {
+    return { ok: false, response: NextResponse.json({ success: false, error: `Your role can't ${action}. Allowed: ${roles.join(", ")}.` }, { status: 403 }) };
+  }
+  return { ok: true, account };
 }

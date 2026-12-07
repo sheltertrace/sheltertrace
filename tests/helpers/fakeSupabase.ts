@@ -4,7 +4,9 @@
 // shape) — real behavior, not a call-recording mock, so tests exercise actual
 // rate-limit counting, lockout thresholds, etc. rather than just "was called".
 type Row = Record<string, unknown>;
-type Result = { data: unknown; count: number | null; error: { message: string } | null };
+type Result = { data: unknown; count: number | null; error: { message: string; code?: string } | null };
+/** Returns a key for rows covered by a unique index, or null for rows it doesn't cover (a partial index). */
+type UniqueKey = (r: Row) => string | null;
 
 function genId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -30,10 +32,11 @@ class FakeQuery implements PromiseLike<Result> {
   private orderCol: string | null = null;
   private orderAsc = true;
   private limitN: number | null = null;
-  private single: boolean | null = null;
+  private offset = 0;
+  private singleRow = false;
   private op: { kind: "insert"; value: Row } | { kind: "update"; value: Row } | null = null;
 
-  constructor(private rows: Row[], private failure: string | null) {}
+  constructor(private rows: Row[], private failure: string | null, private uniques: UniqueKey[] = []) {}
 
   select(_cols?: string, opts?: { count?: string; head?: boolean }) {
     if (opts?.count) this.countMode = true;
@@ -45,9 +48,18 @@ class FakeQuery implements PromiseLike<Result> {
   is(col: string, val: null) { this.filters.push((r) => (r[col] ?? null) === val); return this; }
   gt(col: string, val: string) { this.filters.push((r) => !!r[col] && new Date(r[col] as string) > new Date(val)); return this; }
   gte(col: string, val: string) { this.filters.push((r) => !!r[col] && new Date(r[col] as string) >= new Date(val)); return this; }
+  lt(col: string, val: string) { this.filters.push((r) => !!r[col] && new Date(r[col] as string) < new Date(val)); return this; }
+  in(col: string, vals: unknown[]) { this.filters.push((r) => vals.includes(r[col])); return this; }
+  not(col: string, op: string, val: null) {
+    if (op !== "is" || val !== null) throw new Error(`fakeSupabase: not(${col}, ${op}) unsupported`);
+    this.filters.push((r) => (r[col] ?? null) !== null);
+    return this;
+  }
+  range(from: number, to: number) { this.offset = from; this.limitN = to - from + 1; return this; }
+  single() { this.singleRow = true; return this; }
   order(col: string, opts?: { ascending?: boolean }) { this.orderCol = col; this.orderAsc = opts?.ascending !== false; return this; }
   limit(n: number) { this.limitN = n; return this; }
-  maybeSingle() { this.single = true; return this; }
+  maybeSingle() { this.singleRow = true; return this; }
   insert(value: Row) { this.op = { kind: "insert", value }; return this; }
   update(value: Row) { this.op = { kind: "update", value }; return this; }
 
@@ -59,6 +71,12 @@ class FakeQuery implements PromiseLike<Result> {
     if (this.failure) return { data: null, count: null, error: { message: this.failure } };
     if (this.op?.kind === "insert") {
       const row: Row = { id: genId(), created_at: new Date().toISOString(), attempts: 0, ...this.op.value };
+      for (const key of this.uniques) {
+        const k = key(row);
+        if (k !== null && this.rows.some((r) => key(r) === k)) {
+          return { data: null, count: null, error: { message: "duplicate key value violates unique constraint", code: "23505" } };
+        }
+      }
       this.rows.push(row);
       return { data: row, count: null, error: null };
     }
@@ -77,9 +95,9 @@ class FakeQuery implements PromiseLike<Result> {
         return this.orderAsc ? cmp : -cmp;
       });
     }
-    if (this.limitN != null) result = result.slice(0, this.limitN);
+    if (this.limitN != null) result = result.slice(this.offset, this.offset + this.limitN);
     if (this.headMode) return { data: null, count, error: null };
-    if (this.single) return { data: result[0] ?? null, count: null, error: null };
+    if (this.singleRow) return { data: result[0] ?? null, count: null, error: null };
     return { data: result, count: this.countMode ? count : null, error: null };
   }
 
@@ -94,6 +112,8 @@ export class FakeSupabase {
   tables = new Map<string, Row[]>();
   /** Tables whose every query returns this error, as a real permission or network failure would. */
   failing = new Map<string, string>();
+  /** Unique indexes enforced on insert, per table (code 23505 on conflict, as Postgres reports it). */
+  uniques = new Map<string, UniqueKey[]>();
 
   seed(table: string, rows: Row[]) {
     this.tables.set(table, rows.map((r) => ({ ...r })));
@@ -103,6 +123,6 @@ export class FakeSupabase {
   }
   from(table: string) {
     if (!this.tables.has(table)) this.tables.set(table, []);
-    return new FakeQuery(this.tables.get(table)!, this.failing.get(table) ?? null);
+    return new FakeQuery(this.tables.get(table)!, this.failing.get(table) ?? null, this.uniques.get(table) ?? []);
   }
 }

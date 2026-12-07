@@ -4,6 +4,7 @@
 // /api/volunteer/*, which runs on the server with the service-role key.
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { AGENCY_NAME } from "@/lib/shelterInfo";
+import HoursPanel from "./HoursPanel";
 import {
   accountStatusMessage, CODE_SENT, loginErrorMessage, NO_CODE_HELP, UNAVAILABLE,
   type LoginResponse, type LoginStep,
@@ -196,7 +197,10 @@ export default function VolunteerPortalPage() {
       {statusMsg ?<Alert text={statusMsg} /> : (
         <>
           {v.volunteer_since && <div style={{ fontSize: 14, marginBottom: 8 }}>Volunteering since {v.volunteer_since}</div>}
-          <div style={{ fontSize: 14, marginBottom: 16 }}>To log your hours, clock in at the shelter kiosk.</div>
+          <HoursPanel />
+          <div style={{ fontSize: 12, color: "var(--d-text-secondary, #4b5563)", marginBottom: 16, lineHeight: 1.45 }}>
+            Hours from the front-desk kiosk are recorded separately and don&apos;t appear here yet.
+          </div>
           {announcementsError && <Alert text="Announcements couldn't be loaded. Please check again later." />}
           {announcements && (
             <div style={{ background: "var(--d-warning-bg, #fefce8)", border: "1px solid var(--d-warning-edge, #fde047)", borderRadius: 10, padding: "10px 12px", marginBottom: 16 }}>
