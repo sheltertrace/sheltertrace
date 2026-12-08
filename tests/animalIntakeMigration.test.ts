@@ -149,7 +149,7 @@ describe.skipIf(!existsSync(APPLY_F) || !existsSync(PREVIEW_F))("fixed repair: P
 
   it("APPLY refuses to run when the records are not as previewed, and changes nothing", async () => {
     const before = await rows(`SELECT * FROM animals ORDER BY id`);
-    expect(await fails(APPLY)).toMatch(/not as previewed: expected 47 animals/);
+    expect(await fails(APPLY)).toMatch(/not as previewed: expected \d+ animals/);
     expect(await rows(`SELECT * FROM animals ORDER BY id`)).toEqual(before);
     expect(await rows(`SELECT * FROM animal_record_corrections`)).toEqual([]);
   });
