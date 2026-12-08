@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { AGENCY_NAME } from "@/lib/shelterInfo";
 import HoursPanel from "./HoursPanel";
+import { forgetEmail, getRememberedEmail, rememberEmail } from "@/lib/volunteerRememberedEmail";
 import {
   accountStatusMessage, CODE_SENT, loginErrorMessage, NO_CODE_HELP, showsHours, SIGN_OUT_EVERYWHERE_FAILED, UNAVAILABLE,
   type LoginResponse, type LoginStep,
@@ -45,6 +46,8 @@ const primary = (enabled: boolean): CSSProperties => ({
   background: enabled ? "var(--d-success-fill, #16a34a)" : "var(--d-surface-alt, #d1d5db)", color: enabled ? "#fff" : "var(--d-text-muted, #6b7280)", cursor: enabled ? "pointer" : "default",
 });
 const linkButton: CSSProperties = { background: "none", border: "none", color: "var(--d-success-fg, #15803d)", fontWeight: 700, fontSize: 14, cursor: "pointer", padding: 0, textDecoration: "underline" };
+// Plain, quiet text link; padded to a 44px touch target without looking like a button.
+const smallLink: CSSProperties = { background: "none", border: "none", color: "var(--d-text-secondary, #4b5563)", fontWeight: 600, fontSize: 13, cursor: "pointer", padding: "12px 0", minHeight: 44, textDecoration: "underline" };
 
 function Alert({ text, tone = "error" }: { text: string; tone?: "error" | "info" }) {
   const c = tone === "error" ? { bg: "var(--d-danger-bg, #fef2f2)", edge: "var(--d-danger-edge, #fca5a5)", fg: "var(--d-danger-fg, #991b1b)" } : { bg: "var(--d-success-bg, #f0fdf4)", edge: "var(--d-success-edge, #86efac)", fg: "var(--d-success-fg, #14532d)" };
@@ -81,6 +84,18 @@ export default function VolunteerPortalPage() {
   const [announcements, setAnnouncements] = useState<string | null>(null);
   const [announcementsError, setAnnouncementsError] = useState(false);
   const [canClockIn, setCanClockIn] = useState(false);
+  // True while the email field holds the address remembered on this device (shows "Not you?").
+  const [remembered, setRemembered] = useState(false);
+
+  useEffect(() => {
+    const saved = getRememberedEmail();
+    if (saved) { setEmail((cur) => cur || saved); setRemembered(true); }
+  }, []);
+
+  const notYou = () => {
+    forgetEmail();
+    setEmail(""); setRemembered(false); setError(""); setNotice("");
+  };
 
   const checkSession = useCallback(async () => {
     setScreen("checking");
@@ -121,6 +136,8 @@ export default function VolunteerPortalPage() {
     setBusy(false);
     const msg = loginErrorMessage("verify", res);
     if (msg) { setError(msg); return; }
+    rememberEmail(email); // only the address: the session is an httpOnly cookie, the code is spent
+    setRemembered(true);
     setNotice("");
     if (data?.volunteer) setVolunteer(data.volunteer as Volunteer);
     await checkSession();
@@ -143,15 +160,17 @@ export default function VolunteerPortalPage() {
     setBusy(true);
     const { res } = await call("logout", "/api/volunteer/logout-all", { method: "POST" });
     setBusy(false);
-    if (res.status === 200 && res.body?.ok) {
+    // Signed out (or already was): forget the address on this device too.
+    if ((res.status === 200 && res.body?.ok) || res.status === 401) {
+      forgetEmail();
+      setEmail(""); setRemembered(false);
       setVolunteer(null); setCode("");
       setError("");
-      setNotice("You're signed out on every device.");
+      setNotice(res.status === 200 ? "You're signed out on every device." : "");
       setScreen("email");
       return;
     }
-    if (res.status === 401) { setVolunteer(null); setScreen("email"); return; } // already signed out
-    setError(SIGN_OUT_EVERYWHERE_FAILED);
+    setError(SIGN_OUT_EVERYWHERE_FAILED); // still signed in here, so the address stays too
   };
 
   if (screen === "checking") {
@@ -175,11 +194,17 @@ export default function VolunteerPortalPage() {
         {error && <Alert text={error} />}
         <form onSubmit={requestCode} noValidate>
           <label htmlFor="vol-email" style={label}>Email address</label>
-          <input id="vol-email" type="email" inputMode="email" autoComplete="email" autoFocus value={email}
+          {/* A remembered address needs no typing: no autofocus, so the keyboard stays down and the button is one tap. */}
+          <input id="vol-email" type="email" inputMode="email" autoComplete="email" autoFocus={!remembered} value={email}
             onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={{ ...input, marginBottom: 8 }} />
           <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", marginBottom: 18 }}>Use the email address you volunteer with. We'll email you a sign-in code.</div>
           <button type="submit" disabled={!ok} style={primary(ok)}>{busy ? "Sending…" : "Email me a code"}</button>
         </form>
+        {remembered && (
+          <div style={{ textAlign: "center", marginTop: 14 }}>
+            <button type="button" style={linkButton} disabled={busy} onClick={notYou}>Not you? Use a different email</button>
+          </div>
+        )}
       </Shell>
     );
   }
@@ -235,9 +260,11 @@ export default function VolunteerPortalPage() {
           )}
         </>
       )}
-      <button type="button" style={primary(!busy)} disabled={busy} onClick={signOut}>{busy ? "Signing out…" : "Sign out"}</button>
-      <div style={{ textAlign: "center", marginTop: 14 }}>
-        <button type="button" style={linkButton} disabled={busy} onClick={signOutEverywhere}>Lost your phone? Sign out everywhere</button>
+      {/* Clock in / clock out (in HoursPanel) are the primary actions. Signing out of a 30-day
+          session on your own phone is rare and costs an emailed code, so it is a small link. */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 8, paddingTop: 14, borderTop: "1px solid var(--d-border, #e5e7eb)" }}>
+        <button type="button" style={smallLink} disabled={busy} onClick={signOut}>{busy ? "Signing out…" : "Sign out"}</button>
+        <button type="button" style={smallLink} disabled={busy} onClick={signOutEverywhere}>Lost your phone? Sign out everywhere</button>
       </div>
     </Shell>
   );
