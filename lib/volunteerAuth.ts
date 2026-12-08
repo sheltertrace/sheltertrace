@@ -21,8 +21,16 @@ import { emailFrom, logEmailSent } from "./email";
 
 export const SESSION_COOKIE = "v_session";
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-export const SESSION_COOKIE_MAX_AGE_SECONDS = SESSION_TTL_MS / 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Volunteers open the portal about once a week, at the start of a shift, often
+// on a poor signal: a session lasts while it is used. 30 days without use ends
+// it; each use pushes expires_at (and the cookie) out to 30 days again, written
+// at most once a day. Whatever the use, 180 days after sign-in a new code is
+// needed. The cookie never outlives the session row, which stays the authority.
+export const SESSION_IDLE_MS = 30 * DAY_MS;
+export const SESSION_MAX_MS = 180 * DAY_MS;
+export const SESSION_RENEW_EVERY_MS = DAY_MS;
+export const SESSION_COOKIE_MAX_AGE_SECONDS = SESSION_IDLE_MS / 1000;
 const RATE_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const MAX_REQUESTS_PER_EMAIL = 8;
 const MAX_REQUESTS_PER_IP = 20;
@@ -60,6 +68,20 @@ export interface VolunteerSafe {
   created_at: string;
 }
 
+// What each account status may do in the portal:
+//   active    full access
+//   inactive  sign in and view their own hours; no clock-in (proof of service after leaving)
+//   pending   sign in; no clock-in
+//   rejected  nothing: no code, no session, existing sessions stop working
+/** May sign in and hold a session. */
+export function isPortalStatus(status: unknown): boolean {
+  return status === "active" || status === "inactive" || status === "pending";
+}
+/** May start a shift. */
+export function canClockIn(status: unknown): boolean {
+  return status === "active";
+}
+
 // staff_notes is internal-only by the table's own design — never let it reach the client.
 function toSafeVolunteer(row: Record<string, unknown>): VolunteerSafe {
   return {
@@ -89,7 +111,7 @@ export function checked<T>(res: DbResult<T>, what: string): DbResult<T> {
 }
 
 // ilike treats % and _ as wildcards; a typed address must match itself only.
-function exactIlike(value: string): string {
+export function exactIlike(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
@@ -123,19 +145,13 @@ const codeEmail = (code: string) => emailBody(`
   <p style="font-size:32px;font-weight:800;letter-spacing:4px;margin:16px 0">${code}</p>
   <p style="color:#64748b;font-size:13px">This code expires in 10 minutes. If you didn't request this, you can ignore this email.</p>`);
 
-const inactiveEmail = () => emailBody(`
-  <p>Someone asked to sign in to the ${AGENCY_NAME} volunteer portal with this email address.</p>
-  <p><strong>Your volunteer account is currently inactive</strong>, so no sign-in code was sent.
-     Please contact the volunteer coordinator to have it reactivated.</p>
-  <p style="color:#64748b;font-size:13px">If you didn't request this, you can ignore this email.</p>`);
-
 export interface RequestCodeResult { ok: boolean; error?: "rate_limited" | "email_failed"; retry_after_seconds?: number }
 
 /**
- * The response never says whether `email` belongs to a volunteer. A real,
- * active or pending volunteer gets a code; an inactive one gets an email
- * saying the account is inactive (only the address owner learns that); any
- * other address gets nothing. Every request counts toward the rate limits.
+ * The response never says whether `email` belongs to a volunteer. An active,
+ * pending or inactive volunteer gets a code (an inactive one may sign in to see
+ * their hours, e.g. for a school or court letter); a rejected volunteer and any
+ * other address get nothing. Every request counts toward the rate limits.
  *
  * Errors are not hidden: a database failure throws VolunteerAuthUnavailable,
  * and an email the provider refused returns email_failed.
@@ -158,15 +174,6 @@ export async function requestVolunteerCode(db: SupabaseClient, emailRaw: string,
   if (!volunteer || volunteer.status === "rejected") {
     equalizeTiming();
     return { ok: true };
-  }
-
-  if (volunteer.status === "inactive") {
-    // A consumed row: it can never be redeemed, but it counts toward the rate limits.
-    checked(await db.from("volunteer_login_codes").insert({
-      email, code_hash: "inactive-notice", salt: "", expires_at: new Date().toISOString(),
-      consumed_at: new Date().toISOString(), request_ip: ip,
-    }), "record inactive notice");
-    return (await sendVolunteerEmail("inactive notice", email, `${AGENCY_NAME} volunteer sign-in`, inactiveEmail())) ? { ok: true } : { ok: false, error: "email_failed" };
   }
 
   // A currently-locked code for this email blocks issuing a new one — otherwise
@@ -197,13 +204,14 @@ export async function requestVolunteerCode(db: SupabaseClient, emailRaw: string,
 
 export interface VerifyCodeResult {
   ok: boolean;
-  error?: "invalid" | "locked" | "expired" | "inactive";
+  error?: "invalid" | "locked" | "expired" | "no_access";
   retry_after_seconds?: number;
   cookieToken?: string;
+  sessionExpiresAt?: Date;
   volunteer?: VolunteerSafe;
 }
 
-export async function verifyVolunteerCode(db: SupabaseClient, emailRaw: string, codeRaw: string): Promise<VerifyCodeResult> {
+export async function verifyVolunteerCode(db: SupabaseClient, emailRaw: string, codeRaw: string, now: Date = new Date()): Promise<VerifyCodeResult> {
   const email = emailRaw.trim().toLowerCase();
   const code = codeRaw.trim();
 
@@ -234,34 +242,90 @@ export async function verifyVolunteerCode(db: SupabaseClient, emailRaw: string, 
   const volunteer = await findVolunteerByEmail(db, email);
   if (!volunteer) return { ok: false, error: "invalid" }; // defensive: a code is only ever issued for a real volunteer
   // The code proved the caller owns this address, so the account state can be told to them.
-  if (volunteer.status === "inactive" || volunteer.status === "rejected") return { ok: false, error: "inactive" };
+  // Rejected: no access at all. Inactive and pending sign in; what they can do is gated per route.
+  if (!isPortalStatus(volunteer.status)) return { ok: false, error: "no_access" };
 
   const token = randomSessionToken();
+  const sessionExpiresAt = new Date(now.getTime() + SESSION_IDLE_MS);
   checked(await db.from("volunteer_login_sessions").insert({
     volunteer_id: volunteer.id as string,
     token_hash: sha256(token),
-    expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
+    created_at: now.toISOString(),
+    last_seen_at: now.toISOString(),
+    expires_at: sessionExpiresAt.toISOString(),
   }), "start session");
 
-  return { ok: true, cookieToken: token, volunteer: toSafeVolunteer(volunteer) };
+  return { ok: true, cookieToken: token, sessionExpiresAt, volunteer: toSafeVolunteer(volunteer) };
 }
 
-export async function getVolunteerFromSession(db: SupabaseClient, token: string | undefined | null): Promise<VolunteerSafe | null> {
+export interface VolunteerSession {
+  volunteer: VolunteerSafe;
+  /** Set when this request extended the session: the route re-sends the cookie to last until then. */
+  renewedUntil: Date | null;
+}
+
+/**
+ * The volunteer a session token belongs to, or null: no token, unknown,
+ * revoked, idle past expires_at, past the 180-day cap, or a volunteer with no
+ * portal access (rejected, or deleted). A rejected volunteer's sessions stop
+ * working at once, without waiting for them to expire.
+ *
+ * Use extends the session to 30 days from now (never past the cap), written at
+ * most once a day: last_seen_at records when it was last extended.
+ */
+export async function getVolunteerSession(db: SupabaseClient, token: string | undefined | null, now: Date = new Date()): Promise<VolunteerSession | null> {
   if (!token) return null;
   const { data: rows } = checked(await db.from("volunteer_login_sessions").select("*")
-    .eq("token_hash", sha256(token)).is("revoked_at", null).gt("expires_at", new Date().toISOString())
+    .eq("token_hash", sha256(token)).is("revoked_at", null)
+    .gt("expires_at", now.toISOString())
+    .gt("created_at", new Date(now.getTime() - SESSION_MAX_MS).toISOString())
     .limit(1), "session lookup");
-  const session = (rows as { id: string; volunteer_id: string }[] | null)?.[0];
+  const session = (rows as { id: string; volunteer_id: string; created_at: string; last_seen_at: string | null; expires_at: string }[] | null)?.[0];
   if (!session) return null;
-
-  checked(await db.from("volunteer_login_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id), "touch session");
 
   const { data: volunteer } = checked(await db.from("volunteers").select("*").eq("id", session.volunteer_id).maybeSingle(), "session volunteer");
   if (!volunteer) return null;
-  return toSafeVolunteer(volunteer as Record<string, unknown>);
+  const safe = toSafeVolunteer(volunteer as Record<string, unknown>);
+  if (!isPortalStatus(safe.status)) return null; // checked before renewing: a rejected volunteer's session is never extended
+
+  let renewedUntil: Date | null = null;
+  const lastRenewed = session.last_seen_at ? new Date(session.last_seen_at).getTime() : 0;
+  if (now.getTime() - lastRenewed >= SESSION_RENEW_EVERY_MS) {
+    const cap = new Date(session.created_at).getTime() + SESSION_MAX_MS;
+    renewedUntil = new Date(Math.min(now.getTime() + SESSION_IDLE_MS, cap));
+    checked(await db.from("volunteer_login_sessions")
+      .update({ last_seen_at: now.toISOString(), expires_at: renewedUntil.toISOString() })
+      .eq("id", session.id), "renew session");
+  }
+  return { volunteer: safe, renewedUntil };
+}
+
+/** As getVolunteerSession, for callers that only need the volunteer. */
+export async function getVolunteerFromSession(db: SupabaseClient, token: string | undefined | null, now: Date = new Date()): Promise<VolunteerSafe | null> {
+  return (await getVolunteerSession(db, token, now))?.volunteer ?? null;
 }
 
 export async function revokeVolunteerSession(db: SupabaseClient, token: string | undefined | null): Promise<void> {
   if (!token) return;
   checked(await db.from("volunteer_login_sessions").update({ revoked_at: new Date().toISOString() }).eq("token_hash", sha256(token)), "end session");
+}
+
+/** Sign out everywhere: ends every live session of this volunteer. Returns how many were ended. */
+export async function revokeAllVolunteerSessions(db: SupabaseClient, volunteerId: string, now: Date = new Date()): Promise<number> {
+  const { data } = checked(await db.from("volunteer_login_sessions")
+    .update({ revoked_at: now.toISOString() })
+    .eq("volunteer_id", volunteerId).is("revoked_at", null).gt("expires_at", now.toISOString())
+    .select("id"), "end all sessions");
+  return Array.isArray(data) ? data.length : 0;
+}
+
+/** Live (signed-in) sessions of a volunteer, for the staff record. */
+export async function liveVolunteerSessions(db: SupabaseClient, volunteerId: string, now: Date = new Date()): Promise<{ count: number; last_used_at: string | null }> {
+  const { data } = checked(await db.from("volunteer_login_sessions").select("last_seen_at")
+    .eq("volunteer_id", volunteerId).is("revoked_at", null)
+    .gt("expires_at", now.toISOString())
+    .gt("created_at", new Date(now.getTime() - SESSION_MAX_MS).toISOString()), "count sessions");
+  const rows = (data as { last_seen_at: string | null }[] | null) || [];
+  const last = rows.map((r) => r.last_seen_at).filter((x): x is string => !!x).sort().pop() ?? null;
+  return { count: rows.length, last_used_at: last };
 }

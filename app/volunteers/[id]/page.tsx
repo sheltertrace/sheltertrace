@@ -5,12 +5,19 @@ import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import AddVolunteerModal, { printBadge } from "@/components/volunteers/AddVolunteerModal";
 import {
-  fetchPerson, updatePerson, fetchVolunteerLogs,
+  fetchPerson, fetchVolunteerLogs,
   updateVolunteerSession, deleteVolunteerSession, addManualSession,
 } from "@/lib/data";
 import type { Person, VolunteerLog } from "@/lib/types";
+import { noAccountText, portalApi, portalErrorText, setVolunteerActive, type PortalAccountView } from "@/lib/volunteerPortalClient";
 import { formatDate, today } from "@/lib/utils";
 import DateInput from "@/components/ui/DateInput";
+
+const STATUS_TONES = {
+  error:   { background: "var(--d-danger-bg)",  border: "1px solid var(--d-danger-edge)",  color: "var(--d-danger-fg)" },
+  warning: { background: "var(--d-warning-bg)", border: "1px solid var(--d-warning-edge)", color: "var(--d-warning-fg)" },
+  success: { background: "var(--d-success-bg)", border: "1px solid var(--d-success-edge)", color: "var(--d-success-fg)" },
+} as const;
 
 const TASKS = [
   "Dog Walking","Cat Socialization","Kennel Cleaning","Administrative",
@@ -221,6 +228,31 @@ export default function VolunteerProfilePage() {
   const [filterTo, setFilterTo] = useState("");
   const [sortDesc, setSortDesc] = useState(true);
   const [deactivating, setDeactivating] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ tone: "error" | "warning" | "success"; text: string } | null>(null);
+  const [portal, setPortal] = useState<{ account: PortalAccountView | null; reason?: string; error?: string } | null>(null);
+  const [portalBusy, setPortalBusy] = useState(false);
+
+  const loadPortal = useCallback(async () => {
+    const r = await portalApi(undefined, id);
+    if (r.status === 200 && r.data?.ok) setPortal({ account: (r.data.account as PortalAccountView | null) ?? null, reason: r.data.reason as string | undefined });
+    else setPortal({ account: null, error: portalErrorText(r.status, r.data) });
+  }, [id]);
+
+  useEffect(() => { loadPortal(); }, [loadPortal]);
+
+  const signOutEverywhere = async () => {
+    if (!window.confirm("Sign this volunteer out of the volunteer portal on every phone and computer? They'll need an emailed code to sign in again.")) return;
+    setPortalBusy(true);
+    const r = await portalApi({ person_id: id, action: "sign_out_everywhere" });
+    setPortalBusy(false);
+    if (r.status === 200 && r.data?.ok) {
+      const n = Number(r.data.ended) || 0;
+      setStatusMsg({ tone: "success", text: n ? `Signed out of the volunteer portal on ${n} device${n === 1 ? "" : "s"}.` : "They weren't signed in anywhere." });
+      setPortal({ account: r.data.account as PortalAccountView });
+    } else {
+      setStatusMsg({ tone: "error", text: `Not signed out. ${r.status === 404 ? noAccountText(String(r.data?.reason)) : portalErrorText(r.status, r.data)}` });
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -271,13 +303,17 @@ export default function VolunteerProfilePage() {
   }, [sessions, filterFrom, filterTo, sortDesc]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
+  // Also deactivates/reactivates their portal account, so an inactive volunteer can't clock in from their phone.
   const handleToggleActive = async () => {
     if (!person) return;
     setDeactivating(true);
-    const newRole = person.role === "Volunteer" ? "Volunteer (Inactive)" : "Volunteer";
-    const updated = await updatePerson(person.id, { role: newRole });
-    setPerson(updated);
+    setStatusMsg(null);
+    const r = await setVolunteerActive(person, person.role !== "Volunteer");
+    setPerson(r.person);
     setDeactivating(false);
+    if (r.error) setStatusMsg({ tone: "error", text: r.error });
+    else if (r.warning) setStatusMsg({ tone: "warning", text: r.warning });
+    await loadPortal();
   };
 
   const handleDeleteSession = async (sessionId: string) => {
@@ -337,6 +373,42 @@ export default function VolunteerProfilePage() {
             {person.date_added && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Joined {formatDate(person.date_added)}</span>}
           </div>
         </div>
+      </div>
+
+      {statusMsg && (
+        <div role={statusMsg.tone === "success" ? "status" : "alert"} style={{
+          marginBottom: 16, padding: "10px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600,
+          ...STATUS_TONES[statusMsg.tone],
+        }}>
+          {statusMsg.text}
+        </div>
+      )}
+
+      {/* ── Volunteer portal access ── */}
+      <div className="card" style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Volunteer Portal (phone app)</div>
+          <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+            {!portal ? "Checking…"
+              : portal.error ? <span style={{ color: "var(--d-danger-fg)" }}>{portal.error}</span>
+              : !portal.account ? noAccountText(portal.reason || "no_account")
+              : <>
+                  Account {portal.account.status}
+                  {portal.account.status === "inactive" && " — can sign in to see their hours, can't clock in"}
+                  {portal.account.status === "pending" && " — can't clock in until approved"}
+                  {" · "}
+                  {portal.account.signed_in_devices === 0 ? "not signed in anywhere"
+                    : `signed in on ${portal.account.signed_in_devices} device${portal.account.signed_in_devices === 1 ? "" : "s"}`}
+                  {portal.account.last_used_at && ` · last used ${formatDate(portal.account.last_used_at.slice(0, 10))}`}
+                </>}
+          </div>
+        </div>
+        {portal?.account && portal.account.signed_in_devices > 0 && (
+          <button className="btn btn-secondary btn-sm" disabled={portalBusy} onClick={signOutEverywhere}>
+            {portalBusy ? "Signing out…" : "Sign out everywhere"}
+          </button>
+        )}
+        {portal?.error && <button className="btn btn-ghost btn-sm" onClick={loadPortal}>Retry</button>}
       </div>
 
       {/* ── Stats row ── */}

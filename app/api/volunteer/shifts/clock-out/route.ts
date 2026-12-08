@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { signedInVolunteer, volunteerDb, volunteerRoute } from "@/lib/volunteerServer";
+import { signedInVolunteer, volunteerDb, volunteerRoute, withRenewedCookie } from "@/lib/volunteerServer";
 import { clockOut, isShiftId } from "@/lib/volunteerShifts";
 import { SESSION_COOKIE } from "@/lib/volunteerAuth";
 
@@ -17,9 +17,11 @@ export async function POST(req: NextRequest) {
     if (!isShiftId(body?.shift_id)) return NextResponse.json({ ok: false, error: "bad_request" }, { status: 400 });
 
     const db = volunteerDb();
-    const v = await signedInVolunteer(req, db);
-    if (!v) return NextResponse.json({ ok: false }, { status: 401 });
-    const r = await clockOut(db, v, body.shift_id, new Date());
-    return NextResponse.json(r, { status: r.ok ? 200 : 404 });
+    // Any signed-in status may end their own open shift: one deactivated mid-shift
+    // can still close it (it stays pending until staff review it).
+    const s = await signedInVolunteer(req, db);
+    if (!s) return NextResponse.json({ ok: false }, { status: 401 });
+    const r = await clockOut(db, s.volunteer, body.shift_id, new Date());
+    return withRenewedCookie(NextResponse.json(r, { status: r.ok ? 200 : 404 }), s);
   });
 }

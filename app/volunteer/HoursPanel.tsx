@@ -151,7 +151,8 @@ function TotalsTable({ totals }: { totals: HoursTotals }) {
   );
 }
 
-export default function HoursPanel() {
+/** canClockIn: false for an inactive volunteer, who sees their hours but cannot start a shift (the server refuses it too). */
+export default function HoursPanel({ canClockIn }: { canClockIn: boolean }) {
   const [data, setData] = useState<HoursData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState<"" | "locating" | "in" | "out">("");
@@ -257,6 +258,10 @@ export default function HoursPanel() {
               Forget to clock out? After {data.auto_close_hours} hours the shift closes itself and is marked auto-closed for staff to review.
             </div>
           </>
+        ) : !canClockIn ? (
+          <div style={{ fontSize: 14, color: "var(--d-text-secondary, #374151)", lineHeight: 1.45 }}>
+            Clocking in isn&apos;t available on this account. Your recorded hours are below.
+          </div>
         ) : (
           <>
             <button type="button" disabled={!!busy} onClick={clockIn} style={bigButton("start", !busy)}>

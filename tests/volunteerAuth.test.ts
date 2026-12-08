@@ -18,7 +18,8 @@ vi.mock("resend", () => ({
 }));
 
 import {
-  requestVolunteerCode, verifyVolunteerCode, getVolunteerFromSession, revokeVolunteerSession, VolunteerAuthUnavailable,
+  requestVolunteerCode, verifyVolunteerCode, getVolunteerFromSession, getVolunteerSession, revokeVolunteerSession,
+  revokeAllVolunteerSessions, VolunteerAuthUnavailable, SESSION_IDLE_MS, SESSION_MAX_MS, SESSION_COOKIE_MAX_AGE_SECONDS,
 } from "../lib/volunteerAuth";
 
 let fake: FakeSupabase;
@@ -65,24 +66,13 @@ describe("requestVolunteerCode — enumeration safety", () => {
     expect(mail.sent).toHaveLength(0);
   });
 
-  it("an inactive volunteer gets an email saying so, no code, and the same ok:true response", async () => {
+  it("an inactive volunteer gets a code (they may sign in to see their hours), with the same ok:true response", async () => {
     seedVolunteer({ status: "inactive" });
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: true });
     expect(mail.sent).toHaveLength(1);
-    expect(mail.sent[0].to).toEqual(["vera@example.com"]);
-    expect(mail.sent[0].html).toContain("Your volunteer account is currently inactive");
-    expect(mail.sent[0].html).not.toMatch(/\b\d{6}\b/);
-    // Recorded only so it counts toward the rate limit: it can never be redeemed.
+    expect(mail.sent[0].subject).toMatch(/^Your sign-in code: \d{6}$/);
     expect(codeRows()).toHaveLength(1);
-    expect(codeRows()[0].consumed_at).toBeTruthy();
-    expect(await verifyVolunteerCode(db(), "vera@example.com", "000000")).toEqual({ ok: false, error: "invalid" });
-  });
-
-  it("inactive notices are rate limited like codes", async () => {
-    seedVolunteer({ status: "inactive" });
-    for (let i = 0; i < 8; i++) await requestVolunteerCode(db(), "vera@example.com", `1.1.1.${i}`);
-    expect(await requestVolunteerCode(db(), "vera@example.com", "1.1.1.9")).toMatchObject({ ok: false, error: "rate_limited" });
-    expect(mail.sent).toHaveLength(8);
+    expect(codeRows()[0].consumed_at).toBeFalsy();
   });
 
   it("sends the code by email to a real, active volunteer", async () => {
@@ -284,14 +274,14 @@ describe("session lifecycle", () => {
     const expired = "expired-token";
     fake.seed("volunteer_login_sessions", [{
       id: "S-1", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update(expired).digest("hex"),
-      expires_at: new Date(Date.now() - 1000).toISOString(), revoked_at: null,
+      expires_at: new Date(Date.now() - 1000).toISOString(), created_at: new Date().toISOString(), revoked_at: null,
     }]);
     expect(await getVolunteerFromSession(db(), expired)).toBeNull();
 
     const revoked = "revoked-token";
     fake.tables.get("volunteer_login_sessions")!.push({
       id: "S-2", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update(revoked).digest("hex"),
-      expires_at: new Date(Date.now() + 60_000).toISOString(), revoked_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + 60_000).toISOString(), created_at: new Date().toISOString(), revoked_at: new Date().toISOString(),
     });
     expect(await getVolunteerFromSession(db(), revoked)).toBeNull();
   });
@@ -302,7 +292,7 @@ describe("session lifecycle", () => {
     const token = "logout-me";
     fake.seed("volunteer_login_sessions", [{
       id: "S-1", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update(token).digest("hex"),
-      expires_at: new Date(Date.now() + 60_000).toISOString(), revoked_at: null,
+      expires_at: new Date(Date.now() + 60_000).toISOString(), created_at: new Date().toISOString(), revoked_at: null,
     }]);
     expect(await getVolunteerFromSession(db(), token)).not.toBeNull();
     await revokeVolunteerSession(db(), token);
@@ -311,6 +301,151 @@ describe("session lifecycle", () => {
 
   it("revoking with no token is a harmless no-op", async () => {
     await expect(revokeVolunteerSession(db(), null)).resolves.toBeUndefined();
+  });
+});
+
+describe("session length: 30 days from last use, renewed at most daily, 180-day cap", () => {
+  const DAY = 24 * 3600_000;
+  const t0 = new Date();
+  const at = (days: number, extraMs = 0) => new Date(t0.getTime() + days * DAY + extraMs);
+  const iso = (d: Date) => d.toISOString();
+
+  // Signs in for real (code → verifyVolunteerCode) at t0, as the route does.
+  async function signIn(): Promise<string> {
+    const crypto = await import("crypto");
+    const code = "246810", salt = "s";
+    fake.seed("volunteer_login_codes", [{
+      id: "C-1", email: "vera@example.com", code_hash: crypto.createHash("sha256").update(`${code}:${salt}`).digest("hex"), salt,
+      expires_at: new Date(Date.now() + 60_000).toISOString(), attempts: 0, locked_until: null, consumed_at: null, created_at: iso(t0),
+    }]);
+    const r = await verifyVolunteerCode(db(), "vera@example.com", code, t0);
+    expect(r.ok).toBe(true);
+    return r.cookieToken!;
+  }
+  const row = () => sessionRows()[0];
+
+  it("is 30 days, not 12 hours, at sign-in, and the cookie matches", async () => {
+    seedVolunteer();
+    await signIn();
+    expect(SESSION_IDLE_MS).toBe(30 * DAY);
+    expect(SESSION_COOKIE_MAX_AGE_SECONDS).toBe(30 * 24 * 3600);
+    expect(row().expires_at).toBe(iso(at(30)));
+    expect(row().created_at).toBe(iso(t0));
+  });
+
+  it("use extends it to 30 days from that use", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    const s = await getVolunteerSession(db(), token, at(10));
+    expect(s?.volunteer.id).toBe("V-1");
+    expect(s?.renewedUntil?.toISOString()).toBe(iso(at(40)));
+    expect(row().expires_at).toBe(iso(at(40)));
+    // Still valid where the original 30 days would have ended it.
+    expect(await getVolunteerSession(db(), token, at(35))).not.toBeNull();
+  });
+
+  it("writes at most once a day: a second use the same day changes nothing", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    await getVolunteerSession(db(), token, at(10));
+    const after = { ...row() };
+    const again = await getVolunteerSession(db(), token, at(10, 23 * 3600_000));
+    expect(again?.renewedUntil).toBeNull();
+    expect(row()).toEqual(after);
+    // A day later it renews again.
+    expect((await getVolunteerSession(db(), token, at(11)))?.renewedUntil?.toISOString()).toBe(iso(at(41)));
+  });
+
+  it("an idle session ends 30 days after its last use", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    await getVolunteerSession(db(), token, at(5)); // last use: day 5 → expires day 35
+    expect(row().expires_at).toBe(iso(at(35)));
+    expect(await getVolunteerSession(db(), token, at(35, 60_000))).toBeNull(); // nothing between day 5 and day 35
+  });
+
+  it("with no use at all, it does not survive past 30 days", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    expect(await getVolunteerSession(db(), token, at(30, 60_000))).toBeNull();
+    expect(row().expires_at).toBe(iso(at(30))); // a dead session is never revived
+  });
+
+  it("used weekly, it still ends 180 days after sign-in, and renewal never sets expires_at past the cap", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    for (let d = 7; d < 180; d += 7) {
+      const s = await getVolunteerSession(db(), token, at(d));
+      expect(s, `day ${d}`).not.toBeNull();
+      expect(new Date(row().expires_at as string).getTime()).toBeLessThanOrEqual(t0.getTime() + SESSION_MAX_MS);
+    }
+    expect(row().expires_at).toBe(iso(at(180))); // clamped to the cap
+    expect(await getVolunteerSession(db(), token, at(180, -60_000))).not.toBeNull();
+    expect(await getVolunteerSession(db(), token, at(180, 60_000))).toBeNull();
+  });
+
+  it("the cap holds even if expires_at were somehow later", async () => {
+    seedVolunteer();
+    const token = await signIn();
+    row().expires_at = iso(at(400));
+    expect(await getVolunteerSession(db(), token, at(181))).toBeNull();
+  });
+});
+
+describe("status gates the session", () => {
+  const seedSession = async (token: string, volunteerId = "V-1", id = "S-1") => {
+    const crypto = await import("crypto");
+    fake.tables.set("volunteer_login_sessions", [...fake.rows("volunteer_login_sessions"), {
+      id, volunteer_id: volunteerId, token_hash: crypto.createHash("sha256").update(token).digest("hex"),
+      expires_at: new Date(Date.now() + 86400_000).toISOString(), created_at: new Date().toISOString(), last_seen_at: null, revoked_at: null,
+    }]);
+  };
+
+  it.each(["active", "inactive", "pending"])("a %s volunteer's session works", async (status) => {
+    seedVolunteer({ status });
+    await seedSession("tok");
+    expect((await getVolunteerFromSession(db(), "tok"))?.status).toBe(status);
+  });
+
+  it("a volunteer rejected after signing in loses access at once, and the session is not extended", async () => {
+    seedVolunteer();
+    await seedSession("tok");
+    fake.rows("volunteers")[0].status = "rejected";
+    const before = { ...sessionRows()[0] };
+    expect(await getVolunteerFromSession(db(), "tok")).toBeNull();
+    expect(sessionRows()[0]).toEqual(before);
+  });
+
+  it("an unknown status is no access", async () => {
+    seedVolunteer({ status: "suspended" });
+    await seedSession("tok");
+    expect(await getVolunteerFromSession(db(), "tok")).toBeNull();
+  });
+});
+
+describe("sign out everywhere", () => {
+  it("ends every session of that volunteer and no one else's", async () => {
+    fake.seed("volunteers", [
+      { id: "V-1", platform_customer_id: "org-1", email: "vera@example.com", first_name: "Vera", last_name: "V", status: "active", handling_level: 1, created_at: "x" },
+      { id: "V-2", platform_customer_id: "org-1", email: "walt@example.com", first_name: "Walt", last_name: "W", status: "active", handling_level: 1, created_at: "x" },
+    ]);
+    const crypto = await import("crypto");
+    const h = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
+    const live = { expires_at: new Date(Date.now() + 86400_000).toISOString(), created_at: new Date().toISOString(), last_seen_at: null, revoked_at: null };
+    fake.seed("volunteer_login_sessions", [
+      { id: "S-1", volunteer_id: "V-1", token_hash: h("phone"), ...live },
+      { id: "S-2", volunteer_id: "V-1", token_hash: h("laptop"), ...live },
+      { id: "S-3", volunteer_id: "V-2", token_hash: h("walt"), ...live },
+    ]);
+    expect(await revokeAllVolunteerSessions(db(), "V-1")).toBe(2);
+    expect(await getVolunteerFromSession(db(), "phone")).toBeNull();
+    expect(await getVolunteerFromSession(db(), "laptop")).toBeNull();
+    expect((await getVolunteerFromSession(db(), "walt"))?.id).toBe("V-2");
+  });
+
+  it("throws when the sessions cannot be ended", async () => {
+    fake.failing.set("volunteer_login_sessions", "boom");
+    await expect(revokeAllVolunteerSessions(db(), "V-1")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
   });
 });
 
@@ -341,7 +476,7 @@ describe("failures are never hidden", () => {
     mail.throws = true;
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
   });
-  it("an inactive notice that cannot be sent is reported too", async () => {
+  it("an inactive volunteer's code that cannot be sent is reported too", async () => {
     seedVolunteer({ status: "inactive" });
     mail.fail = "refused";
     expect(await requestVolunteerCode(db(), "vera@example.com", "1.2.3.4")).toEqual({ ok: false, error: "email_failed" });
@@ -362,7 +497,7 @@ describe("failures are never hidden", () => {
   it.each(["volunteer_login_sessions", "volunteers"])("checking a session throws when %s cannot be read", async (t) => {
     seedVolunteer();
     const crypto = await import("crypto");
-    fake.seed("volunteer_login_sessions", [{ id: "S-1", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update("tok").digest("hex"), expires_at: new Date(Date.now() + 60_000).toISOString(), revoked_at: null }]);
+    fake.seed("volunteer_login_sessions", [{ id: "S-1", volunteer_id: "V-1", token_hash: crypto.createHash("sha256").update("tok").digest("hex"), expires_at: new Date(Date.now() + 60_000).toISOString(), created_at: new Date().toISOString(), revoked_at: null }]);
     fake.failing.set(t, "boom");
     await expect(getVolunteerFromSession(db(), "tok")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
   });
@@ -371,12 +506,20 @@ describe("failures are never hidden", () => {
     await expect(revokeVolunteerSession(db(), "tok")).rejects.toBeInstanceOf(VolunteerAuthUnavailable);
   });
 
-  it("a correct code for an account made inactive since the code was sent says so and starts no session", async () => {
+  it("a rejected volunteer cannot sign in: a correct code issued before the rejection starts no session", async () => {
     seedVolunteer();
     const code = await knownCode();
-    fake.rows("volunteers")[0].status = "inactive";
-    expect(await verifyVolunteerCode(db(), "vera@example.com", code)).toEqual({ ok: false, error: "inactive" });
+    fake.rows("volunteers")[0].status = "rejected";
+    expect(await verifyVolunteerCode(db(), "vera@example.com", code)).toEqual({ ok: false, error: "no_access" });
     expect(sessionRows()).toHaveLength(0);
+  });
+  it("an inactive volunteer can sign in (to see their hours; clock-in is refused elsewhere)", async () => {
+    seedVolunteer({ status: "inactive" });
+    const code = await knownCode();
+    const r = await verifyVolunteerCode(db(), "vera@example.com", code);
+    expect(r.ok).toBe(true);
+    expect(r.volunteer?.status).toBe("inactive");
+    expect(sessionRows()).toHaveLength(1);
   });
   it("a pending volunteer can sign in (the page shows the pending message)", async () => {
     seedVolunteer({ status: "pending" });

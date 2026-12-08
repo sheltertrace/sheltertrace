@@ -12,7 +12,7 @@
 // at clock_in + that many hours, marked auto_closed, whenever it is next read
 // or written by any of the functions below.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { checked, VolunteerAuthUnavailable, type VolunteerSafe } from "./volunteerAuth";
+import { canClockIn, checked, VolunteerAuthUnavailable, type VolunteerSafe } from "./volunteerAuth";
 import {
   checkLocation, computeTotals, shiftFlags, shiftMinutes, toVolunteerShift,
   type ClockInLocation, type GeofenceSettings, type HoursTotals, type LocationCheck, type ShiftRow, type VolunteerShift,
@@ -108,7 +108,7 @@ export type ClockInResult =
   | { ok: false; error: "not_active" };
 
 export async function clockIn(db: SupabaseClient, v: VolunteerSafe, loc: ClockInLocation, now: Date): Promise<ClockInResult> {
-  if (v.status !== "active") return { ok: false, error: "not_active" };
+  if (!canClockIn(v.status)) return { ok: false, error: "not_active" };
   const settings = await getVolunteerSettings(db, v.platform_customer_id);
   const closedIds = await autoCloseStale(db, { volunteer_id: v.id }, settings.auto_close_shift_after_hours, now);
   const autoClosedNow = await shiftsByIds(db, v.id, closedIds);

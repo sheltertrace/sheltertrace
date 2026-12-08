@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } 
 import { AGENCY_NAME } from "@/lib/shelterInfo";
 import HoursPanel from "./HoursPanel";
 import {
-  accountStatusMessage, CODE_SENT, loginErrorMessage, NO_CODE_HELP, UNAVAILABLE,
+  accountStatusMessage, CODE_SENT, loginErrorMessage, NO_CODE_HELP, showsHours, SIGN_OUT_EVERYWHERE_FAILED, UNAVAILABLE,
   type LoginResponse, type LoginStep,
 } from "@/lib/volunteerLoginMessages";
 
@@ -80,6 +80,7 @@ export default function VolunteerPortalPage() {
   const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
   const [announcements, setAnnouncements] = useState<string | null>(null);
   const [announcementsError, setAnnouncementsError] = useState(false);
+  const [canClockIn, setCanClockIn] = useState(false);
 
   const checkSession = useCallback(async () => {
     setScreen("checking");
@@ -87,6 +88,7 @@ export default function VolunteerPortalPage() {
     const { res, data } = await call("session", "/api/volunteer/me");
     if (res.status === 200 && data?.volunteer) {
       setVolunteer(data.volunteer as Volunteer);
+      setCanClockIn(data.can_clock_in === true);
       setAnnouncements((data.announcements as string | null) ?? null);
       setAnnouncementsError(!!data.announcements_error);
       setScreen("portal");
@@ -135,6 +137,23 @@ export default function VolunteerPortalPage() {
     setScreen("email");
   };
 
+  // Lost phone: ends this volunteer's sessions on every device, this one included.
+  const signOutEverywhere = async () => {
+    if (!window.confirm("Sign out of the volunteer portal on every phone and computer? You'll need an emailed code to sign in again.")) return;
+    setBusy(true);
+    const { res } = await call("logout", "/api/volunteer/logout-all", { method: "POST" });
+    setBusy(false);
+    if (res.status === 200 && res.body?.ok) {
+      setVolunteer(null); setCode("");
+      setError("");
+      setNotice("You're signed out on every device.");
+      setScreen("email");
+      return;
+    }
+    if (res.status === 401) { setVolunteer(null); setScreen("email"); return; } // already signed out
+    setError(SIGN_OUT_EVERYWHERE_FAILED);
+  };
+
   if (screen === "checking") {
     return <Shell><div role="status" style={{ textAlign: "center", fontSize: 15, color: "var(--d-text-secondary, #374151)" }}>Checking your sign-in…</div></Shell>;
   }
@@ -152,6 +171,7 @@ export default function VolunteerPortalPage() {
     const ok = !!email.trim() && !busy;
     return (
       <Shell>
+        {notice && <Alert text={notice} tone="info" />}
         {error && <Alert text={error} />}
         <form onSubmit={requestCode} noValidate>
           <label htmlFor="vol-email" style={label}>Email address</label>
@@ -194,13 +214,18 @@ export default function VolunteerPortalPage() {
       <div style={{ fontSize: 20, fontWeight: 900, color: "var(--d-success-fg, #14532d)", marginBottom: 4 }}>Hi, {v.first_name}!</div>
       <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", marginBottom: 16 }}>Signed in as {v.email}</div>
       {error && <Alert text={error} />}
-      {statusMsg ?<Alert text={statusMsg} /> : (
+      {statusMsg && <Alert text={statusMsg} />}
+      {showsHours(v.status) && (
         <>
           {v.volunteer_since && <div style={{ fontSize: 14, marginBottom: 8 }}>Volunteering since {v.volunteer_since}</div>}
-          <HoursPanel />
+          <HoursPanel canClockIn={canClockIn} />
           <div style={{ fontSize: 12, color: "var(--d-text-secondary, #4b5563)", marginBottom: 16, lineHeight: 1.45 }}>
             Hours from the front-desk kiosk are recorded separately and don&apos;t appear here yet.
           </div>
+        </>
+      )}
+      {!statusMsg && (
+        <>
           {announcementsError && <Alert text="Announcements couldn't be loaded. Please check again later." />}
           {announcements && (
             <div style={{ background: "var(--d-warning-bg, #fefce8)", border: "1px solid var(--d-warning-edge, #fde047)", borderRadius: 10, padding: "10px 12px", marginBottom: 16 }}>
@@ -211,6 +236,9 @@ export default function VolunteerPortalPage() {
         </>
       )}
       <button type="button" style={primary(!busy)} disabled={busy} onClick={signOut}>{busy ? "Signing out…" : "Sign out"}</button>
+      <div style={{ textAlign: "center", marginTop: 14 }}>
+        <button type="button" style={linkButton} disabled={busy} onClick={signOutEverywhere}>Lost your phone? Sign out everywhere</button>
+      </div>
     </Shell>
   );
 }

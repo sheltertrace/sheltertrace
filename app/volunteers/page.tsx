@@ -2,7 +2,8 @@
 import { bg as bgColor, edge as edgeColor, fg as fgColor } from "@/lib/tone";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
-import { fetchPeople, fetchVolunteerLogs, fetchVolunteerAnnouncements, saveVolunteerAnnouncements, updatePerson, fetchForms, fetchVolunteerApplications, updateVolunteerApplication, createPerson, genNextPid } from "@/lib/data";
+import { setVolunteerActive } from "@/lib/volunteerPortalClient";
+import { fetchPeople, fetchVolunteerLogs, fetchVolunteerAnnouncements, saveVolunteerAnnouncements, fetchForms, fetchVolunteerApplications, updateVolunteerApplication, createPerson, genNextPid } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { getSessionToken } from "@/lib/auth";
 import type { Person, VolunteerLog, ShelterForm, VolunteerApplication } from "@/lib/types";
@@ -360,9 +361,10 @@ export default function VolunteersPage() {
                               className="btn btn-ghost btn-sm"
                               title={isActive ? "Deactivate" : "Reactivate"}
                               onClick={async () => {
-                                const newRole = isActive ? "Volunteer (Inactive)" : "Volunteer";
-                                const updated = await updatePerson(v.id, { role: newRole });
-                                setVolunteers((prev) => prev.map((x) => x.id === v.id ? updated : x));
+                                // Also deactivates/reactivates their portal account (no phone clock-in while inactive).
+                                const r = await setVolunteerActive(v, !isActive);
+                                setVolunteers((prev) => prev.map((x) => x.id === v.id ? r.person : x));
+                                if (r.error || r.warning) alert(r.error || r.warning);
                               }}
                             >
                               {isActive ? "🚫" : "✅"}

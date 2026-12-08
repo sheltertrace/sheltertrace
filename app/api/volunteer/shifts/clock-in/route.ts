@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { signedInVolunteer, volunteerDb, volunteerRoute } from "@/lib/volunteerServer";
+import { signedInVolunteer, volunteerDb, volunteerRoute, withRenewedCookie } from "@/lib/volunteerServer";
 import { clockIn } from "@/lib/volunteerShifts";
 import { parseClockInLocation } from "@/lib/volunteerHours";
 import { SESSION_COOKIE } from "@/lib/volunteerAuth";
@@ -19,10 +19,10 @@ export async function POST(req: NextRequest) {
     if (!loc) return NextResponse.json({ ok: false, error: "bad_request" }, { status: 400 });
 
     const db = volunteerDb();
-    const v = await signedInVolunteer(req, db);
-    if (!v) return NextResponse.json({ ok: false }, { status: 401 });
-    const r = await clockIn(db, v, loc, new Date());
-    if (!r.ok) return NextResponse.json(r, { status: 403 });
-    return NextResponse.json(r, { status: r.already_open ? 200 : 201 });
+    const s = await signedInVolunteer(req, db);
+    if (!s) return NextResponse.json({ ok: false }, { status: 401 });
+    const r = await clockIn(db, s.volunteer, loc, new Date()); // refuses any status but active
+    if (!r.ok) return withRenewedCookie(NextResponse.json(r, { status: 403 }), s);
+    return withRenewedCookie(NextResponse.json(r, { status: r.already_open ? 200 : 201 }), s);
   });
 }

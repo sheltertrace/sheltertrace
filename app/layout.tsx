@@ -5,7 +5,9 @@ import { AuthProvider } from "./providers";
 export const metadata: Metadata = {
   title: "ShelterTrace",
   description: "Modern Shelter Management Software — built for animal shelters and humane societies.",
-  manifest: "/manifest.json",
+  // No site-wide manifest: each installable app links its own from its layout
+  // (officer-app/layout.tsx, volunteer/layout.tsx). A manifest here would make
+  // "Install" on any page, including the public site, install the officer app.
   icons: {
     icon: [
       { url: "/icon.jpg", type: "image/jpeg" },

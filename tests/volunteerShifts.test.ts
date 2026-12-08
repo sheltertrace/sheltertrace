@@ -30,6 +30,7 @@ import { POST as clockInRoute } from "../app/api/volunteer/shifts/clock-in/route
 import { POST as clockOutRoute } from "../app/api/volunteer/shifts/clock-out/route";
 import { GET as queueRoute } from "../app/api/volunteer/staff/shifts/route";
 import { POST as reviewRoute } from "../app/api/volunteer/staff/shifts/review/route";
+import { GET as portalGet, POST as portalPost } from "../app/api/volunteer/staff/portal/route";
 
 const MCAS = "cdd3410d-f112-4be8-acb6-15b1e103815d";
 const OTHER = "fa08e041-ac36-4693-b0ce-7163abf7aa8f";
@@ -60,7 +61,7 @@ function seed() {
     { id: "V-9", platform_customer_id: OTHER, email: "olga@example.com", first_name: "Olga", last_name: "Elsewhere", phone: null, status: "active", handling_level: 1, staff_notes: null, created_at: "x" },
     { id: "V-3", platform_customer_id: MCAS, email: "ina@example.com", first_name: "Ina", last_name: "Active", phone: null, status: "inactive", handling_level: 1, staff_notes: null, created_at: "x" },
   ]);
-  const session = (id: string, vid: string, token: string) => ({ id, volunteer_id: vid, token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + HOUR).toISOString(), revoked_at: null });
+  const session = (id: string, vid: string, token: string) => ({ id, volunteer_id: vid, token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + HOUR).toISOString(), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), revoked_at: null });
   fake.seed("volunteer_login_sessions", [session("S-1", "V-1", "vera-token"), session("S-2", "V-2", "walt-token"), session("S-3", "V-3", "ina-token")]);
   // Walt's history: one verified shift, one pending, one rejected with a note, and an open shift.
   fake.seed("volunteer_shifts", [
@@ -339,5 +340,111 @@ describe("staff verification queue", () => {
       expect((await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: "tok-admin", body }))).status, JSON.stringify(body).slice(0, 40)).toBe(400);
     }
     expect(shifts().find((s) => s.id === "W-PEND")!.verified).toBe(false);
+  });
+});
+
+describe("status gates the portal routes", () => {
+  it("an inactive volunteer can still read their own hours (proof of service)", async () => {
+    shifts().push({ id: "I-VER", volunteer_id: "V-3", platform_customer_id: MCAS, clock_in: ago(100), clock_out: ago(98), source: "app", verified: true, verified_by: "STAFF-ADMIN", verified_at: ago(90), rejected_at: null, auto_closed: false });
+    const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: "v_session=ina-token" })));
+    expect(r.status).toBe(200);
+    expect(r.body.recent.map((s: { id: string }) => s.id)).toEqual(["I-VER"]);
+  });
+
+  it("a pending volunteer cannot clock in", async () => {
+    fake.rows("volunteers").find((v) => v.id === "V-1")!.status = "pending";
+    const r = await json(await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: at("shelter") })));
+    expect(r).toMatchObject({ status: 403, body: { error: "not_active" } });
+    expect(shifts().filter((s) => s.volunteer_id === "V-1")).toHaveLength(0);
+  });
+
+  it("a rejected volunteer has no access at all: every route is 401 and nothing is written", async () => {
+    fake.rows("volunteers").find((v) => v.id === "V-2")!.status = "rejected";
+    const before = JSON.stringify(shifts());
+    expect((await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") }))).status).toBe(401);
+    expect((await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("walt"), body: at("shelter") }))).status).toBe(401);
+    expect((await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("walt"), body: { shift_id: "W-OPEN" } }))).status).toBe(401);
+    expect(JSON.stringify(shifts())).toBe(before);
+  });
+
+  it("an inactive volunteer deactivated mid-shift can still clock out of their own open shift", async () => {
+    fake.rows("volunteers").find((v) => v.id === "V-2")!.status = "inactive";
+    const r = await json(await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("walt"), body: { shift_id: "W-OPEN" } })));
+    expect(r.status).toBe(200);
+    expect(shifts().find((s) => s.id === "W-OPEN")!.clock_out).toBeTruthy();
+    expect(shifts().find((s) => s.id === "W-OPEN")!.verified).toBe(false);
+  });
+});
+
+describe("staff: a volunteer's portal account from their record", () => {
+  const portalReq = (o: { staff?: string; body?: unknown; person?: string }) =>
+    req(o.body === undefined ? `/api/volunteer/staff/portal?person_id=${o.person ?? "P-VERA"}` : "/api/volunteer/staff/portal", { staff: o.staff, body: o.body });
+
+  beforeEach(() => {
+    fake.seed("people", [
+      { id: "P-VERA", email: "Vera@Example.com", role: "Volunteer" },   // case differs from the volunteers row
+      { id: "P-WALT", email: "walt@example.com", role: "Volunteer" },
+      { id: "P-NOEMAIL", email: null, role: "Volunteer" },
+      { id: "P-OLGA", email: "olga@example.com", role: "Volunteer" },  // a volunteer only in another customer
+      { id: "P-WILD", email: "%@example.com", role: "Volunteer" },     // must not match by wildcard
+    ]);
+    // Vera is signed in on two devices.
+    fake.rows("volunteer_login_sessions").push({ id: "S-1b", volunteer_id: "V-1", token_hash: createHash("sha256").update("vera-laptop").digest("hex"), expires_at: new Date(Date.now() + HOUR).toISOString(), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), revoked_at: null });
+  });
+
+  it("is refused without a staff session, and to every role but the two allowed", async () => {
+    expect((await portalGet(portalReq({}))).status).toBe(401);
+    expect((await portalGet(req("/api/volunteer/staff/portal?person_id=P-VERA", { cookie: vCookie("vera") }))).status).toBe(401);
+    for (const t of ["tok-officer", "tok-vettech", "tok-clinicadmin", "tok-volunteer-staff"]) {
+      expect((await portalGet(portalReq({ staff: t }))).status, t).toBe(403);
+      expect((await portalPost(portalReq({ staff: t, body: { person_id: "P-VERA", action: "sign_out_everywhere" } }))).status, t).toBe(403);
+      expect((await portalPost(portalReq({ staff: t, body: { person_id: "P-VERA", action: "deactivate" } }))).status, t).toBe(403);
+    }
+    expect(fake.rows("volunteer_login_sessions").filter((s) => s.volunteer_id === "V-1" && !s.revoked_at)).toHaveLength(2);
+    expect(fake.rows("volunteers").find((v) => v.id === "V-1")!.status).toBe("active");
+  });
+
+  it("shows the account's status and signed-in devices, matched by email in the staff account's customer", async () => {
+    expect((await json(await portalGet(portalReq({ staff: "tok-coord" }))))).toMatchObject({ status: 200, body: { ok: true, account: { volunteer_id: "V-1", status: "active", signed_in_devices: 2 } } });
+    expect((await json(await portalGet(portalReq({ staff: "tok-admin", person: "P-NOEMAIL" })))).body).toEqual({ ok: true, account: null, reason: "no_email" });
+    expect((await json(await portalGet(portalReq({ staff: "tok-admin", person: "P-OLGA" })))).body).toEqual({ ok: true, account: null, reason: "no_account" });
+    expect((await json(await portalGet(portalReq({ staff: "tok-admin", person: "P-WILD" })))).body).toEqual({ ok: true, account: null, reason: "no_account" });
+    expect((await json(await portalGet(portalReq({ staff: "tok-admin", person: "P-NONE" })))).body).toEqual({ ok: true, account: null, reason: "no_person" });
+  });
+
+  it("sign out everywhere ends every one of that volunteer's sessions, and nobody else's", async () => {
+    const r = await json(await portalPost(portalReq({ staff: "tok-admin", body: { person_id: "P-VERA", action: "sign_out_everywhere" } })));
+    expect(r).toMatchObject({ status: 200, body: { ok: true, ended: 2, account: { signed_in_devices: 0, status: "active" } } });
+    expect((await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") }))).status).toBe(401);
+    expect((await myShifts(req("/api/volunteer/shifts", { cookie: "v_session=vera-laptop" }))).status).toBe(401);
+    expect((await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") }))).status).toBe(200);
+  });
+
+  it("deactivating on the record stops clock-in from the phone at once; hours stay readable; reactivating restores it", async () => {
+    const d = await json(await portalPost(portalReq({ staff: "tok-coord", body: { person_id: "P-VERA", action: "deactivate" } })));
+    expect(d).toMatchObject({ status: 200, body: { ok: true, account: { status: "inactive" } } });
+    const refused = await json(await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: at("shelter") })));
+    expect(refused).toMatchObject({ status: 403, body: { error: "not_active" } });
+    expect(shifts().filter((s) => s.volunteer_id === "V-1")).toHaveLength(0);
+    expect((await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") }))).status).toBe(200);
+
+    await portalPost(portalReq({ staff: "tok-coord", body: { person_id: "P-VERA", action: "reactivate" } }));
+    expect((await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: at("shelter") }))).status).toBe(201);
+  });
+
+  it("never changes a rejected account, nor another customer's volunteer", async () => {
+    fake.rows("volunteers").find((v) => v.id === "V-2")!.status = "rejected";
+    expect(await json(await portalPost(portalReq({ staff: "tok-admin", body: { person_id: "P-WALT", action: "reactivate" } })))).toEqual({ status: 409, body: { ok: false, reason: "rejected" } });
+    expect(fake.rows("volunteers").find((v) => v.id === "V-2")!.status).toBe("rejected");
+    expect((await portalPost(portalReq({ staff: "tok-admin", body: { person_id: "P-OLGA", action: "deactivate" } }))).status).toBe(404);
+    expect(fake.rows("volunteers").find((v) => v.id === "V-9")!.status).toBe("active");
+  });
+
+  it("malformed requests are refused; a database failure is a 503", async () => {
+    for (const body of [{}, { person_id: "P-VERA" }, { person_id: "P-VERA", action: "delete" }, { person_id: 5, action: "deactivate" }, "{"]) {
+      expect((await portalPost(portalReq({ staff: "tok-admin", body }))).status, JSON.stringify(body)).toBe(400);
+    }
+    fake.failing.set("volunteer_login_sessions", "boom");
+    expect((await portalPost(portalReq({ staff: "tok-admin", body: { person_id: "P-VERA", action: "sign_out_everywhere" } }))).status).toBe(503);
   });
 });

@@ -19,7 +19,8 @@ import { POST as requestCode } from "../app/api/volunteer/request-code/route";
 import { POST as verifyCode } from "../app/api/volunteer/verify-code/route";
 import { GET as me } from "../app/api/volunteer/me/route";
 import { POST as logout } from "../app/api/volunteer/logout/route";
-import { accountStatusMessage, CODE_SENT, loginErrorMessage, NETWORK_ERROR, NO_CODE_HELP, UNAVAILABLE } from "../lib/volunteerLoginMessages";
+import { POST as logoutAll } from "../app/api/volunteer/logout-all/route";
+import { accountStatusMessage, CODE_SENT, loginErrorMessage, NETWORK_ERROR, NO_CODE_HELP, showsHours, UNAVAILABLE } from "../lib/volunteerLoginMessages";
 
 let fake: FakeSupabase;
 const root = path.resolve(__dirname, "..");
@@ -37,8 +38,8 @@ function seedCode(code: string, o: Record<string, unknown> = {}) {
   const salt = "s";
   fake.seed("volunteer_login_codes", [{ id: "C-1", email: "vera@example.com", code_hash: createHash("sha256").update(`${code}:${salt}`).digest("hex"), salt, expires_at: new Date(Date.now() + 60_000).toISOString(), attempts: 0, locked_until: null, consumed_at: null, created_at: new Date().toISOString(), ...o }]);
 }
-function seedSession(token: string) {
-  fake.seed("volunteer_login_sessions", [{ id: "S-1", volunteer_id: "V-1", token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + 60_000).toISOString(), revoked_at: null }]);
+function seedSession(token: string, o: Record<string, unknown> = {}) {
+  fake.seed("volunteer_login_sessions", [{ id: "S-1", volunteer_id: "V-1", token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + 60_000).toISOString(), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), revoked_at: null, ...o }]);
 }
 
 beforeEach(() => {
@@ -101,7 +102,7 @@ describe("routes", () => {
     expect(limited.body.error).toBe("rate_limited");
   });
 
-  it("verify-code: 200 with an httpOnly secure cookie; 401 invalid/expired; 403 inactive; 429 locked", async () => {
+  it("verify-code: 200 with an httpOnly secure cookie; 401 invalid/expired; 403 rejected; 429 locked", async () => {
     seedVolunteer(); seedCode("123456");
     const bad = await json(await verifyCode(post("/api/volunteer/verify-code", { email: "vera@example.com", code: "000000" })));
     expect(bad).toEqual({ status: 401, body: { ok: false, error: "invalid" } });
@@ -119,8 +120,67 @@ describe("routes", () => {
     expect(locked.status).toBe(429);
     expect(locked.body.retry_after_seconds).toBeGreaterThan(0);
 
+    seedCode("123456"); fake.rows("volunteers")[0].status = "rejected";
+    expect(await json(await verifyCode(post("/api/volunteer/verify-code", { email: "vera@example.com", code: "123456" })))).toEqual({ status: 403, body: { ok: false, error: "no_access" } });
+
     seedCode("123456"); fake.rows("volunteers")[0].status = "inactive";
-    expect(await json(await verifyCode(post("/api/volunteer/verify-code", { email: "vera@example.com", code: "123456" })))).toEqual({ status: 403, body: { ok: false, error: "inactive" } });
+    expect((await verifyCode(post("/api/volunteer/verify-code", { email: "vera@example.com", code: "123456" }))).status).toBe(200);
+  });
+
+  it("verify-code: the cookie lasts 30 days, as the session row does", async () => {
+    seedVolunteer(); seedCode("123456");
+    const r = await verifyCode(post("/api/volunteer/verify-code", { email: "vera@example.com", code: "123456" }));
+    const maxAge = Number(/Max-Age=(\d+)/i.exec(r.headers.get("set-cookie") || "")?.[1]);
+    expect(maxAge).toBeGreaterThan(30 * 86400 - 5);
+    expect(maxAge).toBeLessThanOrEqual(30 * 86400);
+    const expires = new Date(fake.rows("volunteer_login_sessions")[0].expires_at as string).getTime();
+    expect(Math.abs(expires - (Date.now() + maxAge * 1000))).toBeLessThan(5000);
+  });
+
+  it("me: a use more than a day after the last renewal extends the session and re-sends the cookie; a same-day use does not", async () => {
+    seedVolunteer();
+    seedSession("tok", { last_seen_at: new Date(Date.now() - 2 * 86400_000).toISOString(), expires_at: new Date(Date.now() + 28 * 86400_000).toISOString() });
+    const renewed = await me(get("/api/volunteer/me", "v_session=tok"));
+    expect(renewed.status).toBe(200);
+    expect(renewed.headers.get("set-cookie")).toMatch(/v_session=tok;.*Max-Age=259\d{4}/i);
+    expect(new Date(fake.rows("volunteer_login_sessions")[0].expires_at as string).getTime()).toBeGreaterThan(Date.now() + 29.9 * 86400_000);
+
+    const sameDay = await me(get("/api/volunteer/me", "v_session=tok"));
+    expect(sameDay.status).toBe(200);
+    expect(sameDay.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("me: says whether the volunteer may clock in", async () => {
+    seedVolunteer("inactive"); seedSession("tok");
+    expect((await json(await me(get("/api/volunteer/me", "v_session=tok")))).body).toMatchObject({ ok: true, volunteer: { status: "inactive" }, can_clock_in: false });
+    seedVolunteer("active");
+    expect((await json(await me(get("/api/volunteer/me", "v_session=tok")))).body).toMatchObject({ can_clock_in: true });
+    seedVolunteer("rejected");
+    expect((await me(get("/api/volunteer/me", "v_session=tok"))).status).toBe(401);
+  });
+
+  it("logout-all ends every session of the volunteer and clears this device's cookie", async () => {
+    seedVolunteer();
+    const h = (t: string) => createHash("sha256").update(t).digest("hex");
+    const live = { expires_at: new Date(Date.now() + 86400_000).toISOString(), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), revoked_at: null };
+    fake.seed("volunteer_login_sessions", [
+      { id: "S-1", volunteer_id: "V-1", token_hash: h("phone"), ...live },
+      { id: "S-2", volunteer_id: "V-1", token_hash: h("lost-phone"), ...live },
+    ]);
+    const r = await logoutAll(post("/api/volunteer/logout-all", {}, "v_session=phone"));
+    expect(await json(r)).toEqual({ status: 200, body: { ok: true, ended: 2 } });
+    expect(r.headers.get("set-cookie")).toMatch(/v_session=;.*Max-Age=0/i);
+    expect((await me(get("/api/volunteer/me", "v_session=lost-phone"))).status).toBe(401);
+    expect((await me(get("/api/volunteer/me", "v_session=phone"))).status).toBe(401);
+  });
+
+  it("logout-all: 401 without a session; 503 (and the cookie kept) when the sessions cannot be ended", async () => {
+    expect((await logoutAll(post("/api/volunteer/logout-all", {}))).status).toBe(401);
+    seedVolunteer(); seedSession("tok");
+    fake.failing.set("volunteer_login_sessions", "boom");
+    const r = await logoutAll(post("/api/volunteer/logout-all", {}, "v_session=tok"));
+    expect(r.status).toBe(503);
+    expect(r.headers.get("set-cookie")).toBeNull();
   });
 
   it("me: 401 without a session; the volunteer and announcements with one; a failed announcements read is reported", async () => {
@@ -147,7 +207,7 @@ describe("what the volunteer is told", () => {
     expect(msg("verify", { status: 401, body: { error: "invalid" } })).toMatch(/code isn't right/);
     expect(msg("verify", { status: 401, body: { error: "expired" } })).toMatch(/expired\. Request a new code/);
     expect(msg("verify", { status: 429, body: { error: "locked", retry_after_seconds: 900 } })).toMatch(/Too many wrong attempts.*15 minutes/);
-    expect(msg("verify", { status: 403, body: { error: "inactive" } })).toMatch(/inactive/);
+    expect(msg("verify", { status: 403, body: { error: "no_access" } })).toMatch(/can't be used to sign in/);
     expect(msg("session", { status: 503, body: { error: "unavailable" } })).toBe(UNAVAILABLE);
     expect(msg("logout", { status: 503, body: { error: "unavailable" } })).toMatch(/couldn't confirm/);
     expect(msg("verify", { status: 500, body: null })).toMatch(/error 500/);
@@ -160,8 +220,12 @@ describe("what the volunteer is told", () => {
   it("account states after sign-in", () => {
     expect(accountStatusMessage("active")).toBeNull();
     expect(accountStatusMessage("pending")).toMatch(/waiting for approval/);
-    expect(accountStatusMessage("inactive")).toMatch(/inactive/);
-    expect(accountStatusMessage("rejected")).toMatch(/inactive/);
+    expect(accountStatusMessage("inactive")).toMatch(/inactive, so you can't clock in.*hours are below/);
+    expect(accountStatusMessage("rejected")).toMatch(/can't use the volunteer portal/);
+    expect(showsHours("active")).toBe(true);
+    expect(showsHours("inactive")).toBe(true);
+    expect(showsHours("pending")).toBe(false);
+    expect(showsHours("rejected")).toBe(false);
   });
   it("nothing on the public page says whether an address is on file", () => {
     const all = [CODE_SENT("x@example.com"), NO_CODE_HELP, UNAVAILABLE, NETWORK_ERROR,
@@ -184,7 +248,7 @@ describe("the browser never touches volunteer tables", () => {
     return out;
   })();
   const LOCKED = ["volunteers", "volunteer_settings", "volunteer_handling_levels", "volunteer_programs", "volunteer_onboarding_progress", "waiver_versions", "waiver_signatures", "volunteer_shifts", "animal_volunteer_activities", "animal_volunteer_photos", "volunteer_login_codes", "volunteer_login_sessions"];
-  const SERVER = new Set(["lib/volunteerAuth.ts", "lib/volunteerServer.ts", "lib/volunteerShifts.ts"]);
+  const SERVER = new Set(["lib/volunteerAuth.ts", "lib/volunteerServer.ts", "lib/volunteerShifts.ts", "lib/volunteerPortalAccess.ts"]);
 
   it("only server code queries the locked volunteer tables", () => {
     const re = new RegExp(`from\\(\\s*["'\`](${LOCKED.join("|")})["'\`]`);
@@ -193,7 +257,7 @@ describe("the browser never touches volunteer tables", () => {
   });
   it("no client component imports the server modules", () => {
     const client = files.filter((f) => /^\s*["']use client["']/.test(read(f)));
-    expect(client.filter((f) => /from\s+["'][^"']*(volunteerAuth|volunteerServer|volunteerShifts)["']/.test(read(f)))).toEqual([]);
+    expect(client.filter((f) => /from\s+["'][^"']*(volunteerAuth|volunteerServer|volunteerShifts|volunteerPortalAccess)["']/.test(read(f)))).toEqual([]);
   });
   it("the portal page has no Supabase client and no PID lookup", () => {
     const s = read("app/volunteer/page.tsx");
@@ -207,5 +271,54 @@ describe("the browser never touches volunteer tables", () => {
   it("routes have no fallback to the public key", () => {
     for (const r of ["request-code", "verify-code", "me", "logout"]) expect(read(`app/api/volunteer/${r}/route.ts`)).not.toMatch(/ANON_KEY|createClient/);
     expect(read("lib/volunteerServer.ts")).not.toMatch(/ANON_KEY/);
+  });
+});
+
+describe("installable apps: each links only its own manifest", () => {
+  const manifest = (f: string) => JSON.parse(read(f)) as Record<string, unknown> & { icons: { src: string; sizes: string; purpose: string }[]; shortcuts?: unknown };
+
+  it("the officer manifest is scoped to /officer-app and linked only from the officer app", () => {
+    const m = manifest("public/manifest.json");
+    expect(m).toMatchObject({ id: "/officer-app", start_url: "/officer-app", scope: "/officer-app" });
+    expect(read("app/layout.tsx")).not.toMatch(/^\s*manifest\s*:/m); // a metadata key, not the comment explaining its absence
+    expect(read("app/officer-app/layout.tsx")).toMatch(/manifest:\s*"\/manifest\.json"/);
+  });
+
+  it("the volunteer manifest: own id and scope, standalone, green, the four icons, no shortcuts", () => {
+    const m = manifest("public/volunteer.webmanifest");
+    expect(m).toMatchObject({
+      id: "/volunteer", start_url: "/volunteer", scope: "/volunteer", display: "standalone", orientation: "portrait",
+      name: "ShelterTrace Volunteer", short_name: "Volunteer", theme_color: "#16a34a", background_color: "#16a34a",
+    });
+    expect(m.shortcuts).toBeUndefined();
+    expect(m.icons).toEqual([
+      { src: "/volunteer-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/volunteer-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/volunteer-icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ]);
+  });
+
+  it("every icon declared is a PNG of exactly the declared size", () => {
+    const png = (src: string) => readFileSync(path.join(root, "public", src));
+    const icons = [...manifest("public/volunteer.webmanifest").icons, { src: "/apple-touch-icon-180.png", sizes: "180x180" }];
+    for (const i of icons) {
+      const b = png(i.src);
+      expect(b.subarray(1, 4).toString(), i.src).toBe("PNG");
+      expect(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.src).toBe(i.sizes);
+    }
+  });
+
+  it("the volunteer layout is a server component linking the volunteer manifest and apple icon", () => {
+    const s = read("app/volunteer/layout.tsx");
+    expect(s).not.toMatch(/^\s*["']use client["']/);
+    expect(s).toMatch(/manifest:\s*"\/volunteer\.webmanifest"/);
+    expect(s).toMatch(/apple-touch-icon-180\.png/);
+    expect(s).toMatch(/title:\s*"Volunteer"/);
+  });
+
+  it("the volunteer portal registers no service worker (sw.js falls back to /officer-app)", () => {
+    for (const f of ["app/volunteer/page.tsx", "app/volunteer/HoursPanel.tsx", "app/volunteer/layout.tsx"]) {
+      expect(read(f), f).not.toMatch(/navigator\s*\.\s*serviceWorker|serviceWorker\s*\.\s*register/);
+    }
   });
 });
