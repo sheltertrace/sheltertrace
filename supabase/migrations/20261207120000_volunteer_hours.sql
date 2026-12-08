@@ -10,11 +10,17 @@
 -- with who verified it and when, never also rejected; the trigger freezes a
 -- shift's times once staff have verified or rejected it.
 --
+-- Two things for later stages ride along, cheaper now than a second migration:
+-- volunteers.date_of_birth (the waiver's guardian-signature rule needs it) and
+-- a 'waiver' onboarding step for every volunteer already active, who signed on
+-- paper. waiver_signatures is left alone: it is the immutable record of an
+-- online signature, and none of these volunteers made one.
+--
 -- volunteer_shifts stays locked: RLS on, no policies, no anon/authenticated
 -- access. The script proves that again before committing.
 --
 -- Run once. It aborts, changing nothing, if volunteer_shifts is missing or
--- already has these columns.
+-- already has these columns, or volunteers already has date_of_birth.
 
 BEGIN;
 SET LOCAL search_path = public, extensions;
@@ -33,6 +39,10 @@ BEGIN
                          'auto_closed_at', 'rejected_by', 'rejected_at', 'review_note');
   IF found_cols IS NOT NULL THEN
     RAISE EXCEPTION 'volunteer_shifts already has: %. Nothing changed.', found_cols;
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'volunteers' AND column_name = 'date_of_birth') THEN
+    RAISE EXCEPTION 'volunteers already has date_of_birth. Nothing changed.';
   END IF;
 END $$;
 
@@ -114,12 +124,31 @@ INSERT INTO volunteer_settings (platform_customer_id)
 VALUES ('cdd3410d-f112-4be8-acb6-15b1e103815d')
 ON CONFLICT (platform_customer_id) DO NOTHING;
 
--- == 7. Prove the lock still holds before committing ==========================
+-- == 7. Volunteers: date of birth (for later stages) ==========================
+-- Nullable: no current volunteer has one recorded. The waiver stage will
+-- require it before an online signature, to decide whether a guardian signs.
+ALTER TABLE volunteers ADD COLUMN date_of_birth date
+  CONSTRAINT volunteers_date_of_birth_plausible CHECK (date_of_birth >= DATE '1900-01-01');
+
+-- == 8. Paper waivers already on file =========================================
+-- Every MCAS volunteer active when this runs signed a paper waiver. Record that
+-- as their completed 'waiver' onboarding step, so the online waiver stage does
+-- not ask them to sign again. Volunteers added afterwards get no such row.
+-- completed_at is when this was recorded, not when the paper was signed.
+INSERT INTO volunteer_onboarding_progress (volunteer_id, step, completed_at, completed_by, notes)
+SELECT id, 'waiver', now(), NULL,
+       'Paper waiver on file at the shelter, signed before the online waiver existed. Recorded by migration 20261207120000.'
+  FROM volunteers
+ WHERE platform_customer_id = 'cdd3410d-f112-4be8-acb6-15b1e103815d'
+   AND status = 'active'
+ON CONFLICT (volunteer_id, step) DO NOTHING;
+
+-- == 9. Prove the lock still holds before committing ==========================
 DO $$
 DECLARE bad text;
 BEGIN
   SELECT string_agg(t, ', ') INTO bad
-    FROM unnest(ARRAY['volunteer_shifts', 'volunteer_settings']) t
+    FROM unnest(ARRAY['volunteer_shifts', 'volunteer_settings', 'volunteers', 'volunteer_onboarding_progress']) t
     LEFT JOIN pg_class c ON c.oid = to_regclass('public.' || t)
    WHERE c.oid IS NULL
       OR NOT c.relrowsecurity

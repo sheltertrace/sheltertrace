@@ -99,6 +99,21 @@ describe("applied", () => {
     }
   });
 
+  it("adds a nullable date_of_birth to volunteers", async () => {
+    await db.exec(`UPDATE volunteers SET date_of_birth = '2010-05-01' WHERE id = 'V1'`);
+    const r = (await db.query<{ id: string; dob: string | null }>(`SELECT id, date_of_birth::text AS dob FROM volunteers ORDER BY id`)).rows;
+    expect(r).toEqual([{ id: "V1", dob: "2010-05-01" }, { id: "V2", dob: null }]);
+    expect(await fails(`UPDATE volunteers SET date_of_birth = '1850-01-01' WHERE id = 'V2'`)).toMatch(/date_of_birth_plausible/);
+  });
+
+  it("records a paper waiver for each volunteer active at the time, and creates no online signature", async () => {
+    const marked = (await db.query<{ volunteer_id: string; notes: string }>(
+      `SELECT volunteer_id, notes FROM volunteer_onboarding_progress WHERE step = 'waiver' AND completed_at IS NOT NULL ORDER BY volunteer_id`)).rows;
+    expect(marked.map((m) => m.volunteer_id)).toEqual(["V1", "V2"]);
+    expect(marked[0].notes).toMatch(/^Paper waiver on file/);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM waiver_signatures`)).rows[0].n).toBe(0);
+  });
+
   it("refuses to run twice, changing nothing", async () => {
     expect(await fails(MIGRATION)).toMatch(/already has: .*location_check/);
     await db.exec("ROLLBACK").catch(() => {});
@@ -115,6 +130,27 @@ describe("not applied", () => {
     await db.exec("ROLLBACK").catch(() => {});
     const cols = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'volunteer_shifts' AND column_name = 'auto_closed'`)).rows[0].n;
     expect(cols).toBe(0);
+  });
+
+  it("marks only active volunteers of MCAS as having a paper waiver", async () => {
+    const OTHER = "11111111-1111-1111-1111-111111111111";
+    await db.exec(`INSERT INTO platform_customers VALUES ('${OTHER}', 'Other Shelter', 'shelter');
+      INSERT INTO volunteers (id, platform_customer_id, email, first_name, last_name, status) VALUES
+        ('P1', '${MCAS}', 'p1@example.com', 'Pat', 'Pending', 'pending'),
+        ('I1', '${MCAS}', 'i1@example.com', 'Ina', 'Inactive', 'inactive'),
+        ('O1', '${OTHER}', 'o1@example.com', 'Otto', 'Other', 'active')`);
+    await db.exec(MIGRATION);
+    const ids = (await db.query<{ volunteer_id: string }>(
+      `SELECT volunteer_id FROM volunteer_onboarding_progress WHERE step = 'waiver' ORDER BY volunteer_id`)).rows.map((r) => r.volunteer_id);
+    expect(ids).toEqual(["V1", "V2"]);
+  });
+
+  it("refuses to run if volunteers already has date_of_birth, changing nothing", async () => {
+    await db.exec(`ALTER TABLE volunteers ADD COLUMN date_of_birth date`);
+    expect(await fails(MIGRATION)).toMatch(/already has date_of_birth/);
+    await db.exec("ROLLBACK").catch(() => {});
+    const n = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM volunteer_onboarding_progress`)).rows[0].n;
+    expect(n).toBe(0);
   });
 
   it("the verification query reports it missing", async () => {

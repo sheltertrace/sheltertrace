@@ -52,6 +52,21 @@ SELECT 'table ' || t || ': RLS on, no policy, no anon/authenticated access',
                    AND NOT has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
                    AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = t)
                   FROM pg_class c WHERE c.oid = to_regclass('public.' || t)), false)
-  FROM unnest(ARRAY['volunteer_shifts', 'volunteer_settings']) t
+  FROM unnest(ARRAY['volunteer_shifts', 'volunteer_settings', 'volunteers', 'volunteer_onboarding_progress']) t
+UNION ALL
+SELECT 'volunteers.date_of_birth: date, nullable',
+       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'volunteers'
+                 AND column_name = 'date_of_birth' AND data_type = 'date' AND is_nullable = 'YES')
+UNION ALL
+SELECT 'paper waiver recorded for every active MCAS volunteer (' || (SELECT count(*) FROM volunteer_onboarding_progress p
+          JOIN volunteers v ON v.id = p.volunteer_id
+         WHERE v.platform_customer_id = 'cdd3410d-f112-4be8-acb6-15b1e103815d' AND p.step = 'waiver'
+           AND p.completed_at IS NOT NULL AND p.notes LIKE 'Paper waiver on file%') || ' marked; expect 13)',
+       NOT EXISTS (SELECT 1 FROM volunteers v
+                    WHERE v.platform_customer_id = 'cdd3410d-f112-4be8-acb6-15b1e103815d' AND v.status = 'active'
+                      AND NOT EXISTS (SELECT 1 FROM volunteer_onboarding_progress p
+                                       WHERE p.volunteer_id = v.id AND p.step = 'waiver' AND p.completed_at IS NOT NULL))
+UNION ALL
+SELECT 'no online waiver signatures were created', NOT EXISTS (SELECT 1 FROM waiver_signatures)
 UNION ALL
 SELECT 'kiosk table volunteer_sessions untouched (still exists)', to_regclass('public.volunteer_sessions') IS NOT NULL;
