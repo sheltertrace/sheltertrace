@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   formatMinutes, formatShelterTime,
-  type HoursTotals, type LocationCheck, type PeriodTotals, type VolunteerShift,
+  type HoursTotals, type LocationCheck, type VolunteerShift,
 } from "@/lib/volunteerHours";
 
 interface HoursData {
@@ -80,17 +80,17 @@ const time = (iso: string) => formatShelterTime(iso, { hour: "numeric", minute: 
 const distance = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
 function locationWarning(check: LocationCheck | null, distanceM: number | null, radiusM: number): Msg | null {
-  const tail = "Staff will check this shift before its hours count.";
+  const tail = "Your shift is recorded. If you weren't at the shelter, please tell the volunteer coordinator.";
   if (check === "outside") return { tone: "warning", text: `You're clocked in, but your phone put you about ${distance(distanceM ?? 0)} from the shelter (the limit is ${radiusM} m). ${tail}` };
-  if (check === "denied") return { tone: "warning", text: `You're clocked in without your location, because location access is turned off for this site. ${tail}` };
-  if (check === "unavailable") return { tone: "warning", text: `You're clocked in, but your phone couldn't find your location. ${tail}` };
+  if (check === "denied") return { tone: "info", text: "You're clocked in. Location access is turned off for this site, so no location was recorded." };
+  if (check === "unavailable") return { tone: "info", text: "You're clocked in. Your phone couldn't find your location, so none was recorded." };
   return null;
 }
 
 function autoClosedMessage(shifts: VolunteerShift[], hours: number): Msg | null {
   if (!shifts.length) return null;
   const list = shifts.map((s) => `${day(s.clock_in)} (${time(s.clock_in)})`).join(", ");
-  return { tone: "warning", text: `You didn't clock out of your shift on ${list}, so it was closed automatically after ${hours} hours. It is marked auto-closed and won't count unless staff approve it.` };
+  return { tone: "warning", text: `You didn't clock out of your shift on ${list}, so it was closed automatically after ${hours} hours. If that's not when you left, tell the volunteer coordinator so they can correct it.` };
 }
 
 function Banner({ msg }: { msg: Msg }) {
@@ -109,43 +109,23 @@ const bigButton = (tone: "start" | "stop", enabled: boolean): CSSProperties => (
   background: tone === "start" ? "var(--d-success-fill, #16a34a)" : "var(--d-danger-fill, #dc2626)",
 });
 
-function StatusBadge({ s }: { s: VolunteerShift }) {
-  const map = {
-    verified: { t: "success" as Tone, label: "✓ Verified — counts" },
-    pending:  { t: "warning" as Tone, label: "⏳ Pending — not counted yet" },
-    rejected: { t: "error" as Tone,   label: "✕ Not approved" },
-    open:     { t: "info" as Tone,    label: "● On shift now" },
-  }[s.status];
-  const c = TONE[map.t];
-  return <span style={{ display: "inline-block", background: c.bg, border: `1px solid ${c.edge}`, color: c.fg, borderRadius: 999, padding: "2px 8px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>{map.label}</span>;
+function Tag({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  const c = TONE[tone];
+  return <span style={{ display: "inline-block", background: c.bg, border: `1px solid ${c.edge}`, color: c.fg, borderRadius: 999, padding: "2px 8px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>{children}</span>;
 }
 
 function TotalsTable({ totals }: { totals: HoursTotals }) {
-  const rows: [string, PeriodTotals][] = [["This week", totals.week], ["This month", totals.month], ["This year", totals.year], ["All time", totals.all]];
+  const rows: [string, number][] = [["This week", totals.week], ["This month", totals.month], ["This year", totals.year], ["All time", totals.all]];
   const cell: CSSProperties = { padding: "10px 6px", borderTop: "1px solid var(--d-border-light, #e5e7eb)", fontSize: 15 };
   return (
     <table style={{ width: "100%", borderCollapse: "collapse" }}>
-      <thead>
-        <tr>
-          <th style={{ textAlign: "left", fontSize: 12, padding: "0 6px 6px", color: "var(--d-text-secondary, #4b5563)" }}></th>
-          <th style={{ textAlign: "right", fontSize: 12, padding: "0 6px 6px", color: "var(--d-success-fg, #14532d)" }}>✓ Verified<br /><span style={{ fontWeight: 600 }}>counts</span></th>
-          <th style={{ textAlign: "right", fontSize: 12, padding: "0 6px 6px", color: "var(--d-warning-fg, #854d0e)" }}>⏳ Pending<br /><span style={{ fontWeight: 600 }}>not counted yet</span></th>
-        </tr>
-      </thead>
       <tbody>
-        {rows.map(([label, t]) => {
-          const pending = t.pending + t.pending_auto_closed;
-          return (
-            <tr key={label}>
-              <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 700, color: "var(--d-text, #0f172a)" }}>{label}</th>
-              <td style={{ ...cell, textAlign: "right", fontWeight: 900, color: "var(--d-success-fg, #14532d)" }}>{formatMinutes(t.verified)}</td>
-              <td style={{ ...cell, textAlign: "right", color: "var(--d-warning-fg, #854d0e)" }}>
-                {formatMinutes(pending)}
-                {t.pending_auto_closed > 0 && <div style={{ fontSize: 11, fontWeight: 700 }}>incl. {formatMinutes(t.pending_auto_closed)} auto-closed</div>}
-              </td>
-            </tr>
-          );
-        })}
+        {rows.map(([label, minutes]) => (
+          <tr key={label}>
+            <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 700, color: "var(--d-text, #0f172a)" }}>{label}</th>
+            <td style={{ ...cell, textAlign: "right", fontWeight: 900, color: "var(--d-success-fg, #14532d)" }}>{formatMinutes(minutes)}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   );
@@ -212,7 +192,7 @@ export default function HoursPanel({ canClockIn }: { canClockIn: boolean }) {
     } else if (d.outcome === "already_closed") {
       setMsgs([{ tone: "info", text: `That shift was already clocked out at ${time(shift.clock_out!)}.` }]);
     } else {
-      setMsgs([{ tone: "success", text: `Clocked out at ${time(shift.clock_out!)}. ${formatMinutes(shift.minutes)} — pending until staff verify it.` }]);
+      setMsgs([{ tone: "success", text: `Clocked out at ${time(shift.clock_out!)}. ${formatMinutes(shift.minutes)} added to your hours.` }]);
     }
     await load(true);
   };
@@ -246,16 +226,16 @@ export default function HoursPanel({ canClockIn }: { canClockIn: boolean }) {
             <div style={{ fontSize: 15, color: "var(--d-text-secondary, #374151)", marginBottom: 14 }}>
               {day(open.clock_in)} · {formatMinutes(elapsed)} so far
             </div>
-            {(open.location_check === "outside" || open.location_check === "denied" || open.location_check === "unavailable") && (
+            {open.location_check === "outside" && (
               <div style={{ fontSize: 13, color: "var(--d-warning-fg, #854d0e)", fontWeight: 700, marginBottom: 12 }}>
-                ⚠ Clocked in {open.location_check === "outside" ? "away from the shelter" : "without a location"} — staff will check this shift.
+                ⚠ Clocked in away from the shelter.
               </div>
             )}
             <button type="button" disabled={!!busy} onClick={clockOut} style={bigButton("stop", !busy)}>
               {busy === "out" ? "Clocking out…" : "Clock out"}
             </button>
             <div style={{ fontSize: 12, color: "var(--d-text-secondary, #4b5563)", marginTop: 8 }}>
-              Forget to clock out? After {data.auto_close_hours} hours the shift closes itself and is marked auto-closed for staff to review.
+              Forget to clock out? After {data.auto_close_hours} hours the shift closes itself and is marked auto-closed.
             </div>
           </>
         ) : !canClockIn ? (
@@ -268,16 +248,13 @@ export default function HoursPanel({ canClockIn }: { canClockIn: boolean }) {
               {busy === "locating" ? "Finding your location…" : busy === "in" ? "Clocking in…" : "Clock in"}
             </button>
             <div style={{ fontSize: 12, color: "var(--d-text-secondary, #4b5563)", marginTop: 8, lineHeight: 1.45 }}>
-              Your phone will ask to share your location, to confirm you're at the shelter. You can say no — you'll still be clocked in, and staff will check the shift.
+              Your phone will ask to share your location, to confirm you&apos;re at the shelter. You can say no — you&apos;ll still be clocked in.
             </div>
           </>
         )}
       </div>
 
       <h2 style={{ fontSize: 17, fontWeight: 900, margin: "0 0 6px", color: "var(--d-text, #0f172a)" }}>My hours</h2>
-      <div style={{ fontSize: 13, color: "var(--d-text-secondary, #374151)", lineHeight: 1.5, marginBottom: 10 }}>
-        Only <strong>verified</strong> hours count — for school, court-ordered or service hours letters. <strong>Pending</strong> hours are waiting for staff to check them and don&apos;t count yet.
-      </div>
       <TotalsTable totals={data.totals} />
 
       <h3 style={{ fontSize: 15, fontWeight: 900, margin: "18px 0 6px", color: "var(--d-text, #0f172a)" }}>Recent shifts</h3>
@@ -294,16 +271,11 @@ export default function HoursPanel({ canClockIn }: { canClockIn: boolean }) {
               <div style={{ fontSize: 13, color: "var(--d-text-secondary, #4b5563)", margin: "2px 0 6px" }}>
                 {time(s.clock_in)} – {s.clock_out ? time(s.clock_out) : "…"}{s.source === "kiosk" ? " · kiosk" : ""}
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <StatusBadge s={s} />
-                {s.auto_closed && (
-                  <span style={{ display: "inline-block", background: TONE.warning.bg, border: `1px solid ${TONE.warning.edge}`, color: TONE.warning.fg, borderRadius: 999, padding: "2px 8px", fontSize: 12, fontWeight: 800 }}>
-                    Auto-closed: no clock-out
-                  </span>
-                )}
-              </div>
-              {s.status === "rejected" && s.review_note && (
-                <div style={{ fontSize: 13, color: "var(--d-danger-fg, #991b1b)", marginTop: 6 }}>Staff note: {s.review_note}</div>
+              {(s.auto_closed || s.edited) && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {s.auto_closed && <Tag tone="warning">Auto-closed: no clock-out</Tag>}
+                  {s.edited && <Tag tone="info">Times corrected by staff</Tag>}
+                </div>
               )}
             </li>
           ))}

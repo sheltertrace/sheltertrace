@@ -1,8 +1,10 @@
-// What counts as volunteer hours. The rule under test: only a shift staff have
-// verified adds to a verified total. Everything else is pending or nothing.
+// What counts as volunteer hours. The rule under test: a shift counts as soon
+// as it is logged and closed. There is no pending or verified state; flags are
+// for staff to look at and never take hours away.
 import { describe, it, expect } from "vitest";
 import {
-  checkLocation, computeTotals, parseClockInLocation, periodStarts, shiftStatus, toVolunteerShift, type ShiftRow,
+  checkLocation, computeTotals, fromShelterWallTime, nextDate, parseClockInLocation, periodStarts, shiftFlags,
+  toShelterWallTime, toVolunteerShift, type ShiftRow,
 } from "../lib/volunteerHours";
 
 const NOW = new Date("2026-12-07T15:00:00Z"); // Monday Dec 7, 10:00 at the shelter (EST)
@@ -10,47 +12,61 @@ const NOW = new Date("2026-12-07T15:00:00Z"); // Monday Dec 7, 10:00 at the shel
 let n = 0;
 const shift = (o: Partial<ShiftRow>): ShiftRow => ({
   id: `s${++n}`, volunteer_id: "V-1", clock_in: "2026-12-07T13:00:00Z", clock_out: "2026-12-07T14:00:00Z",
-  source: "app", verified: false, rejected_at: null, auto_closed: false, ...o,
+  source: "app", auto_closed: false, ...o,
 });
 
-describe("an unverified shift never counts as verified", () => {
-  it("pending hours are reported as pending, not verified", () => {
+describe("hours count when logged", () => {
+  it("a closed shift counts in every period it falls in", () => {
+    expect(computeTotals([shift({})], NOW)).toEqual({ week: 60, month: 60, year: 60, all: 60 });
+  });
+  it("flagged shifts count the same: outside the geofence, no location, auto-closed", () => {
+    const rows = [
+      shift({ location_check: "outside" }),
+      shift({ location_check: "denied" }),
+      shift({ location_check: "unavailable" }),
+      shift({ auto_closed: true, clock_in: "2026-12-07T05:00:00Z", clock_out: "2026-12-07T13:00:00Z" }),
+    ];
+    expect(computeTotals(rows, NOW).all).toBe(60 * 3 + 480);
+  });
+  it("an open shift counts once it is clocked out, not before", () => {
+    expect(computeTotals([shift({ clock_out: null })], NOW).all).toBe(0);
+  });
+  it("totals are plain numbers: no pending or verified split", () => {
     const t = computeTotals([shift({})], NOW);
-    expect(t.all).toEqual({ verified: 0, pending: 60, pending_auto_closed: 0 });
+    for (const v of Object.values(t)) expect(typeof v).toBe("number");
   });
-  it("truthy non-boolean `verified` values are not verifications", () => {
-    for (const v of ["true", 1, "t", {}] as unknown[]) {
-      const row = shift({ verified: v as boolean });
-      expect(shiftStatus(row), String(v)).toBe("pending");
-      expect(computeTotals([row], NOW).all.verified, String(v)).toBe(0);
-    }
+  it("flags: outside geofence, no location (refused or unavailable), auto-closed", () => {
+    expect(shiftFlags(shift({ location_check: "outside" }))).toEqual(["outside_geofence"]);
+    expect(shiftFlags(shift({ location_check: "denied" }))).toEqual(["no_location"]);
+    expect(shiftFlags(shift({ location_check: "unavailable" }))).toEqual(["no_location"]);
+    expect(shiftFlags(shift({ auto_closed: true }))).toEqual(["auto_closed"]);
+    expect(shiftFlags(shift({ location_check: "inside" }))).toEqual([]);
+    expect(shiftFlags(shift({ location_check: "no_geofence" }))).toEqual([]);
   });
-  it("a verified row that is also rejected counts as rejected, never verified", () => {
-    const row = shift({ verified: true, rejected_at: "2026-12-07T14:30:00Z" });
-    expect(shiftStatus(row)).toBe("rejected");
-    expect(computeTotals([row], NOW).all).toEqual({ verified: 0, pending: 0, pending_auto_closed: 0 });
+  it("the volunteer's view of a shift carries no staff ids, notes or coordinates, and no review status", () => {
+    const v = toVolunteerShift({ ...shift({ notes: "seen on camera" }), verified_by: "STAFF-1", clock_in_lat: 1, clock_in_lng: 2, clock_in_distance_m: 5 } as ShiftRow, true);
+    expect(Object.keys(v).sort()).toEqual(["auto_closed", "clock_in", "clock_out", "edited", "id", "location_check", "minutes", "source"]);
+    expect(JSON.stringify(v)).not.toContain("seen on camera");
+    expect(v.edited).toBe(true);
   });
-  it("an open shift counts nowhere, even if flagged verified", () => {
-    const row = shift({ clock_out: null, verified: true });
-    expect(shiftStatus(row)).toBe("open");
-    expect(computeTotals([row], NOW).all).toEqual({ verified: 0, pending: 0, pending_auto_closed: 0 });
+});
+
+describe("shelter wall time (staff edit times as the shelter's clock reads them)", () => {
+  it("round-trips in winter (EST) and summer (EDT)", () => {
+    expect(fromShelterWallTime("2026-12-07T10:00")!.toISOString()).toBe("2026-12-07T15:00:00.000Z");
+    expect(fromShelterWallTime("2026-07-04T10:00")!.toISOString()).toBe("2026-07-04T14:00:00.000Z");
+    expect(toShelterWallTime("2026-12-07T15:00:00Z")).toBe("2026-12-07T10:00");
+    expect(toShelterWallTime("2026-07-04T14:00:00Z")).toBe("2026-07-04T10:00");
   });
-  it("auto-closed shifts are pending in their own bucket until verified", () => {
-    const auto = shift({ auto_closed: true, clock_in: "2026-12-07T05:00:00Z", clock_out: "2026-12-07T13:00:00Z" });
-    expect(computeTotals([auto], NOW).all).toEqual({ verified: 0, pending: 0, pending_auto_closed: 480 });
-    expect(computeTotals([{ ...auto, verified: true }], NOW).all).toEqual({ verified: 480, pending: 0, pending_auto_closed: 0 });
+  it("a bare date is shelter midnight", () => {
+    expect(fromShelterWallTime("2026-12-07")!.toISOString()).toBe("2026-12-07T05:00:00.000Z");
   });
-  it("only verified minutes add up as verified", () => {
-    const rows = [shift({ verified: true }), shift({}), shift({ rejected_at: "x" }), shift({ clock_out: null }), shift({ verified: true, clock_in: "2026-12-07T10:00:00Z", clock_out: "2026-12-07T10:30:00Z" })];
-    expect(computeTotals(rows, NOW).all).toEqual({ verified: 90, pending: 60, pending_auto_closed: 0 });
+  it("malformed wall times are refused", () => {
+    for (const s of ["", "2026-13-01", "2026-12-07T25:00", "12/07/2026", "2026-12-07T10:00Z"]) expect(fromShelterWallTime(s), s).toBeNull();
   });
-  it("the volunteer's view of a shift carries no staff ids or coordinates", () => {
-    const v = toVolunteerShift({ ...shift({ verified: true }), verified_by: "STAFF-1", clock_in_lat: 1, clock_in_lng: 2, clock_in_distance_m: 5 } as ShiftRow);
-    expect(Object.keys(v).sort()).toEqual(["auto_closed", "clock_in", "clock_out", "id", "location_check", "minutes", "review_note", "source", "status"]);
-  });
-  it("a staff note is shown only on a rejected shift", () => {
-    expect(toVolunteerShift(shift({ review_note: "ok", verified: true })).review_note).toBeNull();
-    expect(toVolunteerShift(shift({ review_note: "Not on schedule", rejected_at: "x" })).review_note).toBe("Not on schedule");
+  it("next date crosses months and years", () => {
+    expect(nextDate("2026-12-31")).toBe("2027-01-01");
+    expect(nextDate("2026-02-28")).toBe("2026-03-01");
   });
 });
 
@@ -59,18 +75,14 @@ describe("periods follow the shelter's calendar (America/New_York), week startin
     expect(periodStarts(NOW)).toEqual({ week: "2026-12-06", month: "2026-12-01", year: "2026-01-01" });
   });
   it("a shift is placed by its local clock-in date, not UTC", () => {
-    const verified = (clock_in: string) => shift({ verified: true, clock_in, clock_out: new Date(new Date(clock_in).getTime() + 3600_000).toISOString() });
+    const hour = (clock_in: string) => shift({ clock_in, clock_out: new Date(new Date(clock_in).getTime() + 3600_000).toISOString() });
     const rows = [
-      verified("2026-12-06T04:30:00Z"), // Sat Dec 5 23:30 local: last week
-      verified("2026-12-06T05:30:00Z"), // Sun Dec 6 00:30 local: this week
-      verified("2026-12-01T04:00:00Z"), // Mon Nov 30 23:00 local: last month
-      verified("2026-01-01T04:59:00Z"), // Dec 31 2025 23:59 local: last year
+      hour("2026-12-06T04:30:00Z"), // Sat Dec 5 23:30 local: last week
+      hour("2026-12-06T05:30:00Z"), // Sun Dec 6 00:30 local: this week
+      hour("2026-12-01T04:00:00Z"), // Mon Nov 30 23:00 local: last month
+      hour("2026-01-01T04:59:00Z"), // Dec 31 2025 23:59 local: last year
     ];
-    const t = computeTotals(rows, NOW);
-    expect(t.week.verified).toBe(60);
-    expect(t.month.verified).toBe(120);
-    expect(t.year.verified).toBe(180);
-    expect(t.all.verified).toBe(240);
+    expect(computeTotals(rows, NOW)).toEqual({ week: 60, month: 120, year: 180, all: 240 });
   });
 });
 

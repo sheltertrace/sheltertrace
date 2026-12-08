@@ -125,4 +125,18 @@ export class FakeSupabase {
     if (!this.tables.has(table)) this.tables.set(table, []);
     return new FakeQuery(this.tables.get(table)!, this.failing.get(table) ?? null, this.uniques.get(table) ?? []);
   }
+
+  /** Database functions: a test registers what the SQL function does (the real SQL is exercised in PGlite tests). */
+  rpcs = new Map<string, (args: Row, db: FakeSupabase) => { data: unknown; error?: { message: string; code?: string } | null }>();
+  /** Every rpc call, in order, with its arguments, so tests can check what the app sent. */
+  rpcCalls: { fn: string; args: Row }[] = [];
+  async rpc(fn: string, args: Row = {}): Promise<Result> {
+    this.rpcCalls.push({ fn, args: { ...args } });
+    const failure = this.failing.get(`rpc:${fn}`);
+    if (failure) return { data: null, count: null, error: { message: failure } };
+    const handler = this.rpcs.get(fn);
+    if (!handler) return { data: null, count: null, error: { message: `function ${fn} does not exist`, code: "42883" } };
+    const r = handler(args, this);
+    return { data: r.error ? null : r.data, count: null, error: r.error ?? null };
+  }
 }

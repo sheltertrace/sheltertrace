@@ -1,14 +1,13 @@
 // Volunteer hours: the rules for what counts, shared by the server routes and
 // the pages. Pure functions only (no database, no browser APIs).
 //
-// The one rule that matters: a shift counts as banked hours only when staff
-// have verified it. Pending, auto-closed, rejected and open shifts never add
-// to a verified total.
+// A shift counts as soon as it is logged and closed: there is no review step.
+// Staff look at exceptions (flags below) and may correct or delete a shift;
+// every such change is recorded in volunteer_shift_audit by the database.
 
 export const SHELTER_TIME_ZONE = "America/New_York";
 
 export type LocationCheck = "inside" | "outside" | "denied" | "unavailable" | "no_geofence";
-export type ShiftStatus = "open" | "pending" | "verified" | "rejected";
 
 /** volunteer_shifts columns the hours code reads. */
 export interface ShiftRow {
@@ -18,36 +17,26 @@ export interface ShiftRow {
   clock_in: string;
   clock_out: string | null;
   source: string;
-  verified: boolean;
-  verified_at?: string | null;
-  rejected_at?: string | null;
   auto_closed?: boolean | null;
   auto_closed_at?: string | null;
   location_check?: LocationCheck | null;
   clock_in_distance_m?: number | null;
   clock_in_accuracy_m?: number | null;
-  review_note?: string | null;
+  /** Staff note. Staff only: never in a VolunteerShift. */
+  notes?: string | null;
 }
 
-/** What a volunteer is shown about one of their own shifts. No staff ids, no coordinates. */
+/** What a volunteer is shown about one of their own shifts. No staff ids, notes or coordinates. */
 export interface VolunteerShift {
   id: string;
   clock_in: string;
   clock_out: string | null;
   minutes: number | null;
   source: string;
-  status: ShiftStatus;
   auto_closed: boolean;
   location_check: LocationCheck | null;
-  review_note: string | null;
-}
-
-export function shiftStatus(row: ShiftRow): ShiftStatus {
-  if (!row.clock_out) return "open";
-  if (row.rejected_at) return "rejected";
-  // Strictly true: a truthy string or 1 from a bad row is not a verification.
-  if (row.verified === true) return "verified";
-  return "pending";
+  /** Staff have changed this shift's times (not who, not the note). */
+  edited: boolean;
 }
 
 export function shiftMinutes(row: Pick<ShiftRow, "clock_in" | "clock_out">): number | null {
@@ -56,42 +45,34 @@ export function shiftMinutes(row: Pick<ShiftRow, "clock_in" | "clock_out">): num
   return Number.isFinite(ms) && ms > 0 ? Math.round(ms / 60000) : 0;
 }
 
-/** Flags staff should look at before verifying. */
-export function shiftFlags(row: ShiftRow): string[] {
-  const flags: string[] = [];
-  if (row.auto_closed) flags.push("auto_closed");
+export type ShiftFlag = "auto_closed" | "outside_geofence" | "no_location";
+
+/** Worth a look, never a block: the hours count either way. */
+export function shiftFlags(row: ShiftRow): ShiftFlag[] {
+  const flags: ShiftFlag[] = [];
   if (row.location_check === "outside") flags.push("outside_geofence");
-  if (row.location_check === "denied") flags.push("location_denied");
-  if (row.location_check === "unavailable") flags.push("location_unavailable");
+  if (row.location_check === "denied" || row.location_check === "unavailable") flags.push("no_location");
+  if (row.auto_closed) flags.push("auto_closed");
   return flags;
 }
 
-export function toVolunteerShift(row: ShiftRow): VolunteerShift {
-  const status = shiftStatus(row);
+export function toVolunteerShift(row: ShiftRow, edited = false): VolunteerShift {
   return {
     id: row.id,
     clock_in: row.clock_in,
     clock_out: row.clock_out,
     minutes: shiftMinutes(row),
     source: row.source,
-    status,
     auto_closed: !!row.auto_closed,
     location_check: row.location_check ?? null,
-    review_note: status === "rejected" ? row.review_note ?? null : null,
+    edited,
   };
 }
 
 // ── Totals ───────────────────────────────────────────────────────────────────
 
-export interface PeriodTotals {
-  /** Minutes staff have verified. The only number that counts. */
-  verified: number;
-  /** Minutes waiting for staff, from shifts the volunteer clocked out of. */
-  pending: number;
-  /** Minutes waiting for staff, from shifts closed automatically because nobody clocked out. */
-  pending_auto_closed: number;
-}
-export interface HoursTotals { week: PeriodTotals; month: PeriodTotals; year: PeriodTotals; all: PeriodTotals }
+/** Minutes of closed shifts in each period. An open shift counts once it is clocked out. */
+export interface HoursTotals { week: number; month: number; year: number; all: number }
 
 /** The calendar date (YYYY-MM-DD) of an instant at the shelter. */
 export function shelterDate(instant: string | Date): string {
@@ -108,24 +89,59 @@ export function periodStarts(now: Date): { week: string; month: string; year: st
   return { week: weekStart, month: `${today.slice(0, 7)}-01`, year: `${today.slice(0, 4)}-01-01` };
 }
 
-const zero = (): PeriodTotals => ({ verified: 0, pending: 0, pending_auto_closed: 0 });
-
 /** A shift belongs to the period its clock-in falls in, by the shelter's calendar. */
 export function computeTotals(rows: ShiftRow[], now: Date): HoursTotals {
   const starts = periodStarts(now);
-  const totals: HoursTotals = { week: zero(), month: zero(), year: zero(), all: zero() };
+  const totals: HoursTotals = { week: 0, month: 0, year: 0, all: 0 };
   for (const row of rows) {
-    const status = shiftStatus(row);
-    if (status === "open" || status === "rejected") continue;
+    if (!row.clock_out) continue;
     const minutes = shiftMinutes(row) ?? 0;
-    const bucket: keyof PeriodTotals = status === "verified" ? "verified" : row.auto_closed ? "pending_auto_closed" : "pending";
     const day = shelterDate(row.clock_in);
-    totals.all[bucket] += minutes;
-    if (day >= starts.year) totals.year[bucket] += minutes;
-    if (day >= starts.month) totals.month[bucket] += minutes;
-    if (day >= starts.week) totals.week[bucket] += minutes;
+    totals.all += minutes;
+    if (day >= starts.year) totals.year += minutes;
+    if (day >= starts.month) totals.month += minutes;
+    if (day >= starts.week) totals.week += minutes;
   }
   return totals;
+}
+
+// ── Shelter wall time (staff edit times as the shelter's clock reads) ────────
+
+const WALL = new Intl.DateTimeFormat("en-US", {
+  timeZone: SHELTER_TIME_ZONE, hourCycle: "h23",
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+function wallParts(instant: Date): Record<string, number> {
+  return Object.fromEntries(WALL.formatToParts(instant).filter((p) => p.type !== "literal").map((p) => [p.type, Number(p.value)]));
+}
+function offsetMs(instant: Date): number {
+  const p = wallParts(instant);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/** "YYYY-MM-DDTHH:mm" as the shelter's clock shows it (for a datetime-local input). */
+export function toShelterWallTime(instant: string | Date): string {
+  const p = wallParts(new Date(instant));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${two(p.month)}-${two(p.day)}T${two(p.hour)}:${two(p.minute)}`;
+}
+
+/** The instant a shelter wall time ("YYYY-MM-DDTHH:mm" or "YYYY-MM-DD" = midnight) denotes, or null if malformed. */
+export function fromShelterWallTime(local: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(local);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = [+m[1], +m[2], +m[3], +(m[4] ?? 0), +(m[5] ?? 0)];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  let t = guess - offsetMs(new Date(guess));
+  t = guess - offsetMs(new Date(t)); // second pass settles DST transitions
+  return new Date(t);
+}
+
+/** The day after a "YYYY-MM-DD" date. */
+export function nextDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
 
 export function formatMinutes(minutes: number | null | undefined): string {

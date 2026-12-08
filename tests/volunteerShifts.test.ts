@@ -1,8 +1,13 @@
 // /api/volunteer/shifts* and /api/volunteer/staff/shifts*, against the
 // in-memory fake. Covers: a volunteer sees only their own shifts and can act
-// only on their own; unverified hours never show as verified; one open shift;
-// location flags; auto-close on read/write; the staff queue's role gate and
-// review stamping.
+// only on their own (start and end a shift, never change its hours); hours
+// count when logged; one open shift; location flags; auto-close on read/write;
+// the staff hours list, edit and delete: role gate, staff id from the session,
+// and an audit record for every change.
+//
+// The fake's rpc handlers do what the SQL functions do, including the audit
+// row the trigger writes. The SQL itself (trigger, append-only table, grants)
+// is exercised for real in volunteerHoursAudit.test.ts.
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { FakeSupabase } from "./helpers/fakeSupabase";
@@ -28,8 +33,12 @@ import { NextRequest } from "next/server";
 import { GET as myShifts } from "../app/api/volunteer/shifts/route";
 import { POST as clockInRoute } from "../app/api/volunteer/shifts/clock-in/route";
 import { POST as clockOutRoute } from "../app/api/volunteer/shifts/clock-out/route";
-import { GET as queueRoute } from "../app/api/volunteer/staff/shifts/route";
-import { POST as reviewRoute } from "../app/api/volunteer/staff/shifts/review/route";
+import { GET as listRoute } from "../app/api/volunteer/staff/shifts/route";
+import { POST as editRoute } from "../app/api/volunteer/staff/shifts/edit/route";
+import { POST as deleteRoute } from "../app/api/volunteer/staff/shifts/delete/route";
+import { GET as historyRoute } from "../app/api/volunteer/staff/shifts/history/route";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { GET as portalGet, POST as portalPost } from "../app/api/volunteer/staff/portal/route";
 
 const MCAS = "cdd3410d-f112-4be8-acb6-15b1e103815d";
@@ -63,15 +72,62 @@ function seed() {
   ]);
   const session = (id: string, vid: string, token: string) => ({ id, volunteer_id: vid, token_hash: createHash("sha256").update(token).digest("hex"), expires_at: new Date(Date.now() + HOUR).toISOString(), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), revoked_at: null });
   fake.seed("volunteer_login_sessions", [session("S-1", "V-1", "vera-token"), session("S-2", "V-2", "walt-token"), session("S-3", "V-3", "ina-token")]);
-  // Walt's history: one verified shift, one pending, one rejected with a note, and an open shift.
+  // Walt's history: three closed shifts (one at the shelter, one outside the geofence, one without a location, with a staff note) and an open shift.
   fake.seed("volunteer_shifts", [
-    { id: "W-VER", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(30), clock_out: ago(27), source: "app", verified: true, verified_by: "STAFF-ADMIN", verified_at: ago(20), rejected_at: null, auto_closed: false, location_check: "inside", clock_in_lat: 33.5951, clock_in_lng: -83.4679, review_note: null },
-    { id: "W-PEND", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(10), clock_out: ago(9), source: "app", verified: false, rejected_at: null, auto_closed: false, location_check: "outside", clock_in_distance_m: 5000, review_note: null },
-    { id: "W-REJ", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(50), clock_out: ago(49), source: "app", verified: false, rejected_by: "STAFF-ADMIN", rejected_at: ago(40), auto_closed: false, location_check: "denied", review_note: "Walt was not scheduled" },
-    { id: "W-OPEN", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(1), clock_out: null, source: "app", verified: false, rejected_at: null, auto_closed: false, location_check: "inside" },
-    { id: "O-PEND", volunteer_id: "V-9", platform_customer_id: OTHER, clock_in: ago(5), clock_out: ago(4), source: "app", verified: false, rejected_at: null, auto_closed: false, location_check: "inside" },
+    { id: "W-IN", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(30), clock_out: ago(27), source: "app", auto_closed: false, location_check: "inside", clock_in_lat: 33.5951, clock_in_lng: -83.4679, notes: null },
+    { id: "W-OUT", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(10), clock_out: ago(9), source: "app", auto_closed: false, location_check: "outside", clock_in_distance_m: 5000, notes: null },
+    { id: "W-NOLOC", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(50), clock_out: ago(49), source: "app", auto_closed: false, location_check: "denied", notes: "Walt was not scheduled" },
+    { id: "W-OPEN", volunteer_id: "V-2", platform_customer_id: MCAS, clock_in: ago(1), clock_out: null, source: "app", auto_closed: false, location_check: "inside" },
+    { id: "O-1", volunteer_id: "V-9", platform_customer_id: OTHER, clock_in: ago(5), clock_out: ago(4), source: "app", auto_closed: false, location_check: "inside" },
   ]);
+  fake.seed("staff_accounts", [
+    { id: "STAFF-ADMIN", username: "admin.one", role: "Administrator", active: true },
+    { id: "STAFF-COORD", username: "coord.one", role: "Auxiliary Officer / Volunteer Coordinator", active: true },
+  ]);
+  fake.seed("volunteer_shift_audit", []);
+  installShiftFunctions(fake);
 }
+
+/** What volunteer_shift_staff_edit / _delete and the volunteer_shifts_audit trigger do, on the fake's tables. */
+function installShiftFunctions(db: FakeSupabase) {
+  const actor = (id: unknown) => db.rows("staff_accounts").find((s) => s.id === id && s.active === true);
+  const denied = { data: null, error: { message: "unknown or inactive staff account", code: "42501" } };
+  const audit = (row: Record<string, unknown>, staff: Record<string, unknown>, action: "edit" | "delete", reason: string | null, oldV: Record<string, unknown>, newV: Record<string, unknown> | null) =>
+    db.rows("volunteer_shift_audit").push({
+      id: db.rows("volunteer_shift_audit").length + 1, shift_id: row.id, volunteer_id: row.volunteer_id, platform_customer_id: row.platform_customer_id,
+      action, changed_at: new Date().toISOString(), changed_by: staff.id, changed_by_username: staff.username, changed_by_role: staff.role,
+      db_role: "service_role", reason, old_values: oldV, new_values: newV,
+    });
+  db.rpcs.set("volunteer_shift_staff_edit", (a) => {
+    const staff = actor(a.p_staff_id);
+    if (!staff) return denied;
+    const row = db.rows("volunteer_shifts").find((s) => s.id === a.p_shift_id && s.platform_customer_id === a.p_customer_id);
+    if (!row) return { data: [] };
+    const next: Record<string, unknown> = {
+      clock_in: a.p_clock_in ?? row.clock_in,
+      clock_out: a.p_clock_out ?? row.clock_out,
+      notes: a.p_set_note ? (typeof a.p_note === "string" && a.p_note.trim() ? a.p_note.trim() : null) : row.notes ?? null,
+    };
+    const changed = Object.keys(next).filter((k) => (row[k] ?? null) !== next[k]);
+    if (changed.length) {
+      audit(row, staff, "edit", null, Object.fromEntries(changed.map((k) => [k, row[k] ?? null])), Object.fromEntries(changed.map((k) => [k, next[k]])));
+      Object.assign(row, next);
+    }
+    return { data: [row] };
+  });
+  db.rpcs.set("volunteer_shift_staff_delete", (a) => {
+    const staff = actor(a.p_staff_id);
+    if (!staff) return denied;
+    const rows = db.rows("volunteer_shifts");
+    const i = rows.findIndex((s) => s.id === a.p_shift_id && s.platform_customer_id === a.p_customer_id);
+    if (i < 0) return { data: [] };
+    const [row] = rows.splice(i, 1);
+    audit(row, staff, "delete", (a.p_reason as string | null) ?? null, { ...row }, null);
+    return { data: [row] };
+  });
+}
+
+const auditRows = () => fake.rows("volunteer_shift_audit");
 
 beforeEach(() => {
   seed();
@@ -89,18 +145,34 @@ describe("a volunteer sees only their own shifts", () => {
     const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") })));
     expect(r.status).toBe(200);
     const text = JSON.stringify(r.body);
-    for (const leak of ["W-VER", "W-PEND", "W-REJ", "W-OPEN", "O-PEND", "Walt", "Other", "walt@example.com", "555-0202", "Walt was not scheduled", "V-2", "Olga"]) {
+    for (const leak of ["W-IN", "W-OUT", "W-NOLOC", "W-OPEN", "O-1", "Walt", "Other", "walt@example.com", "555-0202", "Walt was not scheduled", "V-2", "Olga"]) {
       expect(text, leak).not.toContain(leak);
     }
     expect(r.body.open).toBeNull();
     expect(r.body.recent).toEqual([]);
-    expect(r.body.totals.all).toEqual({ verified: 0, pending: 0, pending_auto_closed: 0 });
+    expect(r.body.totals).toEqual({ week: 0, month: 0, year: 0, all: 0 });
   });
 
-  it("My Hours carries no staff ids, coordinates or internal notes even for their own shifts", async () => {
-    fake.rows("volunteer_shifts").push({ id: "V1-VER", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(5), clock_out: ago(4), source: "app", verified: true, verified_by: "STAFF-ADMIN", verified_at: ago(3), rejected_at: null, auto_closed: false, location_check: "inside", clock_in_lat: 33.5, clock_in_lng: -83.4 });
-    const text = JSON.stringify((await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") })))).body);
-    for (const leak of ["STAFF-ADMIN", "verified_by", "clock_in_lat", "33.5", "-83.4", "vera internal", "staff_notes"]) expect(text, leak).not.toContain(leak);
+  it("My Hours carries no staff ids, coordinates or staff notes even for their own shifts, nor who edited them", async () => {
+    fake.rows("volunteer_shifts").push({ id: "V1-A", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(5), clock_out: ago(4), source: "app", auto_closed: false, location_check: "inside", clock_in_lat: 33.5, clock_in_lng: -83.4, notes: "seen leaving early" });
+    await editRoute(req("/api/volunteer/staff/shifts/edit", { staff: "tok-admin", body: { id: "V1-A", clock_out: ago(4.5) } }));
+    const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") })));
+    const text = JSON.stringify(r.body);
+    for (const leak of ["STAFF-ADMIN", "admin.one", "Administrator", "changed_by", "clock_in_lat", "33.5", "-83.4", "vera internal", "staff_notes", "seen leaving early", "notes"]) expect(text, leak).not.toContain(leak);
+    expect(r.body.recent[0]).toMatchObject({ id: "V1-A", edited: true, minutes: 30 });
+  });
+
+  it("a note-only staff edit is not shown to the volunteer as a change to their hours", async () => {
+    fake.rows("volunteer_shifts").push({ id: "V1-B", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(5), clock_out: ago(4), source: "app", auto_closed: false, location_check: "inside", notes: null });
+    await editRoute(req("/api/volunteer/staff/shifts/edit", { staff: "tok-admin", body: { id: "V1-B", note: "fine" } }));
+    const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") })));
+    expect(r.body.recent[0]).toMatchObject({ id: "V1-B", edited: false });
+  });
+
+  it("hours count as logged, flags or not: Walt's total is every closed shift", async () => {
+    const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") })));
+    expect(r.body.totals.all).toBe(180 + 60 + 60); // W-IN (inside), W-OUT (outside geofence), W-NOLOC (no location); W-OPEN not yet
+    expect(JSON.stringify(r.body)).not.toMatch(/pending|verified|rejected/i);
   });
 
   it("another volunteer's open shift cannot be clocked out: 404, and it stays open", async () => {
@@ -135,14 +207,13 @@ describe("a volunteer sees only their own shifts", () => {
 });
 
 describe("clock in", () => {
-  it("at the shelter: source app, coordinates and distance stored, unverified", async () => {
+  it("at the shelter: source app, coordinates and distance stored, the shift open", async () => {
     const r = await json(await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: at("shelter") })));
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ ok: true, already_open: false, location_check: "inside", radius_m: 200 });
-    expect(r.body.shift.status).toBe("open");
+    expect(r.body.shift.clock_out ?? null).toBeNull(); // the fake omits unset columns; Postgres returns null
     const row = shifts().find((s) => s.id === r.body.shift.id)!;
     expect(row).toMatchObject({ source: "app", location_check: "inside", clock_in_lat: SHELTER.lat + 0.0005, clock_in_accuracy_m: 15 });
-    expect(row.verified ?? false).toBe(false);
     expect(row.clock_in_distance_m).toBeLessThan(200);
   });
 
@@ -186,7 +257,7 @@ describe("clock in", () => {
         const origIs = query.is.bind(query);
         query.is = ((col: string, v: null) => {
           if (col === "clock_out" && ++reads === 2) { // the open-shift check: hide, then let the insert collide
-            fake.rows("volunteer_shifts").push({ id: "RACE", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(0), clock_out: null, source: "app", verified: false, location_check: "inside" });
+            fake.rows("volunteer_shifts").push({ id: "RACE", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(0), clock_out: null, source: "app", location_check: "inside" });
             return origIs(col, v).eq("id", "no-such");
           }
           return origIs(col, v);
@@ -222,20 +293,63 @@ describe("clock in", () => {
 });
 
 describe("clock out", () => {
-  it("closes the shift as pending; a retried tap reports already closed", async () => {
+  it("closes the shift and the hours count at once; a retried tap reports already closed", async () => {
     const opened = await json(await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: at("shelter") })));
     const out = await json(await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("vera"), body: { shift_id: opened.body.shift.id } })));
     expect(out.status).toBe(200);
-    expect(out.body).toMatchObject({ outcome: "clocked_out", shift: { status: "pending" } });
+    expect(out.body.outcome).toBe("clocked_out");
+    expect(out.body.shift.clock_out).toBeTruthy();
     const again = await json(await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("vera"), body: { shift_id: opened.body.shift.id } })));
     expect(again.body.outcome).toBe("already_closed");
   });
 });
 
-describe("auto-close: on the next read or write, never silently counted", () => {
-  const openFor = (h: number) => fake.rows("volunteer_shifts").push({ id: `V1-OPEN-${h}`, volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(h), clock_out: null, source: "app", verified: false, rejected_at: null, auto_closed: false, location_check: "inside" });
+describe("a volunteer cannot change their own hours", () => {
+  it("clock-out uses the server's time: a clock_in / clock_out / minutes in the body is ignored", async () => {
+    const opened = await json(await clockInRoute(req("/api/volunteer/shifts/clock-in", { cookie: vCookie("vera"), body: { ...at("shelter"), clock_in: ago(40) } })));
+    const row = shifts().find((s) => s.id === opened.body.shift.id)!;
+    const nearNow = (iso: unknown) => Math.abs(Date.now() - new Date(iso as string).getTime()) < 60_000;
+    expect(nearNow(row.clock_in)).toBe(true);
+    for (const claimed of [new Date(Date.now() + 3 * HOUR).toISOString(), ago(-10), ago(0.5)]) {
+      row.clock_out = null; row.auto_closed = false;
+      await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("vera"), body: { shift_id: row.id, clock_out: claimed, clock_in: ago(40), minutes: 9999 } }));
+      expect(nearNow(row.clock_out), `claimed ${claimed}`).toBe(true);
+      expect(nearNow(row.clock_in)).toBe(true);
+    }
+  });
 
-  it("reading My Hours closes a 9-hour-old shift at clock-in + 8 h, marked auto-closed and pending", async () => {
+  it("clocking out of a closed shift again does not move its clock-out", async () => {
+    const before = shifts().find((s) => s.id === "W-OUT")!.clock_out;
+    await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("walt"), body: { shift_id: "W-OUT" } }));
+    expect(shifts().find((s) => s.id === "W-OUT")!.clock_out).toBe(before);
+  });
+
+  it("a volunteer session gets 401 from the staff list, edit, delete and history routes; nothing changes, nothing is audited", async () => {
+    const before = JSON.stringify(shifts());
+    for (const cookie of [vCookie("walt"), vCookie("vera")]) {
+      expect((await listRoute(req("/api/volunteer/staff/shifts", { cookie }))).status).toBe(401);
+      expect((await editRoute(req("/api/volunteer/staff/shifts/edit", { cookie, body: { id: "W-OUT", clock_out: ago(1) } }))).status).toBe(401);
+      expect((await deleteRoute(req("/api/volunteer/staff/shifts/delete", { cookie, body: { id: "W-OUT" } }))).status).toBe(401);
+      expect((await historyRoute(req("/api/volunteer/staff/shifts/history?id=W-OUT", { cookie }))).status).toBe(401);
+    }
+    expect(JSON.stringify(shifts())).toBe(before);
+    expect(auditRows()).toHaveLength(0);
+    expect(fake.rpcCalls).toHaveLength(0);
+  });
+
+  it("there is no volunteer route that edits or deletes a shift", () => {
+    const dir = join(process.cwd(), "app", "api", "volunteer", "shifts");
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+    const routes = walk(dir).map((f) => f.slice(dir.length).replace(/\\/g, "/")).sort();
+    expect(routes).toEqual(["/clock-in/route.ts", "/clock-out/route.ts", "/route.ts"]);
+    for (const f of walk(dir)) expect(readFileSync(f, "utf8"), f).not.toMatch(/staff_edit|staff_delete|\.delete\(/);
+  });
+});
+
+describe("auto-close: on the next read or write, flagged for staff", () => {
+  const openFor = (h: number) => fake.rows("volunteer_shifts").push({ id: `V1-OPEN-${h}`, volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: ago(h), clock_out: null, source: "app", auto_closed: false, location_check: "inside" });
+
+  it("reading My Hours closes a 9-hour-old shift at clock-in + 8 h, marked auto-closed, counted, not audited", async () => {
     openFor(9);
     const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("vera") })));
     const row = shifts().find((s) => s.id === "V1-OPEN-9")!;
@@ -244,8 +358,9 @@ describe("auto-close: on the next read or write, never silently counted", () => 
     expect(row.auto_closed_at).toBeTruthy();
     expect(r.body.open).toBeNull();
     expect(r.body.auto_closed_now).toHaveLength(1);
-    expect(r.body.recent[0]).toMatchObject({ id: "V1-OPEN-9", status: "pending", auto_closed: true, minutes: 480 });
-    expect(r.body.totals.all).toEqual({ verified: 0, pending: 0, pending_auto_closed: 480 });
+    expect(r.body.recent[0]).toMatchObject({ id: "V1-OPEN-9", auto_closed: true, minutes: 480, edited: false });
+    expect(r.body.totals.all).toBe(480);
+    expect(auditRows()).toHaveLength(0);
   });
 
   it("a 7-hour-old shift stays open", async () => {
@@ -270,85 +385,223 @@ describe("auto-close: on the next read or write, never silently counted", () => 
     expect(shifts().find((s) => s.id === "V1-OPEN-12")!.auto_closed).toBe(true);
   });
 
-  it("the staff queue also auto-closes, and shows the flag", async () => {
+  it("the staff hours list also auto-closes, and shows the flag", async () => {
     openFor(9);
-    const r = await json(await queueRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" })));
+    const r = await json(await listRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" })));
     const item = r.body.items.find((i: { id: string }) => i.id === "V1-OPEN-9");
     expect(item).toMatchObject({ auto_closed: true, minutes: 480 });
     expect(item.flags).toContain("auto_closed");
   });
 });
 
-describe("staff verification queue", () => {
+const NOT_ALLOWED = ["tok-officer", "tok-vettech", "tok-clinicadmin", "tok-volunteer-staff"];
+const edit = (staff: string, body: unknown) => editRoute(req("/api/volunteer/staff/shifts/edit", { staff, body }));
+const del = (staff: string, body: unknown) => deleteRoute(req("/api/volunteer/staff/shifts/delete", { staff, body }));
+
+describe("staff hours list", () => {
   it("is refused without a staff session, and to every role but the two allowed", async () => {
-    expect((await queueRoute(req("/api/volunteer/staff/shifts"))).status).toBe(401);
-    expect((await queueRoute(req("/api/volunteer/staff/shifts", { cookie: vCookie("vera") }))).status).toBe(401);
-    expect((await queueRoute(req("/api/volunteer/staff/shifts", { staff: "tok-forged" }))).status).toBe(401);
-    for (const t of ["tok-officer", "tok-vettech", "tok-clinicadmin", "tok-volunteer-staff"]) {
-      expect((await queueRoute(req("/api/volunteer/staff/shifts", { staff: t }))).status, t).toBe(403);
-      expect((await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: t, body: { ids: ["W-PEND"], action: "verify" } }))).status, t).toBe(403);
+    expect((await listRoute(req("/api/volunteer/staff/shifts"))).status).toBe(401);
+    expect((await listRoute(req("/api/volunteer/staff/shifts", { staff: "tok-forged" }))).status).toBe(401);
+    for (const t of NOT_ALLOWED) {
+      expect((await listRoute(req("/api/volunteer/staff/shifts", { staff: t }))).status, t).toBe(403);
+      expect((await historyRoute(req("/api/volunteer/staff/shifts/history?id=W-OUT", { staff: t }))).status, t).toBe(403);
     }
-    expect(shifts().find((s) => s.id === "W-PEND")!.verified).toBe(false);
-    expect((await queueRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" }))).status).toBe(200);
-    expect((await queueRoute(req("/api/volunteer/staff/shifts", { staff: "tok-coord" }))).status).toBe(200);
+    expect((await listRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" }))).status).toBe(200);
+    expect((await listRoute(req("/api/volunteer/staff/shifts", { staff: "tok-coord" }))).status).toBe(200);
   });
 
-  it("lists this customer's closed, unreviewed shifts only, with name, duration, source and flags", async () => {
-    const r = await json(await queueRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" })));
-    expect(r.body.items.map((i: { id: string }) => i.id)).toEqual(["W-PEND"]); // not verified, rejected, open, or another customer's
-    expect(r.body.items[0]).toMatchObject({ volunteer_name: "Walt Other", minutes: 60, source: "app", location_check: "outside", distance_m: 5000, flags: ["outside_geofence"] });
-    expect(r.body.open_now).toBe(1);
+  it("lists every shift of this customer, newest first, including open and flagged ones, with notes, flags and a total", async () => {
+    const r = await json(await listRoute(req("/api/volunteer/staff/shifts", { staff: "tok-admin" })));
+    expect(r.body.items.map((i: { id: string }) => i.id)).toEqual(["W-OPEN", "W-OUT", "W-IN", "W-NOLOC"]); // not O-1 (another customer's)
+    const byId = Object.fromEntries(r.body.items.map((i: { id: string }) => [i.id, i]));
+    expect(byId["W-OUT"]).toMatchObject({ volunteer_name: "Walt Other", minutes: 60, distance_m: 5000, flags: ["outside_geofence"], edits: 0 });
+    expect(byId["W-NOLOC"]).toMatchObject({ flags: ["no_location"], note: "Walt was not scheduled" });
+    expect(byId["W-IN"].flags).toEqual([]);
+    expect(byId["W-OPEN"]).toMatchObject({ clock_out: null, minutes: null });
+    expect(r.body.total_minutes).toBe(300);
+    expect(r.body.volunteers.map((v: { name: string }) => v.name)).not.toContain("Olga Elsewhere");
     expect(JSON.stringify(r.body)).not.toContain("walt internal");
   });
 
-  it("verifying stamps the signed-in account, not anything in the body, and only then do the hours count", async () => {
-    const before = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") })));
-    expect(before.body.totals.all.verified).toBe(180); // W-VER only
-    expect(before.body.totals.all.pending).toBe(60);  // W-PEND: pending, not verified
-
-    const r = await json(await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: "tok-coord", body: { ids: ["W-PEND"], action: "verify", verified_by: "STAFF-ADMIN", staffId: "X" } })));
-    expect(r.body).toMatchObject({ ok: true, reviewed: ["W-PEND"], skipped: [] });
-    const row = shifts().find((s) => s.id === "W-PEND")!;
-    expect(row).toMatchObject({ verified: true, verified_by: "STAFF-COORD" });
-    expect(row.verified_at).toBeTruthy();
-
-    const after = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") })));
-    expect(after.body.totals.all).toMatchObject({ verified: 240, pending: 0 });
+  it("filters by volunteer and by date range (shelter dates, inclusive)", async () => {
+    shifts().push({ id: "V1-OLD", volunteer_id: "V-1", platform_customer_id: MCAS, clock_in: "2026-03-02T14:00:00Z", clock_out: "2026-03-02T16:00:00Z", source: "app", auto_closed: false, location_check: "inside" });
+    const vera = await json(await listRoute(req("/api/volunteer/staff/shifts?volunteer_id=V-1&from=2026-01-01", { staff: "tok-admin" })));
+    expect(vera.body.items.map((i: { id: string }) => i.id)).toEqual(["V1-OLD"]);
+    const march = await json(await listRoute(req("/api/volunteer/staff/shifts?from=2026-03-02&to=2026-03-02", { staff: "tok-admin" })));
+    expect(march.body.items.map((i: { id: string }) => i.id)).toEqual(["V1-OLD"]);
+    const before = await json(await listRoute(req("/api/volunteer/staff/shifts?from=2026-03-01&to=2026-03-01", { staff: "tok-admin" })));
+    expect(before.body.items).toEqual([]);
+    const walt = await json(await listRoute(req("/api/volunteer/staff/shifts?volunteer_id=V-2", { staff: "tok-admin" })));
+    expect(walt.body.items).toHaveLength(4); // default range (last 30 days) excludes March
   });
 
-  it("rejecting stamps who and when, keeps the note for the volunteer, and the hours never count", async () => {
-    await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: "tok-admin", body: { ids: ["W-PEND"], action: "reject", note: "Not on the schedule" } }));
-    const row = shifts().find((s) => s.id === "W-PEND")!;
-    expect(row).toMatchObject({ verified: false, rejected_by: "STAFF-ADMIN", review_note: "Not on the schedule" });
-    const mine = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") })));
-    expect(mine.body.totals.all).toMatchObject({ verified: 180, pending: 0 });
-    expect(mine.body.recent.find((s: { id: string }) => s.id === "W-PEND")).toMatchObject({ status: "rejected", review_note: "Not on the schedule" });
-  });
-
-  it("bulk review changes only eligible shifts and reports the rest as skipped", async () => {
-    const r = await json(await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: "tok-admin", body: { ids: ["W-PEND", "W-VER", "W-REJ", "W-OPEN", "O-PEND", "nope"], action: "verify" } })));
-    expect(r.body.reviewed).toEqual(["W-PEND"]);
-    expect(r.body.skipped.sort()).toEqual(["O-PEND", "W-OPEN", "W-REJ", "W-VER", "nope"].sort());
-    expect(shifts().find((s) => s.id === "W-OPEN")!.verified).toBe(false);   // open: can't be verified
-    expect(shifts().find((s) => s.id === "W-REJ")!.verified).toBe(false);    // rejected stays rejected
-    expect(shifts().find((s) => s.id === "O-PEND")!.verified).toBe(false);   // another customer's
-    expect(shifts().find((s) => s.id === "W-VER")!.verified_by).toBe("STAFF-ADMIN"); // not re-stamped
-  });
-
-  it("malformed review requests are refused", async () => {
-    for (const body of [{}, { ids: [], action: "verify" }, { ids: ["W-PEND"], action: "approve" }, { ids: "W-PEND", action: "verify" }, { ids: ["W PEND;"], action: "verify" }, { ids: Array(201).fill("a"), action: "verify" }]) {
-      expect((await reviewRoute(req("/api/volunteer/staff/shifts/review", { staff: "tok-admin", body }))).status, JSON.stringify(body).slice(0, 40)).toBe(400);
+  it("malformed filters are refused", async () => {
+    for (const q of ["from=yesterday", "to=2026-13-01", "from=2026-12-07&to=2026-12-01", "volunteer_id=a;b", "from=1900-01-01&to=2026-12-01"]) {
+      expect((await listRoute(req(`/api/volunteer/staff/shifts?${q}`, { staff: "tok-admin" }))).status, q).toBe(400);
     }
-    expect(shifts().find((s) => s.id === "W-PEND")!.verified).toBe(false);
+  });
+});
+
+describe("staff edit and delete: allowlisted roles only", () => {
+  it("every role outside the allowlist gets 403 on edit and delete of anyone's shift; nothing changes, nothing is called", async () => {
+    const before = JSON.stringify(shifts());
+    for (const t of NOT_ALLOWED) {
+      for (const id of ["W-OUT", "W-OPEN", "O-1"]) {
+        expect((await edit(t, { id, clock_out: ago(0.5), note: "x" })).status, `${t} edit ${id}`).toBe(403);
+        expect((await del(t, { id, reason: "x" })).status, `${t} delete ${id}`).toBe(403);
+      }
+    }
+    expect((await edit("tok-forged", { id: "W-OUT", note: "x" })).status).toBe(401);
+    expect((await del("tok-forged", { id: "W-OUT" })).status).toBe(401);
+    expect(JSON.stringify(shifts())).toBe(before);
+    expect(fake.rpcCalls).toHaveLength(0);
+    expect(auditRows()).toHaveLength(0);
+  });
+
+  it("both allowlisted roles can edit and delete", async () => {
+    expect((await edit("tok-admin", { id: "W-OUT", note: "checked" })).status).toBe(200);
+    expect((await edit("tok-coord", { id: "W-OUT", note: "checked again" })).status).toBe(200);
+    expect((await del("tok-coord", { id: "W-IN" })).status).toBe(200);
+    expect((await del("tok-admin", { id: "W-NOLOC" })).status).toBe(200);
+  });
+});
+
+describe("staff edits are audited: who, when, old and new", () => {
+  it("editing times records the signed-in account (not one from the body), when, and old and new values", async () => {
+    const old = { ...shifts().find((s) => s.id === "W-OUT")! };
+    const newIn = ago(9.5), newOut = ago(8.5);
+    const t0 = Date.now();
+    const r = await json(await edit("tok-coord", { id: "W-OUT", clock_in: newIn, clock_out: newOut, staff_id: "STAFF-ADMIN", p_staff_id: "STAFF-ADMIN", changed_by: "STAFF-ADMIN" }));
+    expect(r.status).toBe(200);
+    expect(r.body.item).toMatchObject({ id: "W-OUT", clock_in: new Date(newIn).toISOString(), minutes: 60, edits: 1 });
+    expect(fake.rpcCalls.map((c) => [c.fn, c.args.p_staff_id])).toEqual([["volunteer_shift_staff_edit", "STAFF-COORD"]]);
+
+    expect(auditRows()).toHaveLength(1);
+    const a = auditRows()[0];
+    expect(a).toMatchObject({ shift_id: "W-OUT", volunteer_id: "V-2", platform_customer_id: MCAS, action: "edit", changed_by: "STAFF-COORD", changed_by_username: "coord.one" });
+    expect(new Date(a.changed_at as string).getTime()).toBeGreaterThanOrEqual(t0 - 1000);
+    expect(a.old_values).toEqual({ clock_in: old.clock_in, clock_out: old.clock_out });
+    expect(a.new_values).toEqual({ clock_in: new Date(newIn).toISOString(), clock_out: new Date(newOut).toISOString() });
+  });
+
+  it("adding, changing and clearing a note is recorded each time", async () => {
+    await edit("tok-admin", { id: "W-IN", note: "  Covered the front desk  " });
+    await edit("tok-admin", { id: "W-IN", note: "Covered intake" });
+    await edit("tok-admin", { id: "W-IN", note: "" });
+    expect(shifts().find((s) => s.id === "W-IN")!.notes).toBeNull();
+    expect(auditRows().map((a) => [a.old_values, a.new_values])).toEqual([
+      [{ notes: null }, { notes: "Covered the front desk" }],
+      [{ notes: "Covered the front desk" }, { notes: "Covered intake" }],
+      [{ notes: "Covered intake" }, { notes: null }],
+    ]);
+  });
+
+  it("staff can close an open shift by setting its clock-out; that is audited too", async () => {
+    const out = ago(0.5);
+    expect((await edit("tok-admin", { id: "W-OPEN", clock_out: out })).status).toBe(200);
+    expect(auditRows()[0]).toMatchObject({ action: "edit", old_values: { clock_out: null }, new_values: { clock_out: new Date(out).toISOString() } });
+  });
+
+  it("the history route shows the record, scoped to the customer", async () => {
+    await edit("tok-admin", { id: "W-OUT", note: "ok" });
+    const h = await json(await historyRoute(req("/api/volunteer/staff/shifts/history?id=W-OUT", { staff: "tok-coord" })));
+    expect(h.body.history).toEqual([expect.objectContaining({ action: "edit", changed_by_username: "admin.one", old_values: { notes: null }, new_values: { notes: "ok" } })]);
+    auditRows().push({ shift_id: "O-1", platform_customer_id: OTHER, action: "edit", changed_at: ago(0), old_values: {}, new_values: {} });
+    expect((await json(await historyRoute(req("/api/volunteer/staff/shifts/history?id=O-1", { staff: "tok-admin" })))).body.history).toEqual([]);
+    expect((await historyRoute(req("/api/volunteer/staff/shifts/history?id=a;b", { staff: "tok-admin" }))).status).toBe(400);
+  });
+
+  it("invalid times are refused before anything is written: future, out before in, over 24 h", async () => {
+    const future = new Date(Date.now() + HOUR).toISOString();
+    for (const body of [{ id: "W-OUT", clock_out: future }, { id: "W-OUT", clock_out: ago(11) }, { id: "W-OUT", clock_in: ago(40) }]) {
+      const r = await json(await edit("tok-admin", body));
+      expect(r.status, JSON.stringify(body)).toBe(422);
+      expect(r.body.message).toBeTruthy();
+    }
+    expect(fake.rpcCalls).toHaveLength(0);
+    expect(auditRows()).toHaveLength(0);
+  });
+
+  it("malformed edits are refused; another customer's shift is not found and unchanged", async () => {
+    for (const body of [{}, { id: "W-OUT" }, { id: "a;b", note: "x" }, { id: "W-OUT", clock_in: "yesterday" }, { id: "W-OUT", note: 5 }, { id: "W-OUT", note: "x".repeat(1001) }, "{"]) {
+      expect((await edit("tok-admin", body)).status, JSON.stringify(body).slice(0, 40)).toBe(400);
+    }
+    expect((await edit("tok-admin", { id: "O-1", note: "x" })).status).toBe(404);
+    expect(shifts().find((s) => s.id === "O-1")!.notes).toBeUndefined();
+    expect(auditRows()).toHaveLength(0);
+  });
+
+  it("a database error on edit is a 503, never a false success", async () => {
+    fake.failing.set("rpc:volunteer_shift_staff_edit", "permission denied for function volunteer_shift_staff_edit");
+    expect(await json(await edit("tok-admin", { id: "W-OUT", note: "x" }))).toEqual({ status: 503, body: { ok: false, error: "unavailable" } });
+  });
+});
+
+describe("staff deletion is audited and recoverable", () => {
+  it("deleting keeps the whole row, who, when and why; the hours stop counting", async () => {
+    const original = { ...shifts().find((s) => s.id === "W-OUT")! };
+    const r = await json(await del("tok-coord", { id: "W-OUT", reason: "Duplicate of a kiosk shift", staff_id: "STAFF-ADMIN" }));
+    expect(r).toEqual({ status: 200, body: { ok: true } });
+    expect(shifts().find((s) => s.id === "W-OUT")).toBeUndefined();
+    expect(fake.rpcCalls.map((c) => [c.fn, c.args.p_staff_id])).toEqual([["volunteer_shift_staff_delete", "STAFF-COORD"]]);
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toMatchObject({ shift_id: "W-OUT", action: "delete", changed_by: "STAFF-COORD", reason: "Duplicate of a kiosk shift", new_values: null });
+    expect(auditRows()[0].old_values).toEqual(original); // recoverable from the record
+
+    const walt = await json(await myShifts(req("/api/volunteer/shifts", { cookie: vCookie("walt") })));
+    expect(walt.body.totals.all).toBe(180 + 60);
+  });
+
+  it("another customer's shift, or one that doesn't exist, is not found and nothing is recorded", async () => {
+    expect((await del("tok-admin", { id: "O-1" })).status).toBe(404);
+    expect((await del("tok-admin", { id: "nope" })).status).toBe(404);
+    expect(shifts().find((s) => s.id === "O-1")).toBeTruthy();
+    expect(auditRows()).toHaveLength(0);
+  });
+
+  it("a shift an animal activity refers to is 409, not a silent failure", async () => {
+    fake.rpcs.set("volunteer_shift_staff_delete", () => ({ data: null, error: { message: "violates foreign key constraint", code: "23503" } }));
+    expect(await json(await del("tok-admin", { id: "W-OUT" }))).toEqual({ status: 409, body: { ok: false, error: "in_use" } });
+  });
+
+  it("malformed deletions are refused; a database error is a 503", async () => {
+    for (const body of [{}, { id: 5 }, { id: "W-OUT", reason: 7 }, "{"]) expect((await del("tok-admin", body)).status, JSON.stringify(body)).toBe(400);
+    fake.failing.set("rpc:volunteer_shift_staff_delete", "boom");
+    expect((await del("tok-admin", { id: "W-OUT" })).status).toBe(503);
+    expect(shifts().find((s) => s.id === "W-OUT")).toBeTruthy();
+  });
+});
+
+describe("staff code changes finished shifts only through the audited database functions", () => {
+  const src = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+  const body = (text: string, fn: string) => { const i = text.indexOf(`export async function ${fn}(`); expect(i, fn).toBeGreaterThan(-1); const j = text.indexOf("\nexport ", i + 1); return text.slice(i, j < 0 ? undefined : j); };
+
+  it("the staff routes never touch a table directly", () => {
+    for (const p of ["app/api/volunteer/staff/shifts/route.ts", "app/api/volunteer/staff/shifts/edit/route.ts", "app/api/volunteer/staff/shifts/delete/route.ts", "app/api/volunteer/staff/shifts/history/route.ts"]) {
+      expect(src(p), p).not.toMatch(/\.from\(|\.update\(|\.delete\(|\.insert\(|\.rpc\(/);
+    }
+  });
+
+  it("staff edit and delete use only the rpc; no shift is ever deleted directly; every direct update targets an open shift", () => {
+    const lib = src("lib/volunteerShifts.ts");
+    for (const fn of ["staffEditShift", "staffDeleteShift"]) expect(body(lib, fn), fn).not.toMatch(/\.update\(|\.delete\(|\.insert\(/);
+    expect(body(lib, "staffEditShift")).toContain('rpc("volunteer_shift_staff_edit"');
+    expect(body(lib, "staffDeleteShift")).toContain('rpc("volunteer_shift_staff_delete"');
+    expect(lib).not.toMatch(/\.delete\(/);
+    const updates = lib.split(".update(").slice(1).map((rest) => rest.slice(0, rest.indexOf(";")));
+    expect(updates.length).toBeGreaterThan(0);
+    for (const stmt of updates) expect(stmt, stmt.slice(0, 60)).toMatch(/\.is\("clock_out", null\)/);
   });
 });
 
 describe("status gates the portal routes", () => {
   it("an inactive volunteer can still read their own hours (proof of service)", async () => {
-    shifts().push({ id: "I-VER", volunteer_id: "V-3", platform_customer_id: MCAS, clock_in: ago(100), clock_out: ago(98), source: "app", verified: true, verified_by: "STAFF-ADMIN", verified_at: ago(90), rejected_at: null, auto_closed: false });
+    shifts().push({ id: "I-1", volunteer_id: "V-3", platform_customer_id: MCAS, clock_in: ago(100), clock_out: ago(98), source: "app", auto_closed: false });
     const r = await json(await myShifts(req("/api/volunteer/shifts", { cookie: "v_session=ina-token" })));
     expect(r.status).toBe(200);
-    expect(r.body.recent.map((s: { id: string }) => s.id)).toEqual(["I-VER"]);
+    expect(r.body.recent.map((s: { id: string }) => s.id)).toEqual(["I-1"]);
+    expect(r.body.totals.all).toBe(120);
   });
 
   it("a pending volunteer cannot clock in", async () => {
@@ -372,7 +625,6 @@ describe("status gates the portal routes", () => {
     const r = await json(await clockOutRoute(req("/api/volunteer/shifts/clock-out", { cookie: vCookie("walt"), body: { shift_id: "W-OPEN" } })));
     expect(r.status).toBe(200);
     expect(shifts().find((s) => s.id === "W-OPEN")!.clock_out).toBeTruthy();
-    expect(shifts().find((s) => s.id === "W-OPEN")!.verified).toBe(false);
   });
 });
 
