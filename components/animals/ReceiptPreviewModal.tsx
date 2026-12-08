@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import type { DepartureReceipt, AdoptionReceiptReprint } from "@/lib/types";
 import { printDepartureReceipt } from "@/lib/departureReceipt";
 import { fetchReprintsForReceipt } from "@/lib/data";
+import { fixedLabel, type FixedValue } from "@/lib/animalStatus";
 
 const MCAS_BLUE = "#0f2942";
 
@@ -106,7 +107,7 @@ export default function ReceiptPreviewModal({ receipt, onClose, onPrint }: Props
               <Field label="Age" value={a.age as string} />
               <Field label="Microchip" value={(a.microchip as string) || "None"} />
               <Field label="Rabies Tag" value={a.rabies_tag as string} />
-              {isAdoption && <Field label="Spay/Neuter" value={a.fixed ? "Already Fixed" : "Agreement Required"} />}
+              {isAdoption && <Field label="Spay/Neuter" value={fixedLabel(a.fixed as FixedValue, { altered: "Already Fixed", not_altered: "Agreement Required", unknown: "Not recorded — confirm" })} />}
             </div>
             <div>
               <SectionHead title={isAdoption ? "Adopter Information" : "Person / Agency"} />

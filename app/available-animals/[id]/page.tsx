@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { fetchPublicAnimal, safeArray } from "@/lib/data";
 import type { Animal } from "@/lib/types";
 import { displayAge, formatDate } from "@/lib/utils";
+import { fixedLabel, fixedState } from "@/lib/animalStatus";
 
 function getStatusBadge(animal: Animal) {
   if (animal.status === "Foster") return { label: "In Foster", color: "#1d4ed8", bg: "#dbeafe" };
@@ -318,8 +319,8 @@ export default function AnimalPublicDetailPage() {
                 <DetailRow
                   label="Spayed / Neutered"
                   value={
-                    <span style={{ color: animal.fixed ? "#166534" : "#92400e", fontWeight: 700 }}>
-                      {animal.fixed ? "✓ Yes" : "Not yet — will be done before adoption"}
+                    <span style={{ color: { altered: "#166534", not_altered: "#92400e", unknown: "#374151" }[fixedState(animal.fixed)], fontWeight: 700 }}>
+                      {fixedLabel(animal.fixed, { altered: "✓ Yes", not_altered: "Not yet — will be done before adoption", unknown: "? Please ask the shelter" })}
                     </span>
                   }
                 />

@@ -8,6 +8,7 @@ import {
 } from "@/lib/constants";
 import { STATEMENT_OF_SURRENDER_TEXT, AGENCY_NAME } from "@/lib/shelterInfo";
 import { today } from "@/lib/utils";
+import { fixedFromAlteration } from "@/lib/animalStatus";
 import { isFileTypeAccepted } from "@/lib/fileValidation";
 import {
   saveDraft, loadDraft, clearDraft, queueFieldIntake, processFieldIntakeQueue,
@@ -258,7 +259,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
   const [assessmentDate, setAssessmentDate] = useState(today());
 
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState<{ animal: Animal; queued: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ animal: Animal; queued: boolean; problems?: string[] } | null>(null);
   const [loadError, setLoadError] = useState("");
 
   const flow = useMemo(() => stepsFor(intakeChoice), [intakeChoice]);
@@ -434,7 +435,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
       species, breed: breed || "Unknown", color: color || "Unknown",
       sex: sex || "Unknown", age: ageEstimate || undefined,
       weight: notWeighed ? "Not weighed" : weight || undefined,
-      fixed: alteration === "Spayed" || alteration === "Neutered",
+      fixed: fixedFromAlteration(alteration), // Intact → false; Unknown or blank → NULL, never false
       status: "Available",
       intake_type: intakeChoice === "surrender" ? "Surrender" : "Stray",
       intake_date: intakeDate,
@@ -497,7 +498,7 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
       if (!navigator.onLine) throw new Error("offline");
       const result = await submitFieldIntake(submission);
       clearDraft();
-      setSubmitted({ animal: result.animal, queued: false });
+      setSubmitted({ animal: result.animal, queued: false, problems: result.problems });
       onIntakeComplete?.(result.animal);
     } catch (err) {
       // Offline or the live attempt failed — queue it locally for automatic retry/sync.
@@ -540,6 +541,13 @@ export default function FieldIntakeWizard({ officer, prefillCallId, prefillAddre
               <>
                 <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 4 }}>Animal ID</div>
                 <div style={{ fontFamily: "monospace", fontSize: 24, fontWeight: 800, color: "#7fc6c6", marginBottom: 24 }}>{submitted.animal.id}</div>
+                {!!submitted.problems?.length && (
+                  <div role="alert" style={{ textAlign: "left", border: "2px dashed #f59e0b", background: "#3b2a06", color: "#fde68a", borderRadius: 10, padding: "10px 12px", fontSize: 13, lineHeight: 1.5, marginBottom: 20 }}>
+                    <strong>⚠ The animal was created, but not everything finished:</strong>
+                    <ul style={{ margin: "6px 0 6px 18px", padding: 0 }}>{submitted.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+                    The intake is left marked <strong>not complete</strong> so shelter staff can check it. Do not submit it again.
+                  </div>
+                )}
               </>
             )}
 

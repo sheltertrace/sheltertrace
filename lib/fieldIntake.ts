@@ -123,18 +123,28 @@ async function resolvePhotoFiles(photos: File[] | string[]): Promise<File[]> {
   return files;
 }
 
-async function updateAnimalPhotos(animalId: string, urls: string[]): Promise<void> {
-  const { data } = await supabase.from("animals").select("photo_urls, photo_url").eq("id", animalId).single();
+/** Returns the error message, or null. Never throws: the animal already exists (see submitFieldIntake). */
+async function updateAnimalPhotos(animalId: string, urls: string[]): Promise<string | null> {
+  const { data, error: readErr } = await supabase.from("animals").select("photo_urls, photo_url").eq("id", animalId).single();
+  if (readErr) return readErr.message;
   const existing = (data?.photo_urls as string[] | null) || [];
-  await supabase.from("animals").update({
+  const { error } = await supabase.from("animals").update({
     photo_urls: [...existing, ...urls],
     photo_url: data?.photo_url || urls[0],
   }).eq("id", animalId);
+  return error ? error.message : null;
 }
 
 export interface FieldIntakeResult {
   animal: Animal;
   queueRowId: string;
+  /**
+   * What did not finish after the animal was created (a photo, the call link,
+   * the form document, the sync record). Empty: the intake synced clean and is
+   * marked complete. Otherwise intake_completed_at stays NULL, so the kennel
+   * shows the animal's intake as not complete until staff check it.
+   */
+  problems: string[];
 }
 
 // Does the real work: writes a durable field_intake_queue row first so a
@@ -173,10 +183,17 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
       ANIMAL_BOOL_KEYS
     );
     const created = await createAnimal(animalPayload);
+    // From here on the animal exists. Nothing below may throw a failure that
+    // queues the submission for replay: a replay would create a second animal.
+    const problems: string[] = [];
 
     // 3. Link the person
     if (personId && sub.personRole) {
-      await linkAnimalToPerson(created.id, personId, sub.personRole);
+      try { await linkAnimalToPerson(created.id, personId, sub.personRole); }
+      catch (e) {
+        console.error("[field-intake] person not linked:", e);
+        problems.push(`the ${sub.personRole.toLowerCase()} was not linked`);
+      }
     }
 
     // 4. Officer notes
@@ -194,10 +211,13 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
       if (result.ok) {
         const { data: urlData } = supabase.storage.from("animal-photos").getPublicUrl(path);
         uploadedPhotoUrls.push(urlData.publicUrl);
+      } else {
+        problems.push(`photo ${i + 1} was not uploaded`);
       }
     }
     if (uploadedPhotoUrls.length > 0) {
-      await updateAnimalPhotos(created.id, uploadedPhotoUrls);
+      const photoErr = await updateAnimalPhotos(created.id, uploadedPhotoUrls);
+      if (photoErr) problems.push(`the photos were uploaded but not attached to the animal (${photoErr})`);
     }
 
     // 6. Link to an open dispatch call, if selected — both the legacy
@@ -206,12 +226,18 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
     // This runs the same way whether submitted live or replayed later from
     // the offline queue, since both paths call submitFieldIntake.
     if (sub.linkedCallId) {
-      const call = await fetchCall(sub.linkedCallId);
-      if (call) {
-        const existingIds = (call.animal_ids || []) as string[];
-        if (!existingIds.includes(created.id)) {
-          await updateCall(call.id, { animal_ids: [...existingIds, created.id] });
+      try {
+        const call = await fetchCall(sub.linkedCallId);
+        if (!call) problems.push("the linked dispatch call was not found");
+        else {
+          const existingIds = (call.animal_ids || []) as string[];
+          if (!existingIds.includes(created.id)) {
+            await updateCall(call.id, { animal_ids: [...existingIds, created.id] });
+          }
         }
+      } catch (e) {
+        console.error("[field-intake] call not updated with the animal:", e);
+        problems.push("the dispatch call was not updated with the animal");
       }
       try {
         await linkAnimalToCall({
@@ -224,6 +250,7 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
       } catch (e) {
         if (!(e instanceof DuplicateCallAnimalLinkError)) {
           console.error("[field-intake] failed to create dispatch_call_animals link:", e);
+          problems.push("the dispatch call link was not saved");
         }
       }
     }
@@ -235,14 +262,31 @@ export async function submitFieldIntake(sub: FieldIntakeSubmission): Promise<Fie
       await uploadAnimalDocument(created.id, created.name, htmlFile, "Intake Form", "Generated from field intake", sub.officerName);
     } catch (docErr) {
       console.error("[field-intake] failed to store intake form document:", docErr);
+      problems.push("the intake form document was not stored");
     }
 
-    // 8. Mark the queue row synced
-    await supabase.from("field_intake_queue").update({
+    // 8. Mark the queue row synced, with anything that did not finish.
+    const { error: syncErr } = await supabase.from("field_intake_queue").update({
       synced: true, synced_at: new Date().toISOString(), animal_id: created.id, photos: uploadedPhotoUrls,
+      error: problems.length ? problems.join("; ") : null,
     }).eq("id", queueRowId);
+    if (syncErr) {
+      console.error("[field-intake] queue row not marked synced:", syncErr);
+      problems.push(`the sync record was not saved (${syncErr.message})`);
+    }
 
-    return { animal: created, queueRowId };
+    // 9. Only a clean sync finishes the intake. Otherwise it stays incomplete
+    // (the kennel badge shows it) for staff to check and mark done.
+    if (problems.length === 0) {
+      const { error: doneErr } = await supabase.from("animals")
+        .update({ intake_completed_at: new Date().toISOString() }).eq("id", created.id);
+      if (doneErr) {
+        console.error("[field-intake] intake not marked complete:", doneErr);
+        problems.push(`the intake was not marked complete (${doneErr.message})`);
+      }
+    }
+
+    return { animal: created, queueRowId, problems };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await supabase.from("field_intake_queue").update({ error: message }).eq("id", queueRowId).then(() => {}, () => {});

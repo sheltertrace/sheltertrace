@@ -7,6 +7,7 @@ import { getCurrentUser, getCurrentUserName } from "@/lib/auth";
 import { today, genReceiptId } from "@/lib/utils";
 import DateInput from "@/components/ui/DateInput";
 import { isDeparturePersonComplete } from "@/lib/personValidation";
+import { fixedLabel, fixedState } from "@/lib/animalStatus";
 import PersonRequiredSelector from "@/components/people/PersonRequiredSelector";
 
 function F({ label, children }: { label: string; children: React.ReactNode }) {
@@ -61,12 +62,22 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
   const [rabiesAmt, setRabiesAmt]                         = useState(DEFAULT_FEES.rabiesFee);
   const [includeLicense, setIncludeLicense]               = useState(false);
   const [licenseAmt, setLicenseAmt]                       = useState(DEFAULT_FEES.licenseFee);
-  const [includeSnDeposit, setIncludeSnDeposit]           = useState(!animal.fixed);
+  // Spay/neuter: a recorded true/false decides the deposit and agreement. An
+  // UNKNOWN (NULL) does not default either way: staff must say which applies.
+  const recordedFixed = fixedState(animal.fixed);
+  const [snChoice, setSnChoice] = useState<"altered" | "not_altered" | null>(recordedFixed === "unknown" ? null : recordedFixed);
+  const treatAsFixed = snChoice === "altered";
+  const [includeSnDeposit, setIncludeSnDeposit]           = useState(recordedFixed === "not_altered");
   const [snDepositAmt, setSnDepositAmt]                   = useState(DEFAULT_FEES.spayNeuterDeposit);
   const [otherFeeLabel, setOtherFeeLabel]                 = useState("");
   const [otherFeeAmt, setOtherFeeAmt]                     = useState(0);
   const [paymentMethod, setPaymentMethod]                 = useState("Cash");
-  const [spayNeuterAgreement, setSpayNeuterAgreement]     = useState(!animal.fixed);
+  const [spayNeuterAgreement, setSpayNeuterAgreement]     = useState(recordedFixed === "not_altered");
+  const chooseSn = (c: "altered" | "not_altered") => {
+    setSnChoice(c);
+    setIncludeSnDeposit(c === "not_altered");
+    setSpayNeuterAgreement(c === "not_altered");
+  };
   const [conditions, setConditions]                       = useState("");
 
   const feeItems = useMemo<AdoptionFeeItem[]>(() => {
@@ -84,7 +95,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
   const totalFees = useMemo(() => feeItems.reduce((s, f) => s + f.amount, 0), [feeItems]);
 
   const handleProcess = async () => {
-    if (!selectedAdopter || !isDeparturePersonComplete(selectedAdopter)) return;
+    if (!selectedAdopter || !isDeparturePersonComplete(selectedAdopter) || snChoice === null) return;
     setSaving(true);
 
     // Open print window NOW — must be synchronous inside the click handler
@@ -211,7 +222,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
                 <div><b>Species:</b> {animal.species}</div>
                 <div><b>Breed:</b> {animal.breed}</div>
                 <div><b>Microchip:</b> {animal.microchip || "None"}</div>
-                <div><b>Fixed:</b> {animal.fixed ? "✓ Yes" : "✗ No"}</div>
+                <div><b>Fixed:</b> {fixedLabel(animal.fixed, { altered: "✓ Yes", not_altered: "✗ No", unknown: "? Unknown — not recorded" })}</div>
               </div>
 
               <PersonRequiredSelector people={people} selected={selectedAdopter} onChange={setSelectedAdopter} roleForNew="Adopter" label="Adopter" />
@@ -242,13 +253,27 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
                 {feeRow("Microchip Fee", includeMicrochip, setIncludeMicrochip, microchipAmt, setMicrochipAmt, !!animal.microchip && false)}
                 {feeRow("Rabies Vaccination", includeRabies, setIncludeRabies, rabiesAmt, setRabiesAmt)}
                 {feeRow("License Fee", includeLicense, setIncludeLicense, licenseAmt, setLicenseAmt)}
+                {recordedFixed === "unknown" && (
+                  <fieldset style={{ border: "2px dashed var(--d-warning-edge, #f59e0b)", background: "var(--d-warning-bg, #fffbeb)", color: "var(--d-warning-fg, #854d0e)", borderRadius: 6, padding: "8px 12px", margin: "8px 0", fontSize: 13 }}>
+                    <legend style={{ fontWeight: 800, padding: "0 4px" }}>S/N? Spay/neuter status is not recorded</legend>
+                    <div style={{ marginBottom: 6 }}>Check the medical record, then choose. This decides the deposit and the agreement.</div>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", minHeight: 28 }}>
+                      <input type="radio" name="sn-choice" checked={snChoice === "altered"} onChange={() => chooseSn("altered")} />
+                      Already spayed/neutered — no deposit, no agreement
+                    </label>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", minHeight: 28 }}>
+                      <input type="radio" name="sn-choice" checked={snChoice === "not_altered"} onChange={() => chooseSn("not_altered")} />
+                      Not spayed/neutered — deposit and agreement apply
+                    </label>
+                  </fieldset>
+                )}
                 {feeRow(
-                  "Spay/Neuter Deposit" + (animal.fixed ? " (already fixed — not applicable)" : ""),
+                  "Spay/Neuter Deposit" + (treatAsFixed ? " (already fixed — not applicable)" : ""),
                   includeSnDeposit,
                   setIncludeSnDeposit,
                   snDepositAmt,
                   setSnDepositAmt,
-                  animal.fixed,
+                  treatAsFixed || snChoice === null,
                 )}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0" }}>
                   <input
@@ -285,7 +310,7 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
               </F>
 
               {/* Spay/Neuter Agreement */}
-              {!animal.fixed && (
+              {snChoice === "not_altered" && (
                 <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", padding: "10px 12px", background: "var(--d-warning-bg, #fffbeb)", border: "1px solid var(--d-warning-edge, #fde68a)", borderRadius: 6, marginBottom: 10, fontSize: 13 }}>
                   <input type="checkbox" checked={spayNeuterAgreement} onChange={(e) => setSpayNeuterAgreement(e.target.checked)} style={{ marginTop: 2 }} />
                   <span>Adopter agrees to have the animal spayed/neutered within 30 days of adoption and provide proof to MCAS</span>
@@ -333,9 +358,10 @@ export default function AdoptionFromDetailModal({ animal, people, onSuccess, onC
                 className="btn btn-primary"
                 style={{ background: "var(--d-success-fill, #16a34a)", borderColor: "var(--d-success-edge, #16a34a)" }}
                 onClick={handleProcess}
-                disabled={saving || !isDeparturePersonComplete(selectedAdopter)}
+                disabled={saving || !isDeparturePersonComplete(selectedAdopter) || snChoice === null}
+                title={snChoice === null ? "Choose the spay/neuter status first" : undefined}
               >
-                {saving ? "Processing…" : "✓ Complete Adoption"}
+                {saving ? "Processing…" : snChoice === null ? "Choose spay/neuter status" : "✓ Complete Adoption"}
               </button>
             </>
           )}

@@ -138,7 +138,7 @@ export async function fetchAnimalSummaries(): Promise<AnimalSummary[]> {
 }
 
 /** What the kennel floorplan and its Unassigned list render. */
-export type FloorplanAnimal = Pick<Animal, "id" | "name" | "species" | "breed" | "status" | "kennel" | "rabies_tag" | "shelter_tag" | "bar_code">;
+export type FloorplanAnimal = Pick<Animal, "id" | "name" | "species" | "breed" | "status" | "kennel" | "rabies_tag" | "rabies_expiry" | "fixed" | "intake_completed_at" | "shelter_tag" | "bar_code">;
 
 // In-care animals only. Unkennelled animals are included because the page's
 // Unassigned list is built from them; unkennelled SB- imports never appear
@@ -146,7 +146,7 @@ export type FloorplanAnimal = Pick<Animal, "id" | "name" | "species" | "breed" |
 export async function fetchFloorplanAnimals(): Promise<FloorplanAnimal[]> {
   const { data, error, count } = await supabase
     .from("animals")
-    .select("id, name, species, breed, status, kennel, rabies_tag, shelter_tag, bar_code", { count: "exact" })
+    .select("id, name, species, breed, status, kennel, rabies_tag, rabies_expiry, fixed, intake_completed_at, shelter_tag, bar_code", { count: "exact" })
     .neq("intake_type", "Clinic")
     .in("status", [...IN_SHELTER_STATUSES, ...FOSTER_STATUSES])
     .or("kennel.not.is.null,id.not.like.SB-*")
@@ -195,12 +195,13 @@ export async function fetchKennelCardAnimals(ids: string[]): Promise<Animal[]> {
     .in("id", chunk).order("id").range(from, to));
 }
 
-export type RabiesRecord = Pick<MedicalRecord, "animal_id" | "type" | "description" | "next_due">;
+// status and date matter: intake auto-creates vaccinations as "Scheduled", which were not given.
+export type RabiesRecord = Pick<MedicalRecord, "animal_id" | "type" | "description" | "next_due" | "status" | "date">;
 
 export async function fetchRabiesRecords(animalIds: string[]): Promise<RabiesRecord[]> {
   return fetchByAnimalIds<RabiesRecord>(animalIds, (chunk, from, to) => supabase
     .from("medical_records")
-    .select("animal_id, type, description, next_due", { count: "exact" })
+    .select("animal_id, type, description, next_due, status, date", { count: "exact" })
     .eq("type", "Vaccination").ilike("description", "%rabies%")
     .in("animal_id", chunk).order("id").range(from, to));
 }

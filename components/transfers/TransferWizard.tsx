@@ -8,6 +8,7 @@ import { BEHAVIOR_FLAGS } from "@/lib/constants";
 import DateInput from "@/components/ui/DateInput";
 import { AGENCY_NAME, AGENCY_ADDRESS } from "@/lib/shelterInfo";
 import { buildTestResultsSectionHTML, hasPositiveTest } from "@/lib/testResultsPrint";
+import { fixedLabel } from "@/lib/animalStatus";
 
 interface Props {
   animals: Animal[];
@@ -99,7 +100,7 @@ export function printTransferReceipt(
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:0 16px;margin-top:10px;border-top:1px solid #f1f5f9;padding-top:10px;">
             ${fld("Intake Type", a.intake_type)}
             ${fld("Intake Date", a.intake_date)}
-            ${fld("Spayed / Neutered", a.fixed ? "Yes" : "No")}
+            ${fld("Spayed / Neutered", fixedLabel(a.fixed, { unknown: "UNKNOWN — not recorded" }))}
             ${fld("Microchip #", a.microchip || "—")}
             ${fld("Microchip Brand", a.microchip_brand || "—")}
             ${fld("Rabies Tag", a.rabies_tag || "—")}
@@ -196,7 +197,7 @@ body{background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:11px;}
             <td style="padding:4px 8px;border:1px solid #e2e8f0;font-size:10px;">${a.breed}</td>
             <td style="padding:4px 8px;border:1px solid #e2e8f0;font-size:10px;">${a.sex}</td>
             <td style="padding:4px 8px;border:1px solid #e2e8f0;font-size:10px;">${a.microchip || "—"}</td>
-            <td style="padding:4px 8px;border:1px solid #e2e8f0;font-size:10px;">${a.fixed ? "Yes" : "No"}</td>
+            <td style="padding:4px 8px;border:1px solid #e2e8f0;font-size:10px;">${fixedLabel(a.fixed)}</td>
           </tr>`).join("")}
       </tbody>
     </table>

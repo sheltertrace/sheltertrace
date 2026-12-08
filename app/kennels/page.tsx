@@ -13,6 +13,9 @@ import { getCurrentUserId, getCurrentUserName } from "@/lib/auth";
 import { errorMessage, genId, displayAge, isImported, IN_SHELTER_STATUSES, FOSTER_STATUSES } from "@/lib/utils";
 import { buildKennelCardMedicalHTML } from "@/lib/kennelCardMedical";
 import { buildTestResultsSectionHTML, buildTestResultsBadgesHTML } from "@/lib/testResultsPrint";
+import { fixedLabel, fixedState, intakeIncomplete, rabiesState, worstFixed, worstRabies, type RabiesState } from "@/lib/animalStatus";
+import { shelterDate } from "@/lib/volunteerHours";
+import { FixedTag, IntakeTag, RabiesTag } from "@/components/kennels/StatusTags";
 
 // All statuses that should appear on the floorplan (in shelter + fostered).
 // Whitelist approach: unknown outcome statuses from imports are automatically excluded.
@@ -97,7 +100,7 @@ function buildKennelCardHTML(animal: Animal, kennel: string, medRecords: Medical
           ${fld("Primary Color", animal.color || "")}
           ${fld("Secondary Color", animal.secondary_color || "")}
           ${fld("Coat Type", animal.coat_type || "")}
-          ${fld("Fixed / Altered", animal.fixed ? "Yes" : "No")}
+          ${fld("Fixed / Altered", fixedLabel(animal.fixed, { unknown: "UNKNOWN — check medical record" }))}
           ${fld("Intake Date", animal.intake_date || "")}
           ${fld("Intake Type", animal.intake_type || "")}
           <div style="grid-column:1/-1;text-align:center;padding:14px 0 10px;border-top:2px solid #0f2942;margin-top:6px;">
@@ -192,45 +195,19 @@ function occupancyBg(count: number): string {
   return `var(${["--d-success-bg", "--d-room-1", "--d-room-2", "--d-room-3"][Math.min(count, 3)]}, ${c})`;
 }
 
-function getRabiesStatus(animal: FloorplanAnimal, medRecords: RabiesRecord[]): "current" | "expired" | "none" {
-  const today = new Date().toISOString().split("T")[0];
-  if (animal.rabies_tag) return "current";
-  const rabiesRec = medRecords
-    .filter((m) => m.animal_id === animal.id && m.type === "Vaccination" && /rabies/i.test(m.description))
-    .sort((a, b) => (a.next_due || "") > (b.next_due || "") ? -1 : 1)[0];
-  if (!rabiesRec) return "none";
-  if (rabiesRec.next_due && rabiesRec.next_due >= today) return "current";
-  if (!rabiesRec.next_due) return "current";
-  return "expired";
+// Rabies by the shelter's calendar: lib/animalStatus decides (expiry checked, Scheduled is not given).
+function getRabiesStatus(animal: FloorplanAnimal, medRecords: RabiesRecord[]): RabiesState {
+  return rabiesState(animal, medRecords.filter((m) => m.animal_id === animal.id), shelterDate(new Date()));
 }
 
-function RabiesBadge({ status, size = "cell" }: { status: "current" | "expired" | "none"; size?: "cell" | "inline" }) {
-  if (status === "none") return null;
-  const isCurrent = status === "current";
-  if (size === "cell") {
-    return (
-      <div style={{
-        position: "absolute", bottom: 1, right: 1,
-        background: isCurrent ? "var(--d-success-fill, #15803d)" : "var(--d-danger-fill, #dc2626)",
-        color: "#fff", borderRadius: 2,
-        fontSize: 5, fontWeight: 800, padding: "0px 2px", lineHeight: "9px",
-        letterSpacing: "0.2px",
-      }}>
-        {isCurrent ? "R✓" : "R✗"}
-      </div>
-    );
-  }
+/** The three tags beside an animal's name (kennel panel, Unassigned list). */
+function AnimalTags({ a, medRecords }: { a: FloorplanAnimal; medRecords: RabiesRecord[] }) {
   return (
-    <span style={{
-      display: "inline-block",
-      background: isCurrent ? "var(--d-success-bg, #dcfce7)" : "var(--d-danger-bg, #fee2e2)",
-      color: isCurrent ? "var(--d-success-fg, #15803d)" : "var(--d-danger-fg, #dc2626)",
-      border: `1px solid ${isCurrent ? "var(--d-success-edge, #86efac)" : "var(--d-danger-edge, #fca5a5)"}`,
-      borderRadius: 4, fontSize: 10, fontWeight: 700,
-      padding: "1px 5px", marginLeft: 4,
-    }}>
-      {isCurrent ? "R✓ Current" : "R✗ Expired"}
-    </span>
+    <>
+      <RabiesTag state={getRabiesStatus(a, medRecords)} size="inline" />
+      <FixedTag state={fixedState(a.fixed)} size="inline" />
+      <IntakeTag incomplete={intakeIncomplete(a)} size="inline" />
+    </>
   );
 }
 
@@ -677,6 +654,13 @@ export default function KennelPage() {
               </div>
             ))}
           </div>
+          <div style={{ display: "flex", gap: 4, marginBottom: 10, fontSize: 11, flexWrap: "wrap", alignItems: "center", color: "var(--text-secondary)" }}>
+            <span style={{ fontWeight: 700 }}>Tags:</span>
+            {(["current", "expired", "unknown", "none"] as const).map((s) => <RabiesTag key={s} state={s} size="inline" />)}
+            {(["altered", "not_altered", "unknown"] as const).map((s) => <FixedTag key={s} state={s} size="inline" />)}
+            <IntakeTag incomplete size="inline" />
+            <span style={{ marginLeft: 4 }}>Kennel corners: intake top-left, S/N bottom-left, rabies bottom-right (a shared kennel shows the most urgent).</span>
+          </div>
 
           {/* Floorplan */}
           {loading ? (
@@ -701,8 +685,10 @@ export default function KennelPage() {
                           {room.labels.map((label) => {
                             const occupants = labelMap[label] || [];
                             const isSelected = selectedKennel === label;
-                            const rabiesStatuses = occupants.map((a) => getRabiesStatus(a, medRecordsAll));
-                            const cellRabies = rabiesStatuses.includes("expired") ? "expired" : rabiesStatuses.includes("current") ? "current" : "none";
+                            // A shared kennel shows its most urgent state for each tag.
+                            const cellRabies = worstRabies(occupants.map((a) => getRabiesStatus(a, medRecordsAll)));
+                            const cellFixed = worstFixed(occupants.map((a) => fixedState(a.fixed)));
+                            const cellIntake = occupants.some(intakeIncomplete);
                             return (
                               <div
                                 key={label}
@@ -727,7 +713,9 @@ export default function KennelPage() {
                                     {occupants[0].name}{occupants.length > 1 ? ` +${occupants.length - 1}` : ""}
                                   </div>
                                 )}
-                                {occupants.length > 0 && <RabiesBadge status={cellRabies} size="cell" />}
+                                {cellRabies && <RabiesTag state={cellRabies} size="cell" />}
+                                {cellFixed && <FixedTag state={cellFixed} size="cell" />}
+                                <IntakeTag incomplete={cellIntake} size="cell" />
                               </div>
                             );
                           })}
@@ -753,7 +741,6 @@ export default function KennelPage() {
               {selectedAnimals.length === 0 ? "Empty" : `${selectedAnimals.length} animal${selectedAnimals.length !== 1 ? "s" : ""}`}
             </div>
             {selectedAnimals.map((a) => {
-              const rStatus = getRabiesStatus(a, medRecordsAll);
               const confirming = confirmRemoveId === a.id;
               return (
                 <div key={a.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
@@ -763,7 +750,7 @@ export default function KennelPage() {
                         <span style={{ fontWeight: 700, fontSize: 14, cursor: "pointer", color: "var(--teal)" }} onClick={() => router.push(`/animals/${a.id}`)}>
                           {a.name}
                         </span>
-                        <RabiesBadge status={rStatus} size="inline" />
+                        <AnimalTags a={a} medRecords={medRecordsAll} />
                       </div>
                       <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{a.species} · {a.breed}</div>
                       <span className="badge" style={{ background: bgColor(`${STATUS_COLORS[a.status]}20`), color: fgColor(STATUS_COLORS[a.status]), marginTop: 3 }}>{a.status}</span>
@@ -825,7 +812,6 @@ export default function KennelPage() {
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
             {unassigned.map((a) => {
-              const rStatus = getRabiesStatus(a, medRecordsAll);
               return (
                 <div key={a.id} style={{ padding: "10px 14px", borderBottom: "1px solid var(--border-light)", borderRight: "1px solid var(--border-light)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <div style={{ minWidth: 0 }}>
@@ -836,7 +822,7 @@ export default function KennelPage() {
                       >
                         {a.name}
                       </span>
-                      <RabiesBadge status={rStatus} size="inline" />
+                      <AnimalTags a={a} medRecords={medRecordsAll} />
                     </div>
                     <div style={{ fontSize: 11, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {a.species} · {a.breed}

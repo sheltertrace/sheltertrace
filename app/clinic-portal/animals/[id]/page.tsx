@@ -16,6 +16,7 @@ import { displayAge, today } from "@/lib/utils";
 import { getCurrentUserName } from "@/lib/auth";
 import DateInput from "@/components/ui/DateInput";
 import MedicationSearch from "@/components/ui/MedicationSearch";
+import { fixedLabel } from "@/lib/animalStatus";
 
 const RECORD_TYPES = ["Rabies Vaccine","DHPP Vaccine","Bordetella Vaccine","Feline FVRCP Vaccine","FeLV Vaccine","Heartworm Test","FIV/FeLV Combo Test","Parvo Test","Medication","Other Vaccine","Other Test","Other Treatment"];
 const TEST_TYPES = new Set(["Heartworm Test","FIV/FeLV Combo Test","Parvo Test","Other Test"]);
@@ -179,7 +180,7 @@ export default function ClinicAnimalDetailPage() {
               ["Color", animal.color], ["Sex", animal.sex], ["Age", displayAge(animal.age)],
               ["Weight", ("weight" in animal ? animal.weight : (animal as ClinicAnimal).weight) || "—"],
               ["Microchip", animal.microchip], ["Status", animal.status],
-              ["Sterilized", "fixed" in animal ? (animal.fixed ? "Yes" : "No") : "—"],
+              ["Sterilized", "fixed" in animal ? fixedLabel(animal.fixed) : "—"],
             ].map(([label, value]) => (
               <div key={String(label)} style={{ marginBottom: 8 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 2 }}>{label}</div>

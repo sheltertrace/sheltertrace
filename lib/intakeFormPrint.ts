@@ -1,5 +1,6 @@
 import type { Animal, Person, EuthanasiaLog } from "./types";
 import { AGENCY_NAME, AGENCY_ADDRESS, AGENCY_PHONE, STATEMENT_OF_SURRENDER_TEXT } from "./shelterInfo";
+import { fixedState } from "./animalStatus";
 
 const INTAKE_METHOD_OPTIONS = ["Office Intake", "Field Intake", "Cage Trap", "Owner Surrender"];
 const TAIL_OPTIONS = ["Long", "Short", "Bush", "Docked", "Curly"];
@@ -164,8 +165,10 @@ export function buildIntakeFormHTML(animal: Partial<Animal> | null, opts: Intake
   <div style="margin-bottom:6px;">
     ${box(a.sex === "Male", "Male")}
     ${box(a.sex === "Female", "Female")}
-    ${box(a.sex === "Female" && !!a.fixed, "Spayed")}
-    ${box(a.sex === "Male" && !!a.fixed, "Neutered")}
+    ${box(a.sex === "Female" && fixedState(a.fixed) === "altered", "Spayed")}
+    ${box(a.sex === "Male" && fixedState(a.fixed) === "altered", "Neutered")}
+    ${box(fixedState(a.fixed) === "not_altered", "Intact")}
+    ${box(fixedState(a.fixed) === "unknown", "Alteration unknown")}
   </div>
   ${line("Distinguishing Features", a.distinguishing_features, 400)}
 

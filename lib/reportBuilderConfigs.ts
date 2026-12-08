@@ -16,6 +16,7 @@ import {
 } from "@/lib/data";
 import type { ReportConfig, ReportRow } from "@/lib/reportTypes";
 import type { FosterPlacement } from "@/lib/types";
+import { fixedLabel } from "@/lib/animalStatus";
 
 void fetchFosterPlacementsByAnimal;
 
@@ -128,7 +129,7 @@ export const REPORT_CONFIGS: ReportConfig[] = [
       { key: "species", label: "Species", type: "select", options: ["Dog", "Cat", "Other"] },
       { key: "intake_type", label: "Intake Type", type: "select", options: ["Stray", "Owner Surrender", "ACO Impound", "Transfer In", "Born in Shelter", "Return", "Confiscation"] },
       { key: "status", label: "Status", type: "select", options: ["Available", "Adopted", "Foster", "Medical Hold", "Quarantine", "Pending", "Euthanized", "Died in Care", "Transferred", "Redeemed"] },
-      { key: "fixed", label: "Fixed", type: "select", options: ["Yes", "No"] },
+      { key: "fixed", label: "Fixed", type: "select", options: ["Yes", "No", "Unknown"] },
     ],
     fields: [
       { key: "animal_id", label: "Animal ID" },
@@ -144,7 +145,7 @@ export const REPORT_CONFIGS: ReportConfig[] = [
       { key: "status", label: "Status" },
       { key: "kennel", label: "Kennel" },
       { key: "microchip", label: "Microchip" },
-      { key: "fixed", label: "Fixed", format: (val) => (val ? "Yes" : "No") },
+      { key: "fixed", label: "Fixed" }, // already "Yes" / "No" / "Unknown"
       { key: "days_in_shelter", label: "Days in Shelter" },
       { key: "circumstance", label: "Circumstance" },
       { key: "intake_condition", label: "Intake Condition" },
@@ -164,8 +165,7 @@ export const REPORT_CONFIGS: ReportConfig[] = [
             if (!match(a.status, filters.status)) return false;
           }
           if (filters.fixed && filters.fixed !== "All") {
-            const fixedVal = a.fixed ? "Yes" : "No";
-            if (fixedVal !== filters.fixed) return false;
+            if (fixedLabel(a.fixed) !== filters.fixed) return false;
           }
           return true;
         })
@@ -183,7 +183,7 @@ export const REPORT_CONFIGS: ReportConfig[] = [
           status: a.status,
           kennel: a.kennel ?? "—",
           microchip: a.microchip ?? "—",
-          fixed: a.fixed ? 1 : 0,
+          fixed: fixedLabel(a.fixed),
           days_in_shelter: days(a.intake_date),
           circumstance: a.circumstance ?? "—",
           intake_condition: a.intake_condition ?? "—",

@@ -3,6 +3,7 @@ import { AGENCY_NAME, AGENCY_ADDRESS, AGENCY_PHONE, AGENCY_SEAL_LOGO, TERMS_OF_A
 import { buildTestResultsTableHTML } from "./testResultsPrint";
 import { logAdoptionReceiptReprint } from "./data";
 import { getCurrentUserName } from "./auth";
+import { fixedLabel, type FixedValue } from "./animalStatus";
 
 export interface ReprintInfo {
   reprintedBy: string;
@@ -94,7 +95,11 @@ function buildAdoptionReceiptBodyHTML(receipt: DepartureReceipt, medRecords?: Me
   const sex        = (a.sex       as string) || "";
   const age        = (a.age       as string) || "";
   const microchip  = (a.microchip as string) || "";
-  const fixed      = a.fixed ? "Yes — Already Spayed/Neutered" : "No — Spay/Neuter Agreement Required";
+  const fixed      = fixedLabel(a.fixed as FixedValue, {
+    altered: "Yes — Already Spayed/Neutered",
+    not_altered: "No — Spay/Neuter Agreement Required",
+    unknown: "Unknown — not recorded; confirm with the shelter",
+  });
   const rabiesTag  = (a.rabies_tag as string) || "";
 
   const adopterName    = receipt.person_name || "";
@@ -356,7 +361,7 @@ export function printDepartureReceipt(receipt: DepartureReceipt, medRecords?: Me
   const microchip  = (a.microchip as string) || "";
   const intakeDate = (a.intake_date as string) || "";
   const intakeType = (a.intake_type as string) || "";
-  const fixed      = a.fixed ? "Yes" : "No";
+  const fixed      = fixedLabel(a.fixed as FixedValue);
   const kennel     = (a.kennel as string) || "";
   const rabiesTag  = (a.rabies_tag as string) || "";
 

@@ -9,6 +9,7 @@ import SignaturePad from "@/components/ui/SignaturePad";
 import LinkToSection, { type LinkIds } from "@/components/forms/LinkToSection";
 import DateInput from "@/components/ui/DateInput";
 import { AGENCY_NAME, AGENCY_SHORT, AGENCY_ADDRESS, AGENCY_PHONE, AGENCY_PHONE_DOTS, COUNTY_NAME } from "@/lib/shelterInfo";
+import { fixedLabel } from "@/lib/animalStatus";
 
 const MCAS_BLUE = "#1a3a6b";
 
@@ -195,7 +196,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
   const [color, setColor] = useState(prefill?.animal_color || "");
   const [sex, setSex] = useState(prefill?.animal_sex || "");
   const [animalAge, setAnimalAge] = useState(prefill?.animal_age || "");
-  const [fixed, setFixed] = useState(prefill?.animal_fixed !== undefined ? (prefill.animal_fixed ? "Yes" : "No") : "");
+  const [fixed, setFixed] = useState(prefill && "animal_fixed" in prefill ? fixedLabel(prefill.animal_fixed) : "");
 
   // Page 1 fields — Adopter
   const [adopterFirst, setAdopterFirst] = useState(prefill?.person_first || "");
@@ -272,7 +273,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
           setAnimalName(a.name); setAnimalId(a.id);
           setSpecies(a.species || ""); setBreed(a.breed || "");
           setColor(a.color || ""); setSex(a.sex || "");
-          setAnimalAge(a.age || ""); setFixed(a.fixed ? "Yes" : "No");
+          setAnimalAge(a.age || ""); setFixed(fixedLabel(a.fixed));
         }
       }
     });
@@ -298,7 +299,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
     setColor(a.color || "");
     setSex(a.sex || "");
     setAnimalAge(a.age || "");
-    setFixed(a.fixed ? "Yes" : "No");
+    setFixed(fixedLabel(a.fixed));
   };
 
   // Adopter search
@@ -430,7 +431,7 @@ export default function AdoptionApplicationForm({ onSave, onClose, prefill }: Pr
           <div>
             <label style={labelStyle}>Fixed</label>
             <select style={fieldStyle} value={fixed} onChange={(e) => setFixed(e.target.value)}>
-              <option value="">—</option><option>Yes</option><option>No</option>
+              <option value="">—</option><option>Yes</option><option>No</option><option>Unknown</option>
             </select>
           </div>
         </div>

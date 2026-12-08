@@ -15,6 +15,7 @@ import StaffSelect from "@/components/ui/StaffSelect";
 import { useKennels } from "@/app/providers";
 import { errorMessage, dobToAgeEstimate, displayAge, formatDate, today, nowTime, genId, isImported, isInCareStatus } from "@/lib/utils";
 import { AGENCY_NAME } from "@/lib/shelterInfo";
+import { FIXED_CHOICES, fixedFromChoice, fixedLabel, fixedToChoice, intakeIncomplete } from "@/lib/animalStatus";
 import AgeInput from "@/components/ui/AgeInput";
 import {
   updateAnimal, addAnimalNote, addAnimalNoteOrKeep, fetchAnimalNotes, createMedical, updateMedical,
@@ -768,7 +769,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             ${fld("Sex", animal.sex || "")}${fld("Age", age)}
             ${fld("Weight", animal.weight || "")}${fld("Size", animal.size || "")}
             ${fld("Primary Color", animal.color || "")}${fld("Secondary Color", animal.secondary_color || "")}
-            ${fld("Coat Type", animal.coat_type || "")}${fld("Fixed", animal.fixed ? "Yes" : "No")}
+            ${fld("Coat Type", animal.coat_type || "")}${fld("Fixed", fixedLabel(animal.fixed, { unknown: "UNKNOWN — check medical record" }))}
             ${fld("Intake Date", animal.intake_date || "")}${fld("Intake Type", animal.intake_type || "")}
             ${animal.markings ? `<div style="grid-column:1/-1;margin-bottom:7px;"><div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;">Markings</div><div style="font-size:11px;color:#0f172a;margin-top:2px;font-style:italic;">${animal.markings}</div></div>` : ""}
             ${activeFlags.length > 0 ? `<div style="grid-column:1/-1;"><div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Behavior Flags</div><div style="display:flex;flex-wrap:wrap;gap:4px;">${activeFlags.map((f) => `<span style="padding:3px 8px;border-radius:12px;font-size:10px;font-weight:700;background:${f.color}18;color:${f.color};border:1px solid ${f.color}50;">${f.icon} ${f.label}</span>`).join("")}</div></div>` : ""}
@@ -952,7 +953,7 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
             ["Intake Date", formatDate(animal.intake_date)],
             ["Intake Type", animal.intake_type || "—"],
             ["Weight", animal.weight || "—"],
-            ["Fixed", animal.fixed ? "Yes" : "No"],
+            ["Fixed", fixedLabel(animal.fixed, { unknown: "Unknown" })],
             ["Microchip", animal.microchip || "None"],
           ].map(([l, v]) => (
             <div key={l} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid var(--border-light)", fontSize: 12 }}>
@@ -960,6 +961,17 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
               <span style={{ fontWeight: 600 }}>{v}</span>
             </div>
           ))}
+
+          {/* Imported records, and anything not finished through an intake wizard, have no completed intake. */}
+          {intakeIncomplete(animal) && (
+            <div role="status" style={{ marginTop: 10, padding: "8px 10px", border: "1.5px dashed var(--d-warning-edge, #f59e0b)", background: "var(--d-warning-bg, #fffbeb)", color: "var(--d-warning-fg, #854d0e)", borderRadius: 6, fontSize: 12 }}>
+              <div style={{ fontWeight: 800 }}>IN! Intake not marked complete</div>
+              <div style={{ margin: "2px 0 6px" }}>Check the intake details, then mark it complete. Your name is recorded on the change.</div>
+              <button className="btn btn-secondary btn-sm" disabled={saving} onClick={() => save({ intake_completed_at: new Date().toISOString() })}>
+                {saving ? "Saving…" : "✓ Mark intake complete"}
+              </button>
+            </div>
+          )}
 
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             <select
@@ -1043,8 +1055,9 @@ export default function AnimalDetail({ animal: initialAnimal, medical, people, d
                 </select>
               </F>
               <F label="Fixed">
-                <select className="form-select" value={animal.fixed ? "Yes" : "No"} onChange={(e) => save({ fixed: e.target.value === "Yes" })}>
-                  {["Yes", "No"].map((o) => <option key={o}>{o}</option>)}
+                {/* Three states. "Unknown" saves NULL, never false: false means a recorded "not altered". */}
+                <select className="form-select" value={fixedToChoice(animal.fixed)} onChange={(e) => save({ fixed: fixedFromChoice(e.target.value) })}>
+                  {FIXED_CHOICES.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </F>
               <F label="Primary Color">

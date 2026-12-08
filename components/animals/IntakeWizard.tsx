@@ -20,6 +20,7 @@ import type { AamvaData } from "@/lib/parseAamva";
 import DateInput from "@/components/ui/DateInput";
 import SignaturePad from "@/components/ui/SignaturePad";
 import { linkAnimalToPerson, addAnimalNoteOrKeep } from "@/lib/data";
+import { FIXED_CHOICES, fixedFromChoice } from "@/lib/animalStatus";
 
 interface Props {
   onComplete: (animal: Partial<Animal>) => Promise<Animal>;
@@ -200,7 +201,9 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
         species, breed: breed || "Unknown", color: color || "Unknown", secondary_color: secondaryColor,
         sex, age: ageEstimate || undefined, dob: dob || undefined, weight, size: size || undefined,
         coat_type: coatType || undefined, ear_type: earType || undefined, eye_color: eyeColor || undefined,
-        markings, fixed: fixed === "Yes",
+        markings, fixed: fixedFromChoice(fixed), // "Unknown" saves NULL, never false
+        // This click is the end of the staff intake: the animal row is inserted only here.
+        intake_completed_at: new Date().toISOString(),
         status: isCrueltyCase ? "Medical Hold" : "Available",
         intake_type: intakeType, intake_date: intakeDate, circumstance,
         kennel: kennel === "Unassigned" ? undefined : kennel,
@@ -412,7 +415,7 @@ export default function IntakeWizard({ onComplete, onCancel, people, onAddPerson
               </F>
               <F label="Fixed (Spayed/Neutered)">
                 <select className="form-select" value={fixed} onChange={(e) => setFixed(e.target.value)}>
-                  {["Unknown", "Yes", "No"].map((o) => <option key={o}>{o}</option>)}
+                  {FIXED_CHOICES.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </F>
             </div>

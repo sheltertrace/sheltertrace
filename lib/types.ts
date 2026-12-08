@@ -13,9 +13,12 @@ export interface Animal {
   coat_type?: string;
   ear_type?: string;
   eye_color?: string;
-  fixed: boolean;
+  /** true altered · false not altered · null UNKNOWN. Read it only through lib/animalStatus (never by truthiness). */
+  fixed: boolean | null;
   status: string;
   intake_type: string;
+  /** When staff finished this animal's intake. NULL: not finished (see lib/animalStatus intakeIncomplete). */
+  intake_completed_at?: string | null;
   intake_date: string;
   circumstance?: string;
   kennel?: string;
@@ -621,7 +624,7 @@ export interface FormPreFill {
   animal_color?: string;
   animal_sex?: string;
   animal_age?: string;
-  animal_fixed?: boolean;
+  animal_fixed?: boolean | null;
   person_id?: string;
   person_first?: string;
   person_last?: string;
