@@ -16,6 +16,7 @@ import { buildTestResultsSectionHTML, buildTestResultsBadgesHTML } from "@/lib/t
 import { fixedLabel, fixedState, intakeIncomplete, rabiesState, worstFixed, worstRabies, type RabiesState } from "@/lib/animalStatus";
 import { shelterDate } from "@/lib/volunteerHours";
 import { FixedTag, IntakeTag, RabiesTag } from "@/components/kennels/StatusTags";
+import { floorplanScale } from "@/lib/floorplanScale";
 
 // All statuses that should appear on the floorplan (in shelter + fostered).
 // Whitelist approach: unknown outcome statuses from imports are automatically excluded.
@@ -592,6 +593,34 @@ export default function KennelPage() {
 
   const canvasW = useMemo(() => Math.max(...safeConfig.map((r) => r.x + r.w), 760), [safeConfig]);
   const canvasH = useMemo(() => Math.max(...safeConfig.map((r) => r.y + r.h), 560), [safeConfig]);
+  const planW = canvasW + 20;
+  const planH = canvasH + 20;
+
+  // Scale the floorplan, as one picture, to the space it has: the width of its
+  // column and the height from its top edge to the bottom of the viewport.
+  // Rooms keep their layout pixels; only the rendering is scaled. See floorplanScale.
+  const fitRef = useRef<HTMLDivElement>(null);
+  const [planScale, setPlanScale] = useState(1);
+  useEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const scroller = el.closest(".main-content") as HTMLElement | null;
+    const measure = () => {
+      let availH = 0;
+      if (scroller) {
+        const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+        const padBottom = parseFloat(getComputedStyle(el.closest(".page-content") || el).paddingBottom) || 0;
+        availH = scroller.clientHeight - top - padBottom;
+      }
+      setPlanScale(floorplanScale(el.clientWidth, availH, planW, planH));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (scroller) ro.observe(scroller);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [planW, planH, loading, actionError]);
 
   const selectedAnimals = selectedKennel ? (labelMap[selectedKennel] || []) : [];
 
@@ -623,7 +652,7 @@ export default function KennelPage() {
           <button className="btn btn-primary btn-sm" onClick={load}>Retry</button>
         </div>
       ) : (<>
-      <div style={{ display: "grid", gridTemplateColumns: selectedKennel ? "1fr 280px" : "1fr", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: selectedKennel ? "minmax(0, 1fr) 280px" : "minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <div>
           {/* Stats */}
           <div className="grid-4" style={{ marginBottom: 14 }}>
@@ -666,8 +695,10 @@ export default function KennelPage() {
           {loading ? (
             <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 40 }}>Loading shelter map…</div>
           ) : (
-            <div style={{ overflowX: "auto" }}>
-              <div style={{ position: "relative", width: canvasW + 20, height: canvasH + 20, background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8 }}>
+            <div ref={fitRef} style={{ overflowX: "auto", width: "100%" }}>
+              {/* Takes the scaled size in the layout; the transform below does not. */}
+              <div style={{ width: planW * planScale, height: planH * planScale }}>
+              <div style={{ position: "relative", width: planW, height: planH, transform: `scale(${planScale})`, transformOrigin: "0 0", background: "var(--d-surface-alt, #f8fafc)", border: "1px solid var(--border)", borderRadius: 8 }}>
                 {safeConfig.map((room) => {
                   if (room.type === "label") {
                     return (
@@ -725,6 +756,7 @@ export default function KennelPage() {
                   }
                   return null;
                 })}
+              </div>
               </div>
             </div>
           )}
