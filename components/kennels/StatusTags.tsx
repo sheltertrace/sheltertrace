@@ -1,11 +1,12 @@
 // Status tags for the Virtual Shelter: rabies, spay/neuter, intake.
-// Same two sizes as the original rabies badge: "cell" is the tiny corner tag on
-// a floorplan kennel, "inline" is the pill beside a name.
+// Two sizes: "cell" is the tag inside a floorplan kennel (sized by the cell),
+// "inline" is the pill beside a name.
 //
 // No state depends on colour alone: every state has its own symbol (✓ ✗ ? – !)
 // and the uncertain ones have their own border (dashed: unknown, dotted: no
 // record), so they read for a colourblind officer and in black and white.
 import type { CSSProperties } from "react";
+import { BADGE_EM, BADGE_LINE, BADGE_PAD_EM } from "@/lib/floorplanCells";
 import {
   FIXED_BADGE, INTAKE_BADGE, RABIES_BADGE,
   type FixedState, type RabiesState,
@@ -39,20 +40,20 @@ const FIXED_TITLE: Record<FixedState, string> = {
 };
 
 type Size = "cell" | "inline";
-type Corner = "bottom-right" | "bottom-left" | "top-left";
 
-function Tag({ look, text, title, size, corner }: { look: Look; text: string; title: string; size: Size; corner: Corner }) {
+function Tag({ look, text, title, size }: { look: Look; text: string; title: string; size: Size }) {
   if (size === "cell") {
-    const [v, h] = corner.split("-") as ["top" | "bottom", "left" | "right"];
+    // Sized in em of the kennel cell, which lib/floorplanCells sizes to fit.
+    // In the flow, not in a corner, so it can never sit on the label or name.
     return (
-      <div title={title} aria-label={title} style={{
-        position: "absolute", [v]: 1, [h]: 1,
+      <span title={title} aria-label={title} style={{
+        display: "inline-block", flex: "none",
         ...LOOK[look], borderRadius: 2,
-        fontSize: 5, fontWeight: 800, padding: "0px 2px", lineHeight: "8px",
-        letterSpacing: "0.2px", whiteSpace: "nowrap",
+        fontSize: `${BADGE_EM}em`, fontWeight: 800, padding: `0 ${BADGE_PAD_EM}em`, lineHeight: BADGE_LINE,
+        whiteSpace: "nowrap",
       }}>
         {text}
-      </div>
+      </span>
     );
   }
   return (
@@ -67,15 +68,15 @@ function Tag({ look, text, title, size, corner }: { look: Look; text: string; ti
 }
 
 export function RabiesTag({ state, size }: { state: RabiesState; size: Size }) {
-  return <Tag look={RABIES_LOOK[state]} text={RABIES_BADGE[state][size === "cell" ? "short" : "long"]} title={RABIES_TITLE[state]} size={size} corner="bottom-right" />;
+  return <Tag look={RABIES_LOOK[state]} text={RABIES_BADGE[state][size === "cell" ? "short" : "long"]} title={RABIES_TITLE[state]} size={size} />;
 }
 
 export function FixedTag({ state, size }: { state: FixedState; size: Size }) {
-  return <Tag look={FIXED_LOOK[state]} text={FIXED_BADGE[state][size === "cell" ? "short" : "long"]} title={FIXED_TITLE[state]} size={size} corner="bottom-left" />;
+  return <Tag look={FIXED_LOOK[state]} text={FIXED_BADGE[state][size === "cell" ? "short" : "long"]} title={FIXED_TITLE[state]} size={size} />;
 }
 
 /** Shown only for an incomplete intake: staff see exceptions, not a wall of green. */
 export function IntakeTag({ incomplete, size }: { incomplete: boolean; size: Size }) {
   if (!incomplete) return null;
-  return <Tag look="intake" text={INTAKE_BADGE[size === "cell" ? "short" : "long"]} title="Intake not marked complete. Open the animal to check and mark it." size={size} corner="top-left" />;
+  return <Tag look="intake" text={INTAKE_BADGE[size === "cell" ? "short" : "long"]} title="Intake not marked complete. Open the animal to check and mark it." size={size} />;
 }

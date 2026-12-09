@@ -17,6 +17,7 @@ import { fixedLabel, fixedState, intakeIncomplete, rabiesState, worstFixed, wors
 import { shelterDate } from "@/lib/volunteerHours";
 import { FixedTag, IntakeTag, RabiesTag } from "@/components/kennels/StatusTags";
 import { floorplanScale } from "@/lib/floorplanScale";
+import { cellFit, CELL_BORDER, CELL_PAD_X, CELL_PAD_Y, GAP_EM, GRID_GAP, LABEL_LINE, NAME_EM, NAME_LINE, ROOM_BORDER, ROOM_PAD, TITLE_LINE, TITLE_MARGIN } from "@/lib/floorplanCells";
 
 // All statuses that should appear on the floorplan (in shelter + fostered).
 // Whitelist approach: unknown outcome statuses from imports are automatically excluded.
@@ -688,7 +689,7 @@ export default function KennelPage() {
             {(["current", "expired", "unknown", "none"] as const).map((s) => <RabiesTag key={s} state={s} size="inline" />)}
             {(["altered", "not_altered", "unknown"] as const).map((s) => <FixedTag key={s} state={s} size="inline" />)}
             <IntakeTag incomplete size="inline" />
-            <span style={{ marginLeft: 4 }}>Kennel corners: intake top-left, S/N bottom-left, rabies bottom-right (a shared kennel shows the most urgent).</span>
+            <span style={{ marginLeft: 4 }}>In each kennel: S/N on the left, rabies on the right, intake beside the name or kennel (a shared kennel shows the most urgent). Hover a kennel for full names.</span>
           </div>
 
           {/* Floorplan */}
@@ -708,11 +709,12 @@ export default function KennelPage() {
                     );
                   }
                   if (room.type === "kennels" && room.labels) {
-                    const numCols = room.layout === "grid-2" ? 2 : 1;
+                    // Type size and arrangement fitted to this room's cell size (lib/floorplanCells).
+                    const fit = cellFit({ name: room.name, w: room.w, h: room.h, labels: room.labels, layout: room.layout });
                     return (
-                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: "var(--d-surface-alt, #f0f4f8)", border: "1.5px solid var(--d-border, #94a3b8)", borderRadius: 5, padding: 3, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                        <div style={{ fontSize: 8, fontWeight: 800, color: "var(--d-text-secondary, #4b5563)", textAlign: "center", marginBottom: 2, letterSpacing: "0.3px" }}>{room.name}</div>
-                        <div style={{ display: "grid", gridTemplateColumns: `repeat(${numCols}, 1fr)`, gap: 2, flex: 1 }}>
+                      <div key={room.id} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, background: "var(--d-surface-alt, #f0f4f8)", border: `${ROOM_BORDER}px solid var(--d-border, #94a3b8)`, borderRadius: 5, padding: ROOM_PAD, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                        <div title={room.name} style={{ fontSize: fit.titlePx, lineHeight: TITLE_LINE, fontWeight: 800, color: "var(--d-text-secondary, #4b5563)", textAlign: "center", marginBottom: TITLE_MARGIN, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: "none" }}>{room.name}</div>
+                        <div style={{ display: "grid", gridTemplateColumns: `repeat(${fit.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${fit.rows}, minmax(0, 1fr))`, gap: GRID_GAP, flex: 1, minHeight: 0 }}>
                           {room.labels.map((label) => {
                             const occupants = labelMap[label] || [];
                             const isSelected = selectedKennel === label;
@@ -720,33 +722,52 @@ export default function KennelPage() {
                             const cellRabies = worstRabies(occupants.map((a) => getRabiesStatus(a, medRecordsAll)));
                             const cellFixed = worstFixed(occupants.map((a) => fixedState(a.fixed)));
                             const cellIntake = occupants.some(intakeIncomplete);
+                            const ink = "var(--d-text-secondary, #374151)";
+                            const labelEl = (
+                              <span style={{ fontWeight: 800, color: ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{label}</span>
+                            );
+                            // A long name is cut with an ellipsis; "+N" for a shared kennel is never cut.
+                            const nameEl = occupants.length > 0 && (
+                              <span style={{ display: "flex", justifyContent: "center", flex: "0 1 auto", ...(fit.arrangement === "row" ? { flexGrow: 1 } : null), minWidth: 0, fontSize: `${NAME_EM}em`, lineHeight: NAME_LINE, fontWeight: 600, color: ink }}>
+                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{occupants[0].name}</span>
+                                {occupants.length > 1 && <span style={{ flex: "none", whiteSpace: "nowrap" }}>&nbsp;+{occupants.length - 1}</span>}
+                              </span>
+                            );
+                            const lineStyle = { display: "flex", alignItems: "center", justifyContent: "center", gap: `${GAP_EM}em`, minWidth: 0 } as const;
+                            const fixedEl = cellFixed && <FixedTag state={cellFixed} size="cell" />;
+                            const rabiesEl = cellRabies && <span style={{ marginLeft: "auto", display: "flex", flex: "none" }}><RabiesTag state={cellRabies} size="cell" /></span>;
                             return (
                               <div
                                 key={label}
+                                title={occupants.length > 0 ? `${label}: ${occupants.map((a) => a.name).join(", ")}` : `${label}: empty`}
                                 style={{
                                   background: occupancyBg(occupants.length),
-                                  border: isSelected ? "2px solid var(--teal)" : "1px solid rgba(0,0,0,0.15)",
+                                  border: `${CELL_BORDER}px solid ${isSelected ? "var(--teal)" : "rgba(0,0,0,0.15)"}`,
+                                  boxShadow: isSelected ? "inset 0 0 0 1px var(--teal)" : undefined,
                                   borderRadius: 3,
                                   cursor: "pointer",
                                   display: "flex",
                                   flexDirection: "column",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  minHeight: 18,
-                                  padding: "1px 2px",
-                                  position: "relative",
+                                  justifyContent: occupants.length > 0 ? "space-between" : "center",
+                                  padding: `${CELL_PAD_Y}px ${CELL_PAD_X}px`,
+                                  fontSize: fit.labelPx,
+                                  lineHeight: LABEL_LINE,
+                                  minWidth: 0,
+                                  minHeight: 0,
+                                  overflow: "hidden",
                                 }}
                                 onClick={() => { setSelectedKennel(isSelected ? null : label); setConfirmRemoveId(null); }}
                               >
-                                <div style={{ fontSize: 7, fontWeight: 700, color: "var(--d-text-secondary, #374151)" }}>{label}</div>
-                                {occupants.length > 0 && (
-                                  <div style={{ fontSize: 6, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--d-text-muted, #64748b)" }}>
-                                    {occupants[0].name}{occupants.length > 1 ? ` +${occupants.length - 1}` : ""}
-                                  </div>
-                                )}
-                                {cellRabies && <RabiesTag state={cellRabies} size="cell" />}
-                                {cellFixed && <FixedTag state={cellFixed} size="cell" />}
-                                <IntakeTag incomplete={cellIntake} size="cell" />
+                                {occupants.length === 0 ? (
+                                  <div style={lineStyle}>{labelEl}</div>
+                                ) : fit.arrangement === "stack" ? (<>
+                                  <div style={lineStyle}>{labelEl}</div>
+                                  <div style={lineStyle}><IntakeTag incomplete={cellIntake} size="cell" />{nameEl}</div>
+                                  <div style={{ ...lineStyle, justifyContent: "flex-start" }}>{fixedEl}{rabiesEl}</div>
+                                </>) : (<>
+                                  <div style={lineStyle}><IntakeTag incomplete={cellIntake} size="cell" />{labelEl}</div>
+                                  <div style={{ ...lineStyle, justifyContent: "space-between" }}>{fixedEl}{nameEl}{rabiesEl}</div>
+                                </>)}
                               </div>
                             );
                           })}
